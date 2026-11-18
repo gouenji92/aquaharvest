@@ -2,6 +2,71 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-11-18T19:20:00+07:00] — Sửa lệch kết nối keep-alive HTTP trên ESP32 (timeout -11) & nghiệm thu luồng cảm biến giả lập
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/esp32_scada_test.ino` (`httpRequest`: luôn đọc hết body; log request lỗi/chậm > `HTTP_SLOW_MS`), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `verification-before-completion`.
+  - **Spec Reference:** Firmware test ESP32 — `POST /api/telemetry/ingest` 1 Hz.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-18T19:20:00+07:00`
+  - Trạng thái kiểm tra: board thật: tầng A 31/31 PASS; bơm sự cố r/j/B/l/g/p qua Serial → trạng thái ESP32 và server khớp từng lệnh (stall OFF, RTB, RTB, EMERGENCY_HALT + PWM 0, 400); luồng cảm biến 40/40 và 59/60 gói/giây, không lỗi HTTP. Server đo từ PC: tối đa 24 ms / 60 lần.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa firmware.
+  - **Nghiệp vụ & An toàn:** Nguyên nhân: request gọi với `resp = nullptr` (RESET, E-Stop) không đọc body → byte sót trong socket keep-alive làm request kế tiếp lệch → `-11` read timeout, gói geofence bị trễ. Log mới không còn nuốt lỗi của `pollNavMode`. Còn lại: vài request lẻ ~1.4 s do WiFi truyền lại.
+  - **Giao diện & Độ ổn định:** Dashboard nhận số liệu ESP32 qua WebSocket sẵn có, không đổi giao diện.
+
+## [2026-11-18T18:50:00+07:00] — Kèm PubSubClient vào sketch ESP32 (sửa lỗi compile Arduino IDE)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/src/PubSubClient/` (PubSubClient 2.8 + LICENSE MIT), `firmware/esp32_scada_test/esp32_scada_test.ino` (include cục bộ), `secrets.h.example`, `HUONG_DAN_TEST.md`, `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`.
+  - **Spec Reference:** Firmware test ESP32 — tầng B MQTT.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-18T18:50:00+07:00`
+  - Trạng thái kiểm tra: compile bằng đúng cấu hình Arduino IDE (`~/.arduinoIDE/arduino-cli.yaml`), không cờ `--library`: OK, 72% flash. Server không đổi.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Nguyên nhân: Library Manager cài vào `OneDrive\Tài liệu\Arduino\libraries` (đường dẫn Unicode) mà toolchain GCC trên Windows không đọc được. Kèm 2 file nguồn vào `src/` → sketch tự đủ, máy nào mở cũng compile.
+  - **Nghiệp vụ & An toàn:** Không đổi logic an toàn.
+  - **Giao diện & Độ ổn định:** Không đổi giao diện.
+
+## [2026-11-18T18:30:00+07:00] — Nghiệm thu trên ESP32 thật & giảm độ trễ E-Stop (75 ms → 15 ms)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/esp32_scada_test.ino` (`WiFi.setSleep(false)`, `httpRequest` dùng `WiFiClient` `setNoDelay` + keep-alive, in thời gian HTTP ở test downlink), `mosquitto.conf`, `mosquitto.local.conf` (`set_tcp_nodelay true`), `firmware/esp32_scada_test/HUONG_DAN_TEST.md`, `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Safety #1 E-Stop < 100 ms trên đường thiết bị thật (REST + MQTT).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-18T18:30:00+07:00`
+  - Trạng thái kiểm tra: board ESP32-D0WD-V3 (COM5, IP 192.168.1.6): tầng A 31/31 PASS (E-Stop 15 ms), tầng B MQTT 6/6 PASS (vòng REST→MQTT→ESP32 17 ms); lệnh sự cố j/B/l/g/p trên board cho phản ứng đúng (stall OFF, RTB, RTB, EMERGENCY_HALT sticky, 400). `node tests/safety_test.js` PASS 5/5 (18 ms), geofence 4/4, validator 9/9. Nút BOOT vật lý chưa bấm thử.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không sửa server; chỉ firmware + cấu hình broker.
+  - **Nghiệp vụ & An toàn:** Nguyên nhân trễ E-Stop downlink 107–215 ms: modem sleep ESP32 + Nagle/ACK trễ ở broker và socket HTTP ESP32. Sau sửa, E-Stop dư biên ~6 lần so với ngưỡng 100 ms.
+  - **Giao diện & Độ ổn định:** Không đổi giao diện.
+
+## [2026-11-18T17:45:00+07:00] — Firmware ESP32: chẩn đoán WiFi (quét mạng + reason code) & nạp board thật
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/esp32_scada_test.ino` (`printWifiDiag`, handler `ARDUINO_EVENT_WIFI_STA_DISCONNECTED`, `WIFI_DIAG_MS`), `.env` cục bộ (`MQTT_BROKER_URL` → IP LAN, không commit), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`.
+  - **Spec Reference:** Firmware test ESP32 / ICD MQTT broker.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-18T17:45:00+07:00`
+  - Trạng thái kiểm tra: compile + nạp ESP32-D0WD-V3 (COM5, core esp32 3.3.12, PubSubClient 2.8) OK; board quét thấy `Wifi247` RSSI -48 kênh 7 nhưng handshake thất bại (reason 204) vì `secrets.h` chưa có mật khẩu thật → tầng A/B trên board chưa chạy. Server không đổi.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa firmware.
+  - **Nghiệp vụ & An toàn:** Thay vòng chờ WiFi im lặng bằng chẩn đoán có mã lý do, phân biệt sai mật khẩu / không thấy SSID mà không in mật khẩu.
+  - **Giao diện & Độ ổn định:** Không đổi giao diện.
+
+## [2026-11-18T13:00:00+07:00] — Cấu hình Mosquitto chạy trực tiếp trên Windows cho test MQTT ESP32
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `mosquitto.local.conf` (mới), `firmware/esp32_scada_test/HUONG_DAN_TEST.md`, `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** ICD MQTT broker port 1883 / websockets 9001.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-18T13:00:00+07:00`
+  - Trạng thái kiểm tra: đã cài Mosquitto 2.1.4 qua winget; broker chạy `mosquitto.local.conf` trên 0.0.0.0:1883/9001; e2e tầng B (script đóng vai ESP32, server trỏ `mqtt://192.168.1.4:1883`) 6/6 PASS, E-Stop downlink 2 ms; `node tests/safety_test.js` PASS 5/5 (23 ms). Cảnh báo trong hướng dẫn: service mặc định giữ 127.0.0.1:1883 gây tách 2 broker.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tách cấu hình Windows, giữ nguyên `mosquitto.conf` cho Docker.
+  - **Nghiệp vụ & An toàn:** Bỏ `persistence_location` kiểu Docker gây lỗi trên Windows; `allow_anonymous` chỉ dùng cho LAN dev.
+  - **Giao diện & Độ ổn định:** Không đổi giao diện.
+
 ## [2026-11-18T12:30:00+07:00] — REST ingest telemetry cảm biến + ESP32 mô phỏng cảm biến 1 Hz
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `services/telemetryValidator.js` (mới, `validateTelemetry`), `server.js` (`POST /api/telemetry/ingest`, `enforceGeofence`, `isHardwareLive` trong ticker), `tests/telemetry_validator_test.js` (mới), `.env.example` (`DEVICE_INGEST_KEY`), `firmware/esp32_scada_test/sensor_sim.ino` (mới), `firmware/esp32_scada_test/esp32_scada_test.ino`, `firmware/esp32_scada_test/secrets.h.example`, `firmware/esp32_scada_test/HUONG_DAN_TEST.md`.

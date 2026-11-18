@@ -15,7 +15,7 @@
 #define ENABLE_MQTT 0
 #endif
 #if ENABLE_MQTT
-#include <PubSubClient.h>  // Library Manager: "PubSubClient" by Nick O'Leary
+#include "src/PubSubClient/PubSubClient.h"  // PubSubClient 2.8 (MIT) kèm sẵn trong sketch, không cần cài thư viện
 WiFiClient netClient;
 PubSubClient mqtt(netClient);
 String lastTopic, lastMsg;
@@ -26,6 +26,8 @@ const int BUTTON_PIN = 0;
 const unsigned long POLL_MS = 1000;
 const unsigned long DEBOUNCE_MS = 50;
 const int HTTP_TIMEOUT_MS = 3000;
+const unsigned long WIFI_DIAG_MS = 15000;
+const unsigned long HTTP_SLOW_MS = 500;     // request chậm hơn -> in log để chẩn đoán   // chưa vào WiFi sau 15 s -> in chẩn đoán
 const unsigned long ESTOP_MAX_MS = 100;     // Safety #1
 const unsigned long SETTLE_MS = 2500;       // chờ ticker 1 Hz của server xử lý
 
@@ -37,9 +39,12 @@ int passCount = 0, failCount = 0;
 // ---------------- HTTP ----------------
 int httpRequest(const char* method, const char* path, const char* body, String* resp, unsigned long* ms) {
   if (WiFi.status() != WL_CONNECTED) return -1;
-  HTTPClient http;
+  static WiFiClient net;   // tắt Nagle: header + body đi ngay, không chờ ACK trễ của PC
+  static HTTPClient http;  // giữ kết nối keep-alive, tránh bắt tay TCP mỗi request
+  net.setNoDelay(true);
+  http.setReuse(true);
   http.setTimeout(HTTP_TIMEOUT_MS);
-  http.begin(String(SERVER_BASE_URL) + path);
+  http.begin(net, String(SERVER_BASE_URL) + path);
 #ifdef DEVICE_KEY
   http.addHeader("X-Device-Key", DEVICE_KEY);
 #endif
@@ -51,8 +56,13 @@ int httpRequest(const char* method, const char* path, const char* body, String* 
   } else {
     code = http.GET();
   }
-  if (ms) *ms = millis() - t0;
-  if (resp && code > 0) *resp = http.getString();
+  unsigned long elapsed = millis() - t0;
+  if (ms) *ms = elapsed;
+  if (code < 0 || elapsed > HTTP_SLOW_MS)
+    Serial.printf("[HTTP] %s %s -> %d (%s) %lu ms\n", method, path, code, http.errorToString(code).c_str(), elapsed);
+  // Luôn đọc hết body: còn sót byte trong socket keep-alive thì request sau bị lệch -> timeout (-11)
+  String payload = code > 0 ? http.getString() : String();
+  if (resp) *resp = payload;
   http.end();
   return code;
 }
@@ -197,12 +207,14 @@ void runMqttSuite() {
   httpRequest("POST", "/api/commands/thrust", "{\"left_pwm\":100,\"right_pwm\":100}", nullptr, nullptr);
   report("Downlink: REST thrust -> MQTT commands/thrust", waitMqtt("boat01/commands/thrust", "\"left_pwm\":100", 2000), "");
 
+  // Vòng đầy đủ ESP32 -HTTP-> server -MQTT-> ESP32 (2 chặng WiFi) = cận trên của độ trễ downlink thật
   lastTopic = "";
-  unsigned long t0 = millis();
-  httpRequest("POST", "/api/commands/actuator", "{\"estop\":true}", nullptr, nullptr);
+  unsigned long t0 = millis(), httpMs = 0;
+  httpRequest("POST", "/api/commands/actuator", "{\"estop\":true}", nullptr, &httpMs);
   bool got = waitMqtt("boat01/alerts/critical", "E_STOP", 2000);
   unsigned long ms = millis() - t0;
-  report("Downlink: E-Stop -> MQTT alerts/critical < 100 ms", got && ms < ESTOP_MAX_MS, String(ms) + " ms");
+  report("Downlink: E-Stop -> MQTT alerts/critical < 100 ms", got && ms < ESTOP_MAX_MS,
+         String(ms) + " ms (HTTP " + String(httpMs) + " ms)");
 
   resetServer();
   Serial.printf("===== KET QUA TANG B: %d PASS / %d FAIL =====\n", passCount, failCount);
@@ -223,6 +235,20 @@ void pollNavMode() {
   if (serverOk) halted = resp.indexOf("\"nav_mode\":\"EMERGENCY_HALT\"") >= 0;
 }
 
+void printWifiDiag() {
+  Serial.println("\n[WiFi] Quet mang:");
+  int n = WiFi.scanNetworks();
+  bool found = false;
+  for (int i = 0; i < n && i < 12; i++) {
+    bool match = WiFi.SSID(i) == WIFI_SSID;
+    found |= match;
+    Serial.printf("  %s %-24s RSSI %4d  kenh %2d  ma hoa %d\n", match ? ">>" : "  ",
+                  WiFi.SSID(i).c_str(), WiFi.RSSI(i), WiFi.channel(i), (int)WiFi.encryptionType(i));
+  }
+  Serial.printf("[WiFi] SSID '%s' %s\n", WIFI_SSID, found ? "CO trong vung phu song -> kiem tra mat khau" : "KHONG thay (sai ten / chi 5 GHz / qua xa)");
+  WiFi.scanDelete();
+}
+
 void printHelp() {
   Serial.println("Test:      a = tang A (REST) | m = tang B (MQTT) | h = tro giup | BOOT = E-Stop");
   Serial.println("Cam bien:  s = bat/tat gui | j = ket bang tai | b = khoang 81kg | B = khoang 96kg");
@@ -234,9 +260,22 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   WiFi.mode(WIFI_STA);
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+    // 15/204 = sai mật khẩu (handshake), 201 = không thấy SSID, 202 = xác thực lỗi
+    Serial.printf("\n[WiFi] mat ket noi, reason=%d\n", info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  printWifiDiag();  // quét trước khi kết nối (STA đang kết nối thì không quét được)
+  WiFi.setSleep(false);  // tắt modem sleep: lệnh E-Stop downlink không bị trễ theo chu kỳ DTIM (~100-300 ms)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("\nDang ket noi WiFi '%s'", WIFI_SSID);
-  while (WiFi.status() != WL_CONNECTED) { delay(300); Serial.print("."); digitalWrite(LED_PIN, !digitalRead(LED_PIN)); }
+  unsigned long wifiStart = millis();
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300); Serial.print("."); digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+    if (millis() - wifiStart > WIFI_DIAG_MS) {
+      Serial.printf("\n[WiFi] chua ket noi sau %lu s, status=%d — xem reason o tren\n", WIFI_DIAG_MS / 1000, WiFi.status());
+      wifiStart = millis();
+    }
+  }
   Serial.printf("\nWiFi OK, IP ESP32: %s -> server %s\n", WiFi.localIP().toString().c_str(), SERVER_BASE_URL);
   printHelp();
   runRestSuite();
@@ -259,7 +298,7 @@ void loop() {
 #if ENABLE_MQTT
     else if (c == 'm') runMqttSuite();
 #else
-    else if (c == 'm') Serial.println("Tang B tat: dat ENABLE_MQTT 1 trong secrets.h va cai PubSubClient");
+    else if (c == 'm') Serial.println("Tang B tat: dat ENABLE_MQTT 1 trong secrets.h");
 #endif
   }
 

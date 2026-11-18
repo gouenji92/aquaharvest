@@ -5,7 +5,7 @@ Sketch `esp32_scada_test.ino` biến ESP32 thành "tàu giả" để test SCADA 
 | Tầng | Kiểm cái gì | Cần gì |
 |---|---|---|
 | **A – REST** (tự chạy khi khởi động) | 12 REST API + 5 logic an toàn (E-Stop < 100 ms, khóa đảo chiều, kẹt băng tải, đầy khoang, pin yếu, geofence, khóa sinh học QR, trang verify) — 31 bước | Chỉ cần `node server.js` |
-| **B – MQTT** (gõ `m`) | Đường phần cứng thật: ESP32 gửi telemetry → broker → server phản ứng; server gửi lệnh → broker → ESP32 | Mosquitto + thư viện PubSubClient |
+| **B – MQTT** (gõ `m`) | Đường phần cứng thật: ESP32 gửi telemetry → broker → server phản ứng; server gửi lệnh → broker → ESP32 | Mosquitto (PubSubClient đã kèm trong `src/`) |
 | **Mô phỏng cảm biến** (tự chạy sau tầng A) | ESP32 sinh số liệu pin, dòng băng tải, loadcell, GNSS, nước 1 Hz → `POST /api/telemetry/ingest`; gõ lệnh để gây sự cố và xem server phản ứng | Chỉ cần `node server.js` |
 | **Nút BOOT** | E-Stop vật lý, LED GPIO2 báo trạng thái | — |
 
@@ -73,14 +73,22 @@ Bảo mật (tùy chọn): đặt `DEVICE_INGEST_KEY=<chuỗi bí mật>` trong 
 
 ## 5. Test Tầng B (MQTT – đường phần cứng thật)
 
-1. Cài Mosquitto (https://mosquitto.org/download) rồi chạy với cấu hình của repo (cho phép kết nối từ LAN):
-   ```bash
-   mosquitto -c mosquitto.conf -v
+1. Cài Mosquitto: `winget install EclipseFoundation.Mosquitto` (hoặc bộ cài ở https://mosquitto.org/download). Bộ cài **không thêm vào PATH**, nên gọi bằng đường dẫn đầy đủ.
+   Bộ cài tạo service `mosquitto` tự chạy cấu hình mặc định trên `127.0.0.1:1883`. Nếu để nó chạy song song, server (`localhost`) và ESP32 (IP LAN) sẽ vào **2 broker khác nhau** và không thấy tin của nhau → dừng và tắt tự khởi động (PowerShell **Admin**):
+   ```powershell
+   Stop-Service mosquitto; Set-Service mosquitto -StartupType Manual
    ```
-   (`persistence_location` trong file là đường dẫn Docker; trên Windows có thể bỏ 2 dòng `persistence` nếu báo lỗi.)
-   Hoặc dùng Docker: `docker-compose up -d`. Mở port 1883 trên firewall giống bước 1.3.
+   Chạy với cấu hình Windows của repo (`mosquitto.local.conf` mở LAN, không dùng đường dẫn persistence của Docker):
+   ```powershell
+   & "C:\Program Files\mosquitto\mosquitto.exe" -c mosquitto.local.conf -v
+   ```
+   Mở port 1883 trên firewall (PowerShell **Admin**):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Mosquitto 1883" -Direction Inbound -Protocol TCP -LocalPort 1883 -Action Allow
+   ```
+   Hoặc dùng Docker: `docker-compose up -d` (dùng `mosquitto.conf`).
 2. Khởi động lại `node server.js` → log phải có `[MQTT] Connected to Mosquitto Broker!`.
-3. Arduino IDE → Library Manager → cài **PubSubClient** (Nick O'Leary).
+3. Không cần cài thư viện: PubSubClient 2.8 (MIT) đã kèm trong `src/PubSubClient/`.
 4. Trong `secrets.h`: `ENABLE_MQTT 1`, `MQTT_HOST "<IP>"` → Upload lại.
 5. Gõ `m`. Kỳ vọng:
 
@@ -98,5 +106,7 @@ Bảo mật (tùy chọn): đặt `DEVICE_INGEST_KEY=<chuỗi bí mật>` trong 
 |---|---|
 | Kẹt `Dang ket noi WiFi....` | Sai SSID/mật khẩu hoặc WiFi 5 GHz |
 | `HTTP -1` mọi bước | Sai IP, server chưa chạy, firewall chặn port 3000 |
-| E-Stop FAIL vì >= 100 ms | WiFi yếu — đưa ESP32 gần router; độ trễ đo là round-trip HTTP qua WiFi |
+| E-Stop FAIL vì >= 100 ms | Firmware đã tắt modem sleep (`WiFi.setSleep(false)`) và Nagle (`setNoDelay`, keep-alive); broker phải có `set_tcp_nodelay true` (đã có trong cả 2 file conf). Còn chậm → WiFi yếu, đưa ESP32 gần router. Số đo trên board thật: E-Stop REST 15 ms, vòng REST→MQTT→ESP32 17 ms |
+| `[WiFi] mat ket noi, reason=204` (hoặc 15) | Sai mật khẩu WiFi / chưa lưu `secrets.h`. `reason=201` = không thấy SSID |
+| Arduino IDE báo `PubSubClient.h: No such file` | Dùng bản sketch mới (include `"src/PubSubClient/PubSubClient.h"`). Thư viện cài qua Library Manager vào `OneDrive\Tài liệu` (đường dẫn có dấu) sẽ không compile được trên Windows |
 | `MQTT ket noi loi, state=-2` | Broker chưa chạy / firewall chặn 1883 / sai `MQTT_HOST` |
