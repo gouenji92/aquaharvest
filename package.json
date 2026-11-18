@@ -1,0 +1,21 @@
+{
+  "name": "aquaharvest-scada-mission-control",
+  "version": "1.0.0",
+  "description": "AquaHarvest AIoT Autonomous Hyacinth Harvester & Composting System - SCADA Mission Control",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test:safety": "node tests/safety_test.js",
+    "db:migrate": "node database/migrate.js",
+    "sim:boat": "python simulator/boat_simulator.py"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mqtt": "^5.10.4",
+    "pg": "^8.13.3",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}

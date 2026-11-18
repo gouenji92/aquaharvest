@@ -1,0 +1,343 @@
+id="page-tab-overview" class="tab-content flex flex-col gap-3">
+        
+        <!-- ROW 1: TOP 3 COLUMNS (Vị trí, Camera giám sát, Trạng thái hệ thống) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Col 1: Vị trí hiện tại của tàu (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">location_on</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Vị trí hiện tại của tàu</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold">RTK FIX</span>
+            </div>
+            <!-- Map Canvas Box -->
+            <div class="relative w-full h-44 rounded-lg bg-[#e2ecf5] dark:bg-[#0c1a29] border border-outline-variant/60 dark:border-dark-border overflow-hidden">
+              <svg id="svg-map-overview" class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 176" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="riverGrad" x1="0" x2="1" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#bfdbfe" stop-opacity="0.9"></stop>
+                    <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.9"></stop>
+                  </linearGradient>
+                  <linearGradient id="riverGradDark" x1="0" x2="1" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#082f49" stop-opacity="0.9"></stop>
+                    <stop offset="100%" stop-color="#075985" stop-opacity="0.95"></stop>
+                  </linearGradient>
+                </defs>
+                <rect fill="#f1f5f9" class="dark:hidden" height="100%" width="100%"></rect>
+                <rect fill="#0b1320" class="hidden dark:block" height="100%" width="100%"></rect>
+                
+                <!-- Waterway Corridor: Kênh Nhiêu Lộc - Thị Nghè -->
+                <path d="M 35,85 C 90,65 120,40 150,42 C 200,45 235,80 270,105 C 300,125 325,140 345,145" fill="none" stroke="#60a5fa" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" class="dark:hidden"></path>
+                <path d="M 35,85 C 90,65 120,40 150,42 C 200,45 235,80 270,105 C 300,125 325,140 345,145" fill="none" stroke="#082f49" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" class="hidden dark:block"></path>
+                <path d="M 35,85 C 90,65 120,40 150,42 C 200,45 235,80 270,105 C 300,125 325,140 345,145" fill="none" stroke="#93c5fd" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" class="dark:hidden"></path>
+                <path d="M 35,85 C 90,65 120,40 150,42 C 200,45 235,80 270,105 C 300,125 325,140 345,145" fill="none" stroke="#0369a1" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" class="hidden dark:block" opacity="0.85"></path>
+                
+                <!-- Landmark Bridges -->
+                <g id="wp-labels-ov">
+                  <circle cx="55" cy="77" r="3.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1"/>
+                  <text x="55" y="68" font-size="8" font-family="Space Grotesk" font-weight="bold" fill="#64748b" class="dark:fill-slate-300" text-anchor="middle">Cầu Công Lý</text>
+                  <circle cx="145" cy="43" r="3" fill="#38bdf8"/>
+                  <text x="145" y="34" font-size="7.5" font-family="Space Grotesk" fill="#64748b" class="dark:fill-slate-400" text-anchor="middle">Cầu Kiệu</text>
+                  <circle cx="311" cy="135" r="3.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1"/>
+                  <text x="305" y="152" font-size="8" font-family="Space Grotesk" font-weight="bold" fill="#64748b" class="dark:fill-slate-300" text-anchor="middle">Cầu Thị Nghè</text>
+                </g>
+
+                <!-- Breadcrumb Trail (Waterway Cleaned by Harvester) -->
+                <path id="boat-trail-overview" d="" fill="none" stroke="#10b981" stroke-dasharray="3 2" stroke-width="2.5" stroke-linecap="round"></path>
+
+                <!-- Boat Marker -->
+                <g id="boat-overview-marker" transform="translate(55, 77) rotate(65)">
+                  <ellipse cx="0" cy="0" fill="#0284c7" rx="14" ry="7" stroke="#ffffff" stroke-width="1.5"></ellipse>
+                  <polygon fill="#ffffff" points="12,0 7,-4 7,4"></polygon>
+                  <circle class="animate-pulse" cx="0" cy="0" fill="none" r="18" stroke="#38bdf8" stroke-dasharray="2 2" stroke-width="1"></circle>
+                </g>
+              </svg>
+              <!-- Coordinate & Speed Floating Card -->
+              <div class="absolute top-2 right-2 bg-slate-900/85 backdrop-blur-xs text-white p-1.5 px-2 rounded text-[10px] font-mono leading-tight shadow-sm border border-slate-700/60">
+                <div id="overview-coords-val">10.79250°N, 106.68280°E</div>
+                <div class="text-emerald-300 font-bold flex items-center justify-between gap-1">
+                  <span>Vận tốc: <span id="overview-speed-val">0.85</span> km/h</span>
+                  <span class="text-amber-400" id="overview-heading-val">65.0°</span>
+                </div>
+              </div>
+              <div class="absolute bottom-2 left-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2 py-1 rounded text-[10px] font-medium flex items-center gap-3 border border-outline-variant/60 shadow-xs">
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Vết đã dọn sạch</span></div>
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-600"></span><span>Tàu ASV</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 2: Camera giám sát (5 cols) -->
+          <div class="md:col-span-5 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">videocam</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Camera Giám Sát Mũi Tàu</h2>
+              </div>
+              <div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+                <span>AI LIVE</span>
+              </div>
+            </div>
+            <div class="relative w-full h-44 rounded-lg overflow-hidden border border-outline-variant/60 dark:border-dark-border bg-slate-900">
+              <img alt="Camera mũi tàu" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYuRophuByn6R_qk09BgMEZfw6nzp_SKuiiDIKvCs9wJdcre424iZpBm11Ti9KeAM13jqNahsWByWPL2v534rfj_Fs9kJp-AGTuib2IZ4QDBf5lE2o5PglwIShKQsNT8uWV2RFVyl7mrmy1hPWh_i27DEDlPhU1U9ARJrWA9GQq3W3FKNDK80iqwWSdH2pHHh1okYwhv13lpcDaLibOPIQhsR1-vDdUfMpyTv_M_fK">
+              <div class="absolute border-2 border-emerald-400 bg-emerald-500/20 top-12 left-1/4 w-36 h-20 rounded-xs pointer-events-none">
+                <span class="absolute -top-3.5 left-0 bg-emerald-600 text-white font-mono text-[9px] font-bold px-1 rounded-xs">Water Hyacinth: 94.2%</span>
+              </div>
+              <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white px-2 py-0.5 rounded text-[10px] font-mono">
+                CAM-01 FRONT [YOLO11x AIoT]
+              </div>
+              <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-xs text-white px-2 py-0.5 rounded text-[10px] font-mono">
+                Độ phủ: <span class="text-amber-300 font-bold">~72%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Trạng thái hệ thống (3 cols) -->
+          <div class="md:col-span-3 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">verified</span>
+              <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Trạng thái hệ thống</h2>
+            </div>
+            <!-- Status Alert Pill -->
+            <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 my-1">
+              <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
+              <span class="font-headline font-bold text-xs">Hoạt động bình thường</span>
+            </div>
+            <!-- Metric List -->
+            <div class="flex flex-col gap-2 mt-1">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+                    <span class="material-symbols-outlined text-amber-500 text-[16px]">bolt</span>
+                    SOC Pin LFP:
+                  </span>
+                  <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" id="overview-soc-val">84%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden border border-slate-200 dark:border-slate-600">
+                  <div class="h-full bg-emerald-500 rounded-full" id="overview-soc-bar" style="width: 84%"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between py-1 border-t border-slate-100 dark:border-slate-700 text-xs">
+                <span class="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+                  <span class="material-symbols-outlined text-sky-600 text-[16px]">solar_power</span>
+                  Công suất PV:
+                </span>
+                <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" id="overview-pv-val">184.6 W</span>
+              </div>
+              <div class="flex items-center justify-between py-1 border-t border-slate-100 dark:border-slate-700 text-xs">
+                <span class="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+                  <span class="material-symbols-outlined text-amber-600 text-[16px]">schedule</span>
+                  Thời gian ca trực:
+                </span>
+                <span class="font-mono font-bold text-xs text-slate-900 dark:text-white">03h 45m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: THÔNG SỐ NƯỚC (8 cols) + HIỆU QUẢ THU GOM (4 cols) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Thông số môi trường nước (8 cols - 6 cards) -->
+          <div class="md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+            <div class="flex items-center gap-1.5 mb-2.5">
+              <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">equalizer</span>
+              <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Thông số môi trường nước (Telemetry 1Hz)</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 flex-1">
+              <!-- 1. Nhiệt độ -->
+              <div class="bg-sky-50/70 dark:bg-dark-card border border-sky-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-sky-600 text-[20px] mb-1">device_thermostat</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">Nhiệt độ</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-temp">28.4 °C</span>
+              </div>
+              <!-- 2. pH -->
+              <div class="bg-purple-50/70 dark:bg-dark-card border border-purple-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-purple-600 text-[20px] mb-1">water_drop</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">pH</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-ph">7.35</span>
+              </div>
+              <!-- 3. DO -->
+              <div class="bg-cyan-50/70 dark:bg-dark-card border border-cyan-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-cyan-600 text-[20px] mb-1">air</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">DO</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-do">4.82 mg/L</span>
+              </div>
+              <!-- 4. Độ đục -->
+              <div class="bg-emerald-50/70 dark:bg-dark-card border border-emerald-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-emerald-600 text-[20px] mb-1">blur_on</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">Độ đục</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-turb">34.5 NTU</span>
+              </div>
+              <!-- 5. TDS -->
+              <div class="bg-teal-50/70 dark:bg-dark-card border border-teal-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-teal-600 text-[20px] mb-1">opacity</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">TDS</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5">206 ppm</span>
+              </div>
+              <!-- 6. EC -->
+              <div class="bg-blue-50/70 dark:bg-dark-card border border-blue-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="material-symbols-outlined text-blue-600 text-[20px] mb-1">flash_on</span>
+                <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">EC</span>
+                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5">412 µS/cm</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hiệu quả thu gom (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center gap-1.5 mb-1.5">
+              <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">delete_sweep</span>
+              <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Hiệu quả thu gom</h2>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-start gap-2">
+                  <div class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-secondary dark:text-secondary-teal flex items-center justify-center shrink-0 font-bold text-xs">
+                    SS
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Khối lượng đã thu gom</div>
+                    <div class="font-headline font-bold text-slate-900 dark:text-white text-base" id="ov-harvest-mass">62.5 kg</div>
+                  </div>
+                </div>
+                <div class="pl-9">
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Năng suất hiện tại</div>
+                  <div class="font-headline font-bold text-secondary dark:text-secondary-teal text-sm">34 kg/giờ</div>
+                </div>
+              </div>
+              <!-- Right Circular Capacity Gauge (62.5%) -->
+              <div class="flex flex-col items-center justify-center shrink-0 pr-3">
+                <div class="relative w-20 h-20 flex items-center justify-center">
+                  <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                    <path class="text-slate-100 dark:text-slate-700" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"></path>
+                    <path class="text-primary dark:text-primary-cyan" id="ov-gauge-ring" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="62.5, 100" stroke-linecap="round" stroke-width="3.5"></path>
+                  </svg>
+                  <div class="absolute flex flex-col items-center justify-center">
+                    <span class="font-headline font-bold text-slate-900 dark:text-white text-sm" id="ov-gauge-percent">62.5%</span>
+                  </div>
+                </div>
+                <span class="text-[10px] text-slate-600 dark:text-slate-400 font-medium mt-1">Dung tích khoang</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 3: BIỂU ĐỒ HOẠT ĐỘNG (4 cols) + BẢN ĐỒ MẬT ĐỘ (4 cols) + CẢNH BÁO (4 cols) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Col 1: Biểu đồ hoạt động PV/Volt/Current (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">show_chart</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Biểu đồ hoạt động năng lượng</h2>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 text-[10px] text-slate-600 dark:text-slate-400 mb-1">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Công suất PV (W)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Điện áp (V)</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Dòng điện (A)</span>
+            </div>
+            <div class="relative w-full h-28">
+              <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 320 100">
+                <line stroke="#f1f5f9" class="dark:stroke-slate-700" stroke-width="1" x1="30" x2="310" y1="20" y2="20"></line>
+                <line stroke="#f1f5f9" class="dark:stroke-slate-700" stroke-width="1" x1="30" x2="310" y1="45" y2="45"></line>
+                <line stroke="#f1f5f9" class="dark:stroke-slate-700" stroke-width="1" x1="30" x2="310" y1="70" y2="70"></line>
+                <line stroke="#e2e8f0" class="dark:stroke-slate-600" stroke-width="1" x1="30" x2="310" y1="90" y2="90"></line>
+                <polyline fill="none" points="35,46 70,43 105,32 140,36 175,28 210,31 245,29 280,34 310,33" stroke="#10b981" stroke-linecap="round" stroke-width="2.5"></polyline>
+                <polyline fill="none" points="35,68 70,66 105,52 140,54 175,50 210,51 245,55 280,52 310,53" stroke="#0ea5e9" stroke-linecap="round" stroke-width="2.5"></polyline>
+                <polyline fill="none" points="35,84 70,82 105,80 140,78 175,76 210,75 245,77 280,74 310,75" stroke="#f59e0b" stroke-linecap="round" stroke-width="2"></polyline>
+              </svg>
+            </div>
+            <div class="flex justify-between text-[9px] font-mono text-slate-500 pl-6 pr-2 pt-0.5">
+              <span>14:00</span><span>14:30</span><span>15:00</span><span>15:30</span><span>16:00</span>
+            </div>
+          </div>
+
+          <!-- Col 2: Bản đồ mật độ sinh khối AI (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">heat_pump</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Mật độ sinh khối AI</h2>
+              </div>
+              <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">YOLO11 Detection</span>
+            </div>
+            <div class="flex gap-2.5 items-stretch flex-1">
+              <div class="relative flex-1 rounded-lg overflow-hidden bg-slate-900 border border-outline-variant/60">
+                <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 200 110">
+                  <defs>
+                    <radialGradient cx="50%" cy="50%" id="denseRed" r="50%">
+                      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.95"></stop>
+                      <stop offset="50%" stop-color="#f97316" stop-opacity="0.8"></stop>
+                      <stop offset="85%" stop-color="#eab308" stop-opacity="0.6"></stop>
+                      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"></stop>
+                    </radialGradient>
+                  </defs>
+                  <rect fill="#0f172a" height="110" width="200"></rect>
+                  <path d="M 0,20 Q 80,0 200,30 L 200,90 Q 120,110 0,85 Z" fill="#1e293b"></path>
+                  <path d="M 10,25 Q 90,10 190,35 L 190,85 Q 110,105 10,80 Z" fill="#0284c7" opacity="0.4"></path>
+                  <ellipse cx="110" cy="58" fill="url(#denseRed)" rx="60" ry="32"></ellipse>
+                  <ellipse cx="115" cy="56" fill="#dc2626" opacity="0.85" rx="28" ry="16"></ellipse>
+                  <g transform="translate(130, 62)">
+                    <circle cx="0" cy="0" fill="#38bdf8" r="5" stroke="#ffffff" stroke-width="1.5"></circle>
+                    <text fill="#ffffff" font-family="sans-serif" font-size="7" font-weight="bold" x="8" y="3">BT-01</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="w-16 flex flex-col justify-between text-[10px] font-headline py-0.5 shrink-0">
+                <div class="text-[10px] font-bold text-slate-700 dark:text-slate-300 leading-tight">Mật độ lục bình</div>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <span class="w-3 h-3 rounded-xs bg-red-600 shrink-0"></span>
+                  <span class="text-slate-800 dark:text-slate-200 font-semibold text-[10px]">Cao</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-xs bg-amber-400 shrink-0"></span>
+                  <span class="text-slate-800 dark:text-slate-200 font-semibold text-[10px]">TB</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-xs bg-emerald-500 shrink-0"></span>
+                  <span class="text-slate-800 dark:text-slate-200 font-semibold text-[10px]">Thấp</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Cảnh báo & Nhật ký (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-amber-500 text-[18px]">warning</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Cảnh báo & Nhật ký gần nhất</h2>
+              </div>
+              <button onclick="switchTab('tab-sim')" class="text-[11px] text-primary dark:text-primary-cyan hover:underline font-semibold flex items-center gap-0.5">
+                <span>Xem tất cả</span>
+                <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-1.5 text-[11px] overflow-y-auto max-h-36 pr-1">
+              <div class="flex items-center gap-2 p-1.5 rounded bg-rose-50 dark:bg-rose-950/40 border-l-2 border-rose-500">
+                <span class="material-symbols-outlined text-rose-600 text-[15px] shrink-0">report</span>
+                <span class="font-mono text-slate-500 dark:text-slate-400 shrink-0">15:45</span>
+                <span class="text-rose-900 dark:text-rose-300 font-semibold truncate">Tải khoang chứa đạt 62.5 kg (&gt;60%)</span>
+              </div>
+              <div class="flex items-center gap-2 p-1.5 rounded bg-sky-50/70 dark:bg-sky-950/40 border-l-2 border-sky-400">
+                <span class="material-symbols-outlined text-sky-600 text-[15px] shrink-0">info</span>
+                <span class="font-mono text-slate-500 dark:text-slate-400 shrink-0">15:30</span>
+                <span class="text-slate-800 dark:text-slate-200 truncate">Nhiệt độ nước ổn định: 28.4 °C</span>
+              </div>
+              <div class="flex items-center gap-2 p-1.5 rounded bg-emerald-50/70 dark:bg-emerald-950/40 border-l-2 border-emerald-500">
+                <span class="material-symbols-outlined text-emerald-600 text-[15px] shrink-0">check_circle</span>
+                <span class="font-mono text-slate-500 dark:text-slate-400 shrink-0">15:20</span>
+                <span class="text-slate-800 dark:text-slate-200 truncate">Đã cập trạm dỡ tải thành công</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================================== -->
+      <!-- TAB 2: HẢI ĐỒ & ĐỊNH VỊ RTK (STITCH SCREEN 78adc77e65934fabaf93aac74c2dc57f) -->
+      <!-- ========================================================================== -->
+      <div 

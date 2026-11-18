@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xác Thực Nguồn Gốc Phân Bón Sinh Học | AquaHarvest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: "#006c4a",
+            "brand-dark": "#004d35",
+            accent: "#007a99",
+            bgLight: "#f4f7fb"
+          },
+          fontFamily: {
+            headline: ["Space Grotesk", "sans-serif"],
+            body: ["Plus Jakarta Sans", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-bgLight font-body text-slate-800 min-h-screen py-8 px-4 flex justify-center">
+
+  <div class="max-w-md w-full flex flex-col gap-5">
+
+    <!-- Top Verified Seal Header -->
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-brand flex items-center justify-center mb-3 shadow-inner">
+        <span class="material-symbols-outlined text-[36px]">verified</span>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-emerald-50 text-brand font-headline text-xs font-bold border border-emerald-200 uppercase tracking-wider">
+        CHỨNG THỰC AN TOÀN SINH HỌC
+      </span>
+      <h1 class="font-headline text-xl font-bold text-slate-900 mt-2">Phân Hữu Cơ Sinh Học AquaHarvest</h1>
+      <p class="text-xs text-slate-500 mt-1">Sản xuất từ nguồn sinh khối lục bình sông Sài Gòn qua trạm ủ tuần hoàn Bio-03</p>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 w-full flex items-center justify-between text-xs font-mono">
+        <span class="text-slate-400">MÃ LÔ SẢN XUẤT:</span>
+        <strong class="text-accent text-sm" id="batch-code-txt">COMP-202611-001</strong>
+      </div>
+    </div>
+
+    <!-- Traceability Timeline & Lab Results -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
+      <h2 class="font-headline text-xs uppercase font-bold text-slate-500 tracking-wider">Hồ Sơ Truy Xuất Nguồn Gốc</h2>
+
+      <!-- Step 1: Harvester Source -->
+      <div class="flex gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-8 h-8 rounded-full bg-cyan-100 text-accent flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">sailing</span>
+          </div>
+          <div class="w-0.5 h-full bg-slate-200 my-1"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <strong class="text-xs text-slate-900 block font-headline">1. Thu Gom Sinh Khối Tự Hành</strong>
+          <p class="text-xs text-slate-600 mt-0.5">Tàu AIoT Harvester 01 thu gom lục bình tại Kênh Nhiêu Lộc - Thị Nghè (Sài Gòn).</p>
+          <span class="text-[10px] font-mono text-slate-400 block mt-1">Tọa độ: 10.7626°N, 106.6601°E · Đạt 62.5 kg/chuyến</span>
+        </div>
+      </div>
+
+      <!-- Step 2: Thermophilic Phase -->
+      <div class="flex gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">thermostat</span>
+          </div>
+          <div class="w-0.5 h-full bg-slate-200 my-1"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <strong class="text-xs text-slate-900 block font-headline">2. Pha Ủ Ưa Nhiệt Khử Khuẩn (14 Ngày)</strong>
+          <p class="text-xs text-slate-600 mt-0.5">Nhiệt độ lõi duy trì liên tục từ 55°C – 62.5°C để diệt 100% mầm bệnh và hạt cỏ dại.</p>
+          <span class="text-[10px] font-mono text-brand font-semibold block mt-1">Nhiệt độ kiểm định: 58.6°C (ĐẠT CHUẨN)</span>
+        </div>
+      </div>
+
+      <!-- Step 3: Heavy Metal Lab Test -->
+      <div class="flex gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-8 h-8 rounded-full bg-emerald-100 text-brand flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">science</span>
+          </div>
+        </div>
+        <div class="flex-1">
+          <strong class="text-xs text-slate-900 block font-headline">3. Kiểm Nghiệm Kim Loại Nặng (QCVN 01-189:2019)</strong>
+          <div class="grid grid-cols-2 gap-2 mt-2 text-xs font-mono">
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <span class="text-[10px] text-slate-400 block">Chì (Pb):</span>
+              <strong class="text-brand">12.4 ppm</strong> <span class="text-[10px] text-slate-400">(&lt; 200)</span>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <span class="text-[10px] text-slate-400 block">Cadmi (Cd):</span>
+              <strong class="text-brand">0.45 ppm</strong> <span class="text-[10px] text-slate-400">(&lt; 5)</span>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <span class="text-[10px] text-slate-400 block">Asen (As):</span>
+              <strong class="text-brand">1.8 ppm</strong> <span class="text-[10px] text-slate-400">(&lt; 10)</span>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <span class="text-[10px] text-slate-400 block">Thủy ngân (Hg):</span>
+              <strong class="text-brand">0.05 ppm</strong> <span class="text-[10px] text-slate-400">(&lt; 2)</span>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono text-brand font-bold block mt-2 flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm">check_circle</span>
+            TẤT CẢ CHỈ TIÊU ĐẠT CHUẨN AN TOÀN NÔNG NGHIỆP
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Official Stamp & Product Notice -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-center text-xs text-slate-500">
+      <div class="flex items-center justify-center gap-1.5 font-bold text-slate-800 font-headline mb-1">
+        <span class="material-symbols-outlined text-brand">eco</span>
+        <span>DỰ ÁN XANH HÓA NGUỒN NƯỚC SÔNG SÀI GÒN</span>
+      </div>
+      <p>Sản phẩm phân bón tuần hoàn từ mô hình kinh tế xanh AIoT AquaHarvest. Bản quyền hệ thống © 2026.</p>
+    </div>
+
+  </div>
+
+</body>
+</html>

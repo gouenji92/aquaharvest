@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # ==============================================================================
+  # 1. PostgreSQL 16 + TimescaleDB + PostGIS Enterprise Database
+  # ==============================================================================
+  timescaledb:
+    image: timescale/timescaledb-ha:pg16
+    container_name: aquaharvest_timescaledb
+    restart: always
+    environment:
+      POSTGRES_DB: aquaharvest
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aquaharvest"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ==============================================================================
+  # 2. Eclipse Mosquitto MQTT Broker (ICD 9 Topics)
+  # ==============================================================================
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: aquaharvest_mosquitto
+    restart: always
+    ports:
+      - "1883:1883"   # MQTT Protocol
+      - "9001:9001"   # MQTT over WebSockets
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+
+  # ==============================================================================
+  # 3. AquaHarvest Node.js SCADA Mission Control Server
+  # ==============================================================================
+  web-scada:
+    build: .
+    container_name: aquaharvest_web_scada
+    restart: always
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: postgres://postgres:postgres@timescaledb:5432/aquaharvest
+      MQTT_BROKER_URL: mqtt://mosquitto:1883
+    ports:
+      - "3000:3000"
+
+volumes:
+  timescaledb_data:
+  mosquitto_data:

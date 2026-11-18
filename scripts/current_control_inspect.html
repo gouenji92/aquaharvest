@@ -1,0 +1,365 @@
+id="page-tab-control" class="tab-content hidden flex flex-col gap-3">
+        
+        <!-- ROW 1: BẢN ĐỒ GIS ĐƯỜNG THỦY (8 cols) + ĐỊNH VỊ GNSS & LA BÀN (4 cols) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Bản đồ GIS Đường Thủy vệ tinh & Lộ trình (8 cols) -->
+          <div class="md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">satellite_alt</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Hải Đồ GIS Đường Thủy Vệ Tinh & Định Vị Lộ Trình RTK</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  GPS RTK: ±2.5cm
+                </span>
+                <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-headline font-semibold" id="hud-nav-mode-pill">Tự hành AI</span>
+              </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="relative w-full h-56 rounded-lg bg-[#0e1726] border border-outline-variant/60 dark:border-dark-border overflow-hidden">
+              <svg id="svg-map-rtk" class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 224" preserveAspectRatio="none">
+                <defs>
+                  <pattern height="30" id="gis-grid" patternUnits="userSpaceOnUse" width="30">
+                    <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e293b" stroke-width="0.5"></path>
+                  </pattern>
+                  <linearGradient id="waterFlow" x1="0%" x2="100%" y1="0%" y2="100%">
+                    <stop offset="0%" stop-color="#082f49" stop-opacity="0.95"></stop>
+                    <stop offset="50%" stop-color="#0c4a6e" stop-opacity="0.9"></stop>
+                    <stop offset="100%" stop-color="#075985" stop-opacity="0.95"></stop>
+                  </linearGradient>
+                </defs>
+                <rect fill="#0b1320" height="100%" width="100%"></rect>
+                <rect fill="url(#gis-grid)" height="100%" width="100%"></rect>
+                
+                <!-- Waterway Corridor: Kênh Nhiêu Lộc - Thị Nghè from West (Cầu Công Lý) to East (Cầu Thị Nghè) -->
+                <path d="M 60,110 C 180,80 260,50 345,56 C 450,60 550,105 645,130 C 720,150 760,175 820,185" fill="none" stroke="#082f49" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M 60,110 C 180,80 260,50 345,56 C 450,60 550,105 645,130 C 720,150 760,175 820,185" fill="none" stroke="#0284c7" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"></path>
+                
+                <!-- Geofence Corridor Boundaries (Dashed Amber) -->
+                <path d="M 60,82 C 180,52 260,22 345,28 C 450,32 550,77 645,102 C 720,122 760,147 820,157" fill="none" stroke="#f59e0b" stroke-dasharray="6 4" stroke-width="1.5" opacity="0.8"></path>
+                <path d="M 60,138 C 180,108 260,78 345,84 C 450,88 550,133 645,158 C 720,178 760,203 820,213" fill="none" stroke="#f59e0b" stroke-dasharray="6 4" stroke-width="1.5" opacity="0.8"></path>
+                
+                <!-- Planned Path Connecting Waypoints -->
+                <path d="M 119,99 L 217,77 L 342,56 L 496,86 L 642,129 L 756,170" fill="none" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.5" opacity="0.5"></path>
+                
+                <!-- 6 Waypoints Along Kênh Nhiêu Lộc - Thị Nghè -->
+                <g id="waypoints-rtk">
+                  <!-- WP1: Cầu Công Lý -->
+                  <circle cx="119" cy="99" fill="#f59e0b" r="5" stroke="#ffffff" stroke-width="1.2"></circle>
+                  <text fill="#f1f5f9" font-family="Space Grotesk" font-size="10" font-weight="bold" x="126" y="94">WP1: Cầu Công Lý</text>
+                  <!-- WP2: Khúc uốn 1 -->
+                  <circle cx="217" cy="77" fill="#38bdf8" r="4"></circle>
+                  <text fill="#cbd5e1" font-family="Space Grotesk" font-size="9" x="224" y="73">Khúc uốn 1</text>
+                  <!-- WP3: Cầu Kiệu -->
+                  <circle cx="342" cy="56" fill="#f59e0b" r="5" stroke="#ffffff" stroke-width="1.2"></circle>
+                  <text fill="#f1f5f9" font-family="Space Grotesk" font-size="10" font-weight="bold" x="349" y="50">WP3: Cầu Kiệu</text>
+                  <!-- WP4: Cầu Hoàng Hoa Thám -->
+                  <circle cx="496" cy="86" fill="#38bdf8" r="4"></circle>
+                  <text fill="#cbd5e1" font-family="Space Grotesk" font-size="9" x="503" y="82">Cầu H.H.Thám</text>
+                  <!-- WP5: Cầu Bùi Hữu Nghĩa -->
+                  <circle cx="642" cy="129" fill="#38bdf8" r="4"></circle>
+                  <text fill="#cbd5e1" font-family="Space Grotesk" font-size="9" x="649" y="125">Cầu B.H.Nghĩa</text>
+                  <!-- WP6: Cầu Thị Nghè -->
+                  <circle cx="756" cy="170" fill="#f59e0b" r="5" stroke="#ffffff" stroke-width="1.2"></circle>
+                  <text fill="#f1f5f9" font-family="Space Grotesk" font-size="10" font-weight="bold" x="680" y="195">WP6: Cầu Thị Nghè</text>
+                </g>
+
+                <!-- Breadcrumb Trail (Vết nước đã thu gom làm sạch) -->
+                <path id="boat-trail-rtk" d="" fill="none" stroke="#10b981" stroke-dasharray="4 3" stroke-width="3" stroke-linecap="round"></path>
+
+                <!-- Active Boat Marker ASV BOAT_01 -->
+                <g id="boat-rtk-marker" transform="translate(119, 99) rotate(65)">
+                  <ellipse cx="0" cy="0" fill="#0284c7" rx="16" ry="8" stroke="#ffffff" stroke-width="1.8"></ellipse>
+                  <polygon fill="#ffffff" points="14,0 8,-5 8,5"></polygon>
+                  <path d="M 14,0 L 45,-15 L 45,15 Z" fill="#38bdf8" fill-opacity="0.25"></path>
+                  <circle class="animate-pulse" cx="0" cy="0" fill="none" r="22" stroke="#38bdf8" stroke-dasharray="2 2" stroke-width="1"></circle>
+                  <text fill="#38bdf8" font-family="JetBrains Mono" font-size="10" font-weight="bold" x="-18" y="-12">BOAT_01</text>
+                </g>
+              </svg>
+              <!-- Telemetry Info Card Overlay -->
+              <div class="absolute top-2 right-2 bg-slate-900/85 backdrop-blur-xs text-white p-2 rounded-lg border border-slate-700/80 font-mono text-[10px] space-y-0.5 shadow-md">
+                <div class="flex justify-between gap-3 text-slate-300"><span>Tàu ASV:</span><span class="font-bold text-white">BOAT_01</span></div>
+                <div class="flex justify-between gap-3 text-slate-300"><span>Tọa độ:</span><span class="text-cyan-400 font-bold" id="hud-coords">10.79250°N, 106.68280°E</span></div>
+                <div class="flex justify-between gap-3 text-slate-300"><span>Vận tốc:</span><span class="text-emerald-400 font-bold" id="hud-speed">0.85 km/h</span></div>
+                <div class="flex justify-between gap-3 text-slate-300"><span>Góc mũi:</span><span class="text-amber-400 font-bold" id="hud-heading-txt">65.0°</span></div>
+                <div class="flex justify-between gap-3 text-slate-300"><span>Độ dạt:</span><span class="text-slate-300" id="hud-drift">0.12 m/s</span></div>
+              </div>
+              <!-- Legend Overlay -->
+              <div class="absolute bottom-2 left-2 bg-slate-900/90 backdrop-blur-xs px-2.5 py-1.5 rounded-md text-[10px] flex items-center gap-3 border border-slate-700/80 text-slate-200">
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Vết đã dọn sạch</span></div>
+                <div class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-amber-400"></span><span>Geofence kênh</span></div>
+                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span><span>Tàu ASV-01</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trạng thái định vị GNSS & La bàn số Heading (4 cols) -->
+          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">explore</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Định vị GNSS & La bàn số</h2>
+              </div>
+              <span class="px-2 py-0.2 rounded-full bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold" id="rtk-status-pill">Đã Khóa GNSS RTK</span>
+            </div>
+            <!-- Compass & Heading Dial -->
+            <div class="flex items-center justify-around py-2 bg-slate-50 dark:bg-dark-card rounded-lg border border-slate-100 dark:border-dark-border">
+              <div class="relative w-20 h-20 flex items-center justify-center">
+                <div class="w-20 h-20 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-600 relative flex items-center justify-center bg-white dark:bg-dark-surface shadow-xs">
+                  <span class="absolute top-0.5 text-[8px] font-bold text-slate-500">N</span>
+                  <span class="absolute bottom-0.5 text-[8px] font-bold text-slate-400">S</span>
+                  <span class="absolute left-1 text-[8px] font-bold text-slate-400">W</span>
+                  <span class="absolute right-1 text-[8px] font-bold text-slate-400">E</span>
+                  <!-- Compass Needle turned to heading -->
+                  <div class="w-1 h-14 rounded-full flex flex-col justify-between items-center transition-transform duration-300 ease-out" id="compass-needle" style="transform: rotate(65deg);">
+                    <div class="w-1.5 h-6 bg-red-600 rounded-t-xs"></div>
+                    <div class="w-1.5 h-6 bg-slate-400 rounded-b-xs"></div>
+                  </div>
+                  <div class="w-2 h-2 rounded-full bg-slate-800 dark:bg-slate-200 absolute"></div>
+                </div>
+              </div>
+                    <div class="w-1.5 h-6 bg-red-600 rounded-t-xs"></div>
+                    <div class="w-1.5 h-6 bg-slate-400 rounded-b-xs"></div>
+                  </div>
+                  <div class="w-2 h-2 rounded-full bg-slate-800 dark:bg-slate-200 absolute"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Hướng mũi tàu (Heading)</div>
+                <div class="font-mono font-bold text-[20px] text-slate-900 dark:text-white leading-tight flex items-baseline gap-1" id="hud-heading">
+                  142° <span class="text-xs font-semibold text-secondary dark:text-secondary-teal font-headline">Đông Nam (SE)</span>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px] text-emerald-600">radar</span>
+                  Góc lệch từ: <strong class="text-slate-700 dark:text-slate-200">-1.2°</strong>
+                </div>
+              </div>
+            </div>
+            <!-- Telemetry Details Grid -->
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div class="bg-sky-50/70 dark:bg-dark-card border border-sky-100 dark:border-dark-border p-2 rounded-lg flex flex-col">
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] text-sky-600">satellite</span> Số vệ tinh GNSS
+                </span>
+                <span class="font-mono font-bold text-slate-900 dark:text-white text-sm mt-0.5">18 vệ tinh</span>
+              </div>
+              <div class="bg-teal-50/70 dark:bg-dark-card border border-teal-100 dark:border-dark-border p-2 rounded-lg flex flex-col">
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] text-teal-600">straighten</span> Mớn nước an toàn
+                </span>
+                <span class="font-mono font-bold text-slate-900 dark:text-white text-sm mt-0.5">0.30 m</span>
+              </div>
+              <div class="bg-purple-50/70 dark:bg-dark-card border border-purple-100 dark:border-dark-border p-2 rounded-lg flex flex-col">
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] text-purple-600">pin_drop</span> Sai số định vị
+                </span>
+                <span class="font-mono font-bold text-slate-900 dark:text-white text-sm mt-0.5">± 2.5 cm</span>
+              </div>
+              <div class="bg-emerald-50/70 dark:bg-dark-card border border-emerald-100 dark:border-dark-border p-2 rounded-lg flex flex-col">
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] text-emerald-600">smart_toy</span> Chế độ lái
+                </span>
+                <span class="font-headline font-bold text-emerald-800 dark:text-emerald-300 text-xs mt-0.5">Tự hành AI</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: CAMERA AI YOLO11 (6 cols) + ĐIỀU KHIỂN ĐỘNG CƠ / BĂNG TẢI (6 cols) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Camera AI Mũi Tàu YOLO11 (6 cols) -->
+          <div class="md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">smart_toy</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Camera AI Mũi Tàu (YOLO11 Nhận Diện Lục Bình)</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleBBox()" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-mono font-bold" id="txt-bbox">BBOX: BẬT</button>
+                <div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-bold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+                  <span>AI LIVE</span>
+                </div>
+              </div>
+            </div>
+            <!-- Camera Viewport with YOLO BBoxes -->
+            <div class="relative w-full h-44 rounded-lg overflow-hidden border border-outline-variant/60 dark:border-dark-border bg-slate-900">
+              <img alt="Camera AI nhận diện lục bình" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYuRophuByn6R_qk09BgMEZfw6nzp_SKuiiDIKvCs9wJdcre424iZpBm11Ti9KeAM13jqNahsWByWPL2v534rfj_Fs9kJp-AGTuib2IZ4QDBf5lE2o5PglwIShKQsNT8uWV2RFVyl7mrmy1hPWh_i27DEDlPhU1U9ARJrWA9GQq3W3FKNDK80iqwWSdH2pHHh1okYwhv13lpcDaLibOPIQhsR1-vDdUfMpyTv_M_fK">
+              <div id="bbox-hyacinth" class="absolute border-2 border-emerald-400 bg-emerald-500/20 top-10 left-1/4 w-44 h-24 rounded-xs pointer-events-none flex items-start">
+                <span class="bg-emerald-600 text-white font-mono text-[9px] font-bold px-1 rounded-xs">Water Hyacinth: 94.2%</span>
+              </div>
+              <div id="bbox-debris" class="absolute border-2 border-amber-400 bg-amber-500/20 top-8 right-12 w-20 h-16 rounded-xs pointer-events-none flex items-start">
+                <span class="bg-amber-600 text-white font-mono text-[9px] font-bold px-1 rounded-xs">Obstacle: 88.5%</span>
+              </div>
+              <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-2">
+                <span>CAM-01 FRONT [YOLO11x]</span>
+                <span class="text-emerald-400">Detection: OK</span>
+              </div>
+              <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-xs text-white px-2 py-0.5 rounded text-[10px] font-mono">
+                Độ phủ: <span class="text-amber-300 font-bold">~72% mặt nước</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng Điều Khiển Động Cơ & Băng Tải Vớt (6 cols) -->
+          <div class="md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">tune</span>
+                <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Điều Khiển Động Cơ & Băng Tải Thu Gom</h2>
+              </div>
+              <!-- Operating Mode Selector -->
+              <div class="flex items-center bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border p-0.5 rounded-lg gap-1 text-[11px]">
+                <button onclick="setMode('MANUAL')" id="mode-manual" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400">MANUAL</button>
+                <button onclick="setMode('AUTO')" id="mode-auto" class="px-2 py-0.5 rounded font-bold bg-primary text-white shadow-xs">TỰ HÀNH (AUTO)</button>
+                <button onclick="setMode('RTB')" id="mode-rtb" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400">VỀ TRẠM (RTB)</button>
+              </div>
+            </div>
+
+            <!-- Motors Dual PWM Controls -->
+            <div class="grid grid-cols-2 gap-3 mb-2">
+              <!-- Port Thruster -->
+              <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col gap-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px] text-primary dark:text-primary-cyan">propeller</span> Chân vịt Trái (Port)
+                  </span>
+                  <span class="font-mono font-bold text-slate-900 dark:text-white text-xs" id="val-motor-l">+180 PWM</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1">
+                  <div class="h-full bg-primary rounded-full" id="bar-motor-l" style="width: 70%"></div>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between mt-0.5">
+                  <span>1,240 RPM</span>
+                  <span class="text-emerald-600 font-semibold">Bình thường</span>
+                </div>
+              </div>
+              <!-- Starboard Thruster -->
+              <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col gap-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px] text-secondary dark:text-secondary-teal">propeller</span> Chân vịt Phải (Starboard)
+                  </span>
+                  <span class="font-mono font-bold text-slate-900 dark:text-white text-xs" id="val-motor-r">+180 PWM</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1">
+                  <div class="h-full bg-secondary rounded-full" id="bar-motor-r" style="width: 70%"></div>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between mt-0.5">
+                  <span>1,160 RPM</span>
+                  <span class="text-slate-600 font-semibold">Góc lái: 0°</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conveyor Belt Controls & Stats (MANDATORY SAFETY 2) -->
+            <div class="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-secondary text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <span class="material-symbols-outlined text-[20px]">conveyor_belt</span>
+                </div>
+                <div>
+                  <div class="font-headline font-bold text-xs text-secondary dark:text-secondary-teal" id="txt-conveyor-status">Băng Tải Vớt Lục Bình: ĐANG CHẠY</div>
+                  <div class="text-[10px] text-slate-600 dark:text-slate-400 flex items-center gap-2 mt-0.5">
+                    <span>Dòng điện: <strong class="font-mono text-slate-900 dark:text-white" id="val-conveyor-current">6.4 A (&lt; 12A ĐỊNH MỨC)</strong></span>
+                    <span>|</span>
+                    <span>Áp suất: <strong class="font-mono text-slate-900 dark:text-white">148 bar</strong></span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleConveyor()" id="btn-conveyor-toggle" class="px-2.5 py-1 rounded-md bg-secondary hover:bg-emerald-700 text-white font-headline text-[10px] font-bold shadow-xs transition-all cursor-pointer">
+                  TẮT / OFF
+                </button>
+                <button onclick="tryReverseConveyor()" id="btn-reverse-conveyor" class="px-2.5 py-1 rounded-md bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 font-headline text-[10px] font-medium hover:bg-slate-100 cursor-pointer">
+                  Đảo Chiều
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 3: ĐIỂM NÓNG LỤC BÌNH CẦN THU GOM (STITCH CARDS) -->
+        <div class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">pin_drop</span>
+              <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Điểm Nóng Tồn Đọng Lục Bình Cần Thu Gom (AI Đề Xuất Điều Phối)</h2>
+            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Cập nhật theo dữ liệu viễn thám & camera trạm bờ</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- Điểm 1: Cầu Tân Thuận -->
+            <div class="p-2.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 flex flex-col justify-between gap-2">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                    <span class="font-headline font-bold text-xs text-rose-950 dark:text-rose-300">Khu vực Cầu Tân Thuận</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">10.7618°N, 106.7185°E</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 text-[9px] font-bold">Cấp bách</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 pt-1 border-t border-rose-100 dark:border-rose-900/40">
+                <span>Ước lượng sinh khối: <strong class="text-rose-900 dark:text-rose-300 font-bold">~480 kg</strong></span>
+                <span class="text-[10px] text-slate-500 font-mono">Cách 1.2 km</span>
+              </div>
+              <button onclick="alert('Đã gửi lệnh điều phối tàu đến tọa độ: 10.7618°N, 106.7185°E')" class="w-full py-1.5 rounded-md bg-primary hover:bg-primary-container text-white font-headline text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">navigation</span>
+                <span>Gửi Tàu Đến Tọa Độ Này</span>
+              </button>
+            </div>
+            <!-- Điểm 2: Ngã ba Rạch Bến Nghé -->
+            <div class="p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 flex flex-col justify-between gap-2">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="font-headline font-bold text-xs text-amber-950 dark:text-amber-300">Ngã ba Rạch Bến Nghé</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">10.7712°N, 106.7098°E</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[9px] font-bold">Trung bình</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 pt-1 border-t border-amber-100 dark:border-amber-900/40">
+                <span>Ước lượng sinh khối: <strong class="text-amber-900 dark:text-amber-300 font-bold">~210 kg</strong></span>
+                <span class="text-[10px] text-slate-500 font-mono">Cách 0.6 km</span>
+              </div>
+              <button onclick="alert('Đã gửi lệnh điều phối tàu đến tọa độ: 10.7712°N, 106.7098°E')" class="w-full py-1.5 rounded-md bg-primary hover:bg-primary-container text-white font-headline text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">navigation</span>
+                <span>Gửi Tàu Đến Tọa Độ Này</span>
+              </button>
+            </div>
+            <!-- Điểm 3: Lưu vực Kênh Tẻ -->
+            <div class="p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 flex flex-col justify-between gap-2">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="font-headline font-bold text-xs text-emerald-950 dark:text-emerald-300">Lưu vực Kênh Tẻ (Cầu Chữ Y)</span>
+                  </div>
+                  <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">10.7534°N, 106.6852°E</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-[9px] font-bold">Đang xử lý</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 pt-1 border-t border-emerald-100 dark:border-emerald-900/40">
+                <span>Ước lượng sinh khối: <strong class="text-emerald-900 dark:text-emerald-300 font-bold">~140 kg</strong></span>
+                <span class="text-[10px] text-slate-500 font-mono">Cách 2.4 km</span>
+              </div>
+              <button class="w-full py-1.5 rounded-md bg-secondary hover:bg-emerald-700 text-white font-headline text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                <span>Đã Lập Tuyến Thu Gom</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================================== -->
+      <!-- TAB 3: CHẤT LƯỢNG NƯỚC & SINH KHỐI (STITCH SCREEN afb763a3fdc74121a1d08dadda9eb934) -->
+      <!-- ========================================================================== -->
+      <div 
