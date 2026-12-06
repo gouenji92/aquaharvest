@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T22:56:00+07:00] — Tách khu 3D thành 3 khung riêng gọn gàng: Tàu 3D · Camera mũi tàu · Nút điều khiển
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoat3DStage`: tách `boatCard`, `camCard`, `ctrlCard` trên lưới 12 cột gọn `h-[240px] lg:h-[265px]`, render `bowCamera` sang `bowCanvas` riêng); `public/js/sections/overview.js` (giảm `min-h` của `#overview-video-stage` xuống `280px`)
+  - **Skills Applied:** `ui-styling`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — Tab Tổng quan Industrial Marine Dark (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T22:56:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 20 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Dùng chung 1 WebGL context duy nhất để render cả Khung Tàu 3D và Khung Camera mũi tàu FPV (`bowCanvas.getContext('2d').drawImage`), không tạo thêm WebGL context thứ hai.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên toàn bộ ma trận 3 chế độ, lái WASD/D-Pad, khóa liên động 6 cơ cấu và nút xả tải/mở khóa trong khung điều khiển riêng.
+  - **Giao diện & Độ ổn định:** Bỏ hoàn toàn kiểu 1 khu to chồng đè overlay; 3 khung độc lập nhỏ gọn (`lg:col-span-5` + `lg:col-span-3` + `lg:col-span-4`), không che khuất mô hình tàu 3D.
+
 ## [2026-12-06T22:47:00+07:00] — Quỹ đạo RTB bám tim lòng sông (48 đỉnh OSM) & cố định thân tàu 3D đứng yên
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `server.js` (`CANAL_COORDS`, `NHIEU_LOC_WAYPOINTS`, `nearestCanalIndex`, ticker `runAutoNav` và `RETURN_TO_BASE`); `public/js/sections/boat-3d.js` (cố định `rig.root.position/rotation = 0`)

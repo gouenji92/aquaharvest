@@ -212,7 +212,7 @@ function buildVideoStage() {
 
   const stage = el('div', {
     id: 'overview-video-stage',
-    class: 'relative flex-1 w-full min-h-[360px] lg:min-h-[500px] rounded-lg overflow-hidden bg-[#0B0F19] border border-outline-variant/60 dark:border-dark-border flex items-center justify-center select-none'
+    class: 'relative flex-1 w-full min-h-[280px] rounded-lg overflow-hidden bg-[#0B0F19] border border-outline-variant/60 dark:border-dark-border flex items-center justify-center select-none'
   }, boat3d.el, videoEl, placeholder);
   videoEl.classList.add('hidden');
   stage.addEventListener('contextmenu', (e) => e.preventDefault());

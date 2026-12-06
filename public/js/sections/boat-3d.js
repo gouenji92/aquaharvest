@@ -428,17 +428,35 @@ function buildBoatRig(THREE) {
 export function buildBoat3DStage() {
   const wrap = el('div', {
     id: 'overview-stage-3d-slot',
-    class: 'relative w-full h-full min-h-[360px] lg:min-h-[500px] flex flex-col bg-[#0B0F19] overflow-hidden select-none'
+    class: 'w-full grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 bg-[#0B0F19] select-none'
   });
 
-  const canvasHost = el('div', { class: 'relative flex-1 w-full h-full cursor-grab active:cursor-grabbing' });
+  const canvasHost = el('div', { class: 'relative w-full h-[240px] lg:h-[265px] cursor-grab active:cursor-grabbing bg-[#0B0F19]' });
   const loadingMsg = el('div', {
     class: 'absolute inset-0 flex items-center justify-center text-xs font-mono text-cyan-300/90 pointer-events-none'
   }, 'Đang khởi tạo mô hình 3D tàu AquaHarvest…');
+  canvasHost.append(loadingMsg);
 
-  // Khung Camera Mũi Tàu PiP (góc trên trái): FPV 3D gắn mũi tàu + tùy chọn bật Webcam thật
-  let pipOpen = true;
+  const presetBar = el('div', {
+    class: 'flex items-center gap-0.5 text-[10px] font-semibold'
+  });
+
+  // Khung 1: Riêng mô hình tàu 3D (không có nút/overlay đè lên tàu)
+  const boatCard = el('div', {
+    class: 'lg:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+  },
+    el('div', { class: 'flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+      el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Mô hình tàu 3D'),
+      presetBar
+    ),
+    canvasHost
+  );
+
+  // Khung 2: Riêng Camera mũi tàu FPV 3D (hoặc chuyển Webcam thật)
   let realCamStream = null;
+  const bowCanvas = el('canvas', {
+    class: 'w-full h-full block bg-[#0B0F19]'
+  });
   const pipVideo = el('video', {
     class: 'hidden absolute inset-0 w-full h-full object-cover bg-black',
     autoplay: '', muted: '', playsinline: ''
@@ -449,28 +467,21 @@ export function buildBoat3DStage() {
   const pipRealBtn = el('button', {
     type: 'button',
     title: 'Chuyển giữa Camera 3D mũi tàu và Webcam thật',
-    class: 'px-1.5 py-0.5 rounded bg-white/10 hover:bg-cyan-500/30 text-[9px] font-bold text-cyan-200 cursor-pointer'
+    class: 'px-2 py-0.5 rounded-md bg-slate-800 hover:bg-cyan-500/25 border border-slate-700 text-[10px] font-bold text-cyan-200 cursor-pointer transition-colors'
   }, 'Cam thật');
 
-  const pipToggleBtn = el('button', {
-    type: 'button',
-    title: 'Thu gọn / mở khung Camera mũi tàu',
-    class: 'px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[9px] font-bold text-slate-200 cursor-pointer'
-  }, '—');
-
-  const pipFrame = el('div', {
+  const camCard = el('div', {
     id: 'boat3d-bow-pip',
-    class: 'absolute top-2.5 left-2.5 z-20 w-[210px] h-[132px] rounded-xl overflow-hidden border border-cyan-400/45 bg-slate-950/35 shadow-[0_10px_28px_rgba(0,0,0,0.55)] pointer-events-auto flex flex-col justify-between transition-all'
+    class: 'lg:col-span-3 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    pipVideo,
-    el('div', { class: 'relative z-10 flex items-center justify-between gap-1 px-2 py-1 bg-slate-950/75 backdrop-blur-md border-b border-white/10 text-[9px] font-mono text-cyan-200' },
-      el('span', { class: 'inline-flex items-center gap-1 font-bold' },
-        el('span', { class: 'w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse' }), 'CAM MŨI TÀU'),
-      el('div', { class: 'flex items-center gap-1' }, pipRealBtn, pipToggleBtn)
+    el('div', { class: 'flex items-center justify-between gap-1.5 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+      el('span', { class: 'inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-200 whitespace-nowrap' },
+        el('span', { class: 'w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse' }), 'Camera mũi tàu'),
+      pipRealBtn
     ),
-    el('div', { class: 'relative z-10 flex items-center justify-between px-2 py-0.5 bg-gradient-to-t from-slate-950/80 to-transparent text-[9px] font-mono text-slate-300 pointer-events-none' },
-      el('span', {}, 'FPV · 1080p'),
-      el('span', { class: 'text-emerald-300' }, 'LIVE')
+    el('div', { class: 'relative w-full h-[240px] lg:h-[265px] bg-[#0B0F19] overflow-hidden' },
+      bowCanvas,
+      pipVideo
     )
   );
 
@@ -481,6 +492,7 @@ export function buildBoat3DStage() {
     }
     pipVideo.srcObject = null;
     pipVideo.classList.add('hidden');
+    bowCanvas.classList.remove('hidden');
     pipRealBtn.textContent = 'Cam thật';
   };
   pipRealBtn.addEventListener('click', async () => {
@@ -493,31 +505,18 @@ export function buildBoat3DStage() {
       realCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       pipVideo.srcObject = realCamStream;
       pipVideo.classList.remove('hidden');
+      bowCanvas.classList.add('hidden');
       pipVideo.play().catch(() => {});
       pipRealBtn.textContent = 'Cam 3D';
     } catch {
       if (typeof window.scadaToast === 'function') window.scadaToast('Không mở được webcam (đang dùng Camera 3D mũi tàu)', 'warn');
     }
   });
-  pipToggleBtn.addEventListener('click', () => {
-    pipOpen = !pipOpen;
-    pipFrame.style.height = pipOpen ? '132px' : '26px';
-    pipToggleBtn.textContent = pipOpen ? '—' : '+';
-    if (!pipOpen) stopRealCam();
-  });
-
-  const hoverHint = el('div', {
-    class: 'absolute top-2.5 left-1/2 -translate-x-1/2 z-10 hidden md:block px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-cyan-400/25 text-[10px] font-mono text-cyan-200 pointer-events-none whitespace-nowrap'
-  }, 'Giữ W/A/S/D hoặc cụm lái góc phải để chạy tàu · Click 3D bật cơ cấu');
-
-  const presetBar = el('div', {
-    class: 'absolute top-2.5 right-2.5 z-10 flex items-center gap-1 p-1 rounded-full bg-slate-950/65 backdrop-blur-md border border-white/15 text-[10px] font-semibold'
-  });
 
   // Nút mở khóa nhanh khi tàu đang RTB / đầy khoang để lái thử ngay
   const unlockBtn = el('button', {
     type: 'button',
-    class: 'hidden pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow cursor-pointer active:scale-95'
+    class: 'hidden inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow cursor-pointer active:scale-95'
   }, 'Mở khóa / Xả tải');
   unlockBtn.addEventListener('click', async () => {
     const res = await resumeOperation();
@@ -526,7 +525,7 @@ export function buildBoat3DStage() {
     }
   });
 
-  // Cụm chuyển nhanh 3 chế độ tàu ngay trên khung 3D (Tự động | Bán tự động | Thủ công)
+  // Cụm chuyển nhanh 3 chế độ tàu (Tự động | Bán tự động | Thủ công)
   const mode3dBtns = [
     ['AUTO', 'Tự động'],
     ['SEMI_AUTO', 'Bán tự động'],
@@ -535,7 +534,7 @@ export function buildBoat3DStage() {
     const b = el('button', {
       type: 'button',
       'data-3d-mode': mId,
-      class: 'px-2 py-0.5 rounded-full text-[9px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap'
+      class: 'flex-1 px-2 py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap'
     }, lbl);
     b.addEventListener('click', async () => {
       const res = await setVesselMode(mId);
@@ -546,7 +545,7 @@ export function buildBoat3DStage() {
     return b;
   });
   const mode3dBar = el('div', {
-    class: 'flex items-center gap-0.5 p-0.5 rounded-full bg-slate-900/90 border border-white/15 mb-1'
+    class: 'w-full flex items-center gap-1 p-0.5 rounded-lg bg-slate-900 border border-slate-800'
   }, ...mode3dBtns);
 
   const isManualDriveAllowed = () => {
@@ -618,12 +617,10 @@ export function buildBoat3DStage() {
     sendThrust(0, 0);
   });
 
-  const dpadLabel = el('div', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)');
-  const dpad = el('div', {
-    class: 'absolute bottom-14 right-2.5 z-20 pointer-events-auto p-1.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-cyan-400/30 shadow-lg flex flex-col items-center gap-1'
+  const dpadLabel = el('span', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)');
+  const dpadGrid = el('div', {
+    class: 'flex flex-col items-center gap-1 shrink-0'
   },
-    mode3dBar,
-    dpadLabel,
     makePadBtn('▲', 'Tiến (W)', () => { driveState.fwd = 1; }, () => { if (driveState.fwd === 1) driveState.fwd = 0; }),
     el('div', { class: 'flex items-center gap-1' },
       makePadBtn('◀', 'Rẽ trái (A)', () => { driveState.turn = 1; }, () => { if (driveState.turn === 1) driveState.turn = 0; }),
@@ -639,7 +636,7 @@ export function buildBoat3DStage() {
     const chip = el('button', {
       type: 'button',
       title: `Bật / tắt ${ACT_LABELS[key] || label}`,
-      class: 'flex flex-col items-start justify-center gap-1 px-3 py-1.5 hover:bg-slate-800/75 text-left transition-colors cursor-pointer active:bg-slate-800'
+      class: 'flex flex-col items-start justify-center gap-1 px-2.5 py-2 hover:bg-slate-800/75 text-left transition-colors cursor-pointer active:bg-slate-800'
     },
       el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
       el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
@@ -651,7 +648,7 @@ export function buildBoat3DStage() {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
     const val = el('span', { class: 'font-mono text-[11px] font-bold text-slate-100 tabular-nums leading-none' }, '0%');
     const chip = el('div', {
-      class: 'flex flex-col items-start justify-center gap-1 px-3 py-1.5 text-left'
+      class: 'flex flex-col items-start justify-center gap-1 px-2.5 py-2 text-left'
     },
       el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
       el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
@@ -669,17 +666,25 @@ export function buildBoat3DStage() {
   const statusTable = el('div', {
     role: 'region',
     'aria-label': 'Trạng thái hoạt động tàu',
-    class: 'pointer-events-auto grid grid-cols-3 sm:grid-cols-6 rounded-xl overflow-hidden bg-slate-950/88 backdrop-blur-md border border-slate-700/70 divide-x divide-y sm:divide-y-0 divide-slate-800/80 shadow-[0_8px_24px_rgba(0,0,0,0.45)]'
+    class: 'w-full grid grid-cols-3 rounded-lg overflow-hidden bg-slate-900/75 border border-slate-800 divide-x divide-y divide-slate-800'
   }, hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip);
 
-  const hudBar = el('div', {
-    class: 'absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-end justify-between gap-2 pointer-events-none'
+  // Khung 3: Riêng bảng nút điều khiển & trạng thái hoạt động
+  const ctrlCard = el('div', {
+    class: 'lg:col-span-4 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    el('div', { class: 'flex flex-wrap items-center gap-2' }, statusTable, unlockBtn),
-    el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Cuộn Zoom')
+    el('div', { class: 'flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+      el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Điều khiển đồng bộ'),
+      dpadLabel
+    ),
+    el('div', { class: 'flex-1 flex flex-col justify-between gap-2.5 p-3' },
+      el('div', { class: 'flex items-center gap-2' }, mode3dBar, unlockBtn),
+      el('div', { class: 'flex items-center justify-center gap-3' }, dpadGrid),
+      statusTable
+    )
   );
 
-  wrap.append(canvasHost, loadingMsg, pipFrame, hoverHint, presetBar, dpad, hudBar);
+  wrap.append(boatCard, camCard, ctrlCard);
 
   if (typeof window === 'undefined') return { el: wrap, setVisible: () => {} };
 
@@ -764,10 +769,10 @@ export function buildBoat3DStage() {
   let targetCam = { ...CAMERA_PRESETS.iso };
   let camState = { ...CAMERA_PRESETS.iso };
 
-  [['iso', '3/4'], ['side', 'Mặt ngang'], ['bow', 'Mũi tàu'], ['top', 'Từ trên']].forEach(([k, label]) => {
+  [['iso', '3/4'], ['side', 'Ngang'], ['bow', 'Mũi'], ['top', 'Trên']].forEach(([k, label]) => {
     const b = el('button', {
       type: 'button',
-      class: 'px-2 py-0.5 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer'
+      class: 'px-1.5 py-0.5 rounded text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer'
     }, label);
     b.addEventListener('click', () => { targetCam = { ...CAMERA_PRESETS[k] }; });
     presetBar.append(b);
@@ -998,26 +1003,23 @@ export function buildBoat3DStage() {
         rig.beaconLight.intensity = 0.7;
       }
 
-      // Render cảnh chính toàn khung
-      const fullW = canvasHost.clientWidth || 640;
-      const fullH = canvasHost.clientHeight || 420;
-      renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, fullW, fullH);
-      renderer.render(scene, camera);
-
-      // Render Camera Mũi Tàu FPV vào đúng khung PiP góc trên trái (khi đang mở & không bật webcam thật)
-      if (pipOpen && !realCamStream && fullW > 320 && fullH > 220) {
-        const pipW = 210, pipH = 132, pad = 10;
-        const pipY = Math.max(0, fullH - pipH - pad);
-        bowCamera.aspect = pipW / pipH;
+      // 1. Render Camera Mũi Tàu FPV sang khung riêng (dùng chung 1 WebGL context, không đè lên tàu 3D)
+      const bowCtx = bowCanvas.getContext('2d');
+      if (!realCamStream && bowCtx && bowCanvas.clientWidth > 20 && bowCanvas.clientHeight > 20) {
+        const bw = bowCanvas.clientWidth;
+        const bh = bowCanvas.clientHeight;
+        if (bowCanvas.width !== bw || bowCanvas.height !== bh) {
+          bowCanvas.width = bw;
+          bowCanvas.height = bh;
+        }
+        bowCamera.aspect = bw / bh;
         bowCamera.updateProjectionMatrix();
-        renderer.setScissorTest(true);
-        renderer.setScissor(pad, pipY, pipW, pipH);
-        renderer.setViewport(pad, pipY, pipW, pipH);
-        renderer.clearDepth();
         renderer.render(scene, bowCamera);
-        renderer.setScissorTest(false);
+        bowCtx.drawImage(renderer.domElement, 0, 0, bw, bh);
       }
+
+      // 2. Render mô hình tàu 3D sạch vào Khung 1
+      renderer.render(scene, camera);
     };
     rafId = requestAnimationFrame(animate);
   }).catch(() => {
