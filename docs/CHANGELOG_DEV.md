@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T17:54:15+07:00] — Tạo Firebase Hosting site mới https://aqua-vlu.web.app & đồng bộ CORS trên Render
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firebase.json` (`"site": "aqua-vlu"`), `render.yaml` (`ALLOWED_ORIGINS` bổ sung `https://aqua-vlu.web.app`, `PUBLIC_BASE_URL: https://aqua-vlu.web.app`).
+  - **Skills Applied:** `firebase-hosting-basics`, `ponytail`.
+  - **Spec Reference:** Deployment Architecture (Custom Firebase Hosting Site `aqua-vlu.web.app` ↔ Render `aqua-vlu.onrender.com`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T17:54:15+07:00`
+  - Trạng thái kiểm tra: Tạo site `aqua-vlu`, deploy Firebase Hosting và push `origin/main` để Render sync CORS.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** URL Frontend ngắn gọn, dễ nhớ (`https://aqua-vlu.web.app`), khớp đồng bộ tên với Backend (`https://aqua-vlu.onrender.com`).
+  - **Nghiệp vụ & An toàn:** Mã QR Compost trỏ đúng về `https://aqua-vlu.web.app/verify/...`, CORS bảo vệ đúng origin được phép.
+  - **Giao diện & Độ ổn định:** Giữ nguyên 100% 5 logic an toàn phần cứng và cấu trúc SCADA.
+
 ## [2026-12-06T17:50:30+07:00] — Thêm GitHub Actions Keep-Alive ping Render /healthz mỗi 10 phút
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `.github/workflows/keep-alive.yml` (mới): cron `*/10 * * * *` + `workflow_dispatch` gọi `GET https://aqua-vlu.onrender.com/healthz`.

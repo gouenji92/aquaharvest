@@ -13,9 +13,9 @@ services:
       - key: HARDWARE_ONLY
         value: "0"
       - key: ALLOWED_ORIGINS
-        value: https://aquaharvest-scada-8610.web.app,https://aquaharvest-scada-8610.firebaseapp.com
+        value: https://aqua-vlu.web.app,https://aqua-vlu.firebaseapp.com,https://aquaharvest-scada-8610.web.app,https://aquaharvest-scada-8610.firebaseapp.com
       - key: PUBLIC_BASE_URL
-        value: https://aquaharvest-scada-8610.web.app
+        value: https://aqua-vlu.web.app
       - key: DATABASE_URL
         sync: false
       - key: MQTT_BROKER_URL

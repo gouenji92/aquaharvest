@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "aqua-vlu",
     "public": "public",
     "ignore": [
       "firebase.json",
