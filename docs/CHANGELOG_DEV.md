@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:56:00+07:00] — Sửa lỗi gọi sai chữ ký interlockReason khiến 5 nút cơ cấu trên mô hình 3D không chạy
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`trigger3DActuator`): sửa `interlockReason(key, nextOn)` → `nextOn ? interlockReason(key) : null` (tham số thứ 2 của `interlockReason` trong `data-hub.js` là object `state`, truyền boolean làm ném `TypeError` và chặn cả 5 nút `Dao cắt`, `Băng tải`, `Ép`, `Cửa`, `Motor`).
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Interactive 3D Actuator Control.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:56:00+07:00`
+  - Trạng thái kiểm tra: `node --check`, `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 16/16 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Sửa đúng 1 dòng tại nguyên nhân gốc.
+  - **Nghiệp vụ & An toàn:** Khôi phục hoạt động 100% cho cả 5 nút HUD và click trực tiếp 3D (`Dao cắt`, `Băng tải`, `Ép`, `Cửa`, `Motor`), đồng thời vẫn cho phép tắt cơ cấu kể cả khi đang khóa liên động.
+  - **Giao diện & Độ ổn định:** Không còn lỗi runtime khi bấm điều khiển trên mô hình 3D.
+
 ## [2026-12-06T19:51:30+07:00] — Bổ sung lái tàu trực tiếp (D-Pad + WASD) và khung Camera Mũi Tàu PiP trong 3D
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`:

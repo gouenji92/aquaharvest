@@ -584,7 +584,7 @@ export function buildBoat3DStage() {
   async function trigger3DActuator(key) {
     const cur = !!(liveState.actuators && liveState.actuators[key]);
     const nextOn = !cur;
-    const lock = interlockReason(key, nextOn);
+    const lock = nextOn ? interlockReason(key) : null;
     if (lock) {
       if (typeof window.scadaToast === 'function') window.scadaToast(`Khoá ${ACT_LABELS[key] || key}: ${lock}`, 'warn');
       return;
