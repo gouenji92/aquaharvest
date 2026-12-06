@@ -125,6 +125,34 @@ function makeState(over = {}) {
       const notYet = { heavy_metal_test_passed: true, thermophilic_criteria_met: true, thermophilic_days_count: 9 };
       assert.strictEqual(views.computeView(makeState({ batches: [ok, notYet, ok, ok] }))['cp.ready.pct'], 75);
       assert.strictEqual(views.computeView(makeState({ batches: [] }))['cp.ready.pct'], 0);
+    }],
+    ['SEMI_AUTO (auto_nav=true, auto_harvest=false): khoá motor tay, cho bật dao cắt/băng tải', () => {
+      const s = makeState({ navigation: { nav_mode: 'SEMI_AUTO', semi_config: { auto_nav: true, auto_harvest: false, auto_rtb: true } } });
+      assert.ok(hub.interlockReason('motor', s));
+      assert.strictEqual(hub.interlockReason('cutter', s), null);
+      assert.strictEqual(hub.interlockReason('conveyor', s), null);
+    }],
+    ['SEMI_AUTO (auto_nav=false, auto_harvest=true): cho lái motor tay, khoá cụm thu gom', () => {
+      const s = makeState({ navigation: { nav_mode: 'SEMI_AUTO', semi_config: { auto_nav: false, auto_harvest: true, auto_rtb: true } } });
+      assert.strictEqual(hub.interlockReason('motor', s), null);
+      assert.ok(hub.interlockReason('conveyor', s));
+      assert.ok(hub.interlockReason('cutter', s));
+      assert.ok(hub.interlockReason('press', s));
+    }],
+    ['MANUAL: cho bật toàn bộ cơ cấu khi khoang < 95%, vẫn khoá băng tải khi >= 95%', () => {
+      const okState = makeState({ navigation: { nav_mode: 'MANUAL' }, power: { bin_load_mass_kg: 50 } });
+      assert.strictEqual(hub.interlockReason('motor', okState), null);
+      assert.strictEqual(hub.interlockReason('conveyor', okState), null);
+      assert.strictEqual(hub.interlockReason('cutter', okState), null);
+      const fullState = makeState({ navigation: { nav_mode: 'MANUAL' }, power: { bin_load_mass_kg: 96 } });
+      assert.ok(hub.interlockReason('conveyor', fullState));
+      assert.strictEqual(hub.interlockReason('motor', fullState), null);
+    }],
+    ['computeView nav.semi.summary: hiển thị rõ nhãn Bán tự động từng phần', () => {
+      const s = makeState({ navigation: { nav_mode: 'SEMI_AUTO', semi_config: { auto_nav: true, auto_harvest: false, auto_rtb: true } } });
+      const v = views.computeView(s);
+      assert.strictEqual(v['nav.mode'], 'Bán tự động');
+      assert.strictEqual(v['nav.semi.summary'], 'Tự lái · Thu gom tay');
     }]
   ];
 

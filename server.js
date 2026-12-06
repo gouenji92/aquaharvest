@@ -220,7 +220,8 @@ const dbStore = {
     rtk_fix_status: 'RTK_FIX',
     satellites_tracked: 18,
     is_inside_geofence: true,
-    nav_mode: 'AUTO'
+    nav_mode: 'AUTO',
+    semi_config: { auto_nav: true, auto_harvest: false, auto_rtb: true }
   },
 
   // 5. telemetry_water (Current latest)
@@ -633,8 +634,19 @@ app.post('/api/commands/thrust', (req, res) => {
     });
   }
 
-  v.power.motor_left_pwm = Math.max(-255, Math.min(255, Number(left_pwm) || 0));
-  v.power.motor_right_pwm = Math.max(-255, Math.min(255, Number(right_pwm) || 0));
+  const reqL = Math.max(-255, Math.min(255, Number(left_pwm) || 0));
+  const reqR = Math.max(-255, Math.min(255, Number(right_pwm) || 0));
+  const sc = v.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+  if ((reqL !== 0 || reqR !== 0) && (v.navigation.nav_mode === 'AUTO' || (v.navigation.nav_mode === 'SEMI_AUTO' && sc.auto_nav))) {
+    return res.status(409).json({
+      success: false,
+      device_id: v.device_id,
+      message: 'Đang ở chế độ Tự lái — hãy chuyển sang Thủ công hoặc tắt Tự lái trong Bán tự động.'
+    });
+  }
+
+  v.power.motor_left_pwm = reqL;
+  v.power.motor_right_pwm = reqR;
 
   mqttService.publish(`${prefix}/commands/thrust`, {
     device_id: v.device_id,
@@ -649,6 +661,51 @@ app.post('/api/commands/thrust', (req, res) => {
   });
 
   res.json({ success: true, device_id: v.device_id, data: { left_pwm: v.power.motor_left_pwm, right_pwm: v.power.motor_right_pwm } });
+});
+
+// 10b. POST /api/commands/mode — Chuyển 3 chế độ vận hành tàu (AUTO / SEMI_AUTO / MANUAL / RETURN_TO_BASE)
+app.post('/api/commands/mode', (req, res) => {
+  const { nav_mode, semi_config, device_id } = req.body || {};
+  const v = fleetStore.getVessel(device_id) || fleetStore.getVessel('BOAT_01');
+  const prefix = fleetStore.topicPrefixFor(v.device_id);
+  const mode = String(nav_mode || '').toUpperCase();
+  const ALLOWED = ['AUTO', 'SEMI_AUTO', 'MANUAL', 'RETURN_TO_BASE'];
+  if (!ALLOWED.includes(mode)) {
+    return res.status(400).json({ success: false, message: 'nav_mode phải là AUTO, SEMI_AUTO, MANUAL hoặc RETURN_TO_BASE' });
+  }
+  if (v.navigation.nav_mode === 'EMERGENCY_HALT') {
+    return res.status(423).json({ success: false, message: 'Tàu đang khóa E-Stop — cần khôi phục vận hành trước khi đổi chế độ.' });
+  }
+  v.navigation.nav_mode = mode;
+  const curSc = v.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+  if (semi_config && typeof semi_config === 'object') {
+    v.navigation.semi_config = {
+      auto_nav: semi_config.auto_nav !== undefined ? !!semi_config.auto_nav : curSc.auto_nav,
+      auto_harvest: semi_config.auto_harvest !== undefined ? !!semi_config.auto_harvest : curSc.auto_harvest,
+      auto_rtb: semi_config.auto_rtb !== undefined ? !!semi_config.auto_rtb : curSc.auto_rtb
+    };
+  } else {
+    v.navigation.semi_config = curSc;
+  }
+  if (mode === 'MANUAL') {
+    v.power.motor_left_pwm = 0;
+    v.power.motor_right_pwm = 0;
+    v.navigation.speed_kmh = 0;
+  }
+  mqttService.publish(`${prefix}/commands/mode`, {
+    device_id: v.device_id,
+    nav_mode: v.navigation.nav_mode,
+    semi_config: v.navigation.semi_config
+  });
+  broadcastOperations({
+    event: 'NAV_MODE_CHANGED',
+    device_id: v.device_id,
+    nav_mode: v.navigation.nav_mode,
+    semi_config: v.navigation.semi_config,
+    timestamp: new Date().toISOString()
+  });
+  broadcastTelemetry();
+  res.json({ success: true, device_id: v.device_id, nav_mode: v.navigation.nav_mode, semi_config: v.navigation.semi_config });
 });
 
 // 11. POST /api/commands/actuator (Conveyor & E-Stop — hỗ trợ theo tàu hoặc ALL toàn đội)
@@ -2150,8 +2207,10 @@ setInterval(() => {
   // Chế độ chỉ nhận dữ liệu từ ESP32: khi ESP32 tắt gửi -> dừng sinh số giả & dừng broadcast
   const skipSim = hwLive || isHardwareOnly();
 
-  // 1. DIGITAL TWIN KINEMATICS & AUTONOMOUS NAVIGATION
-  if (!skipSim && dbStore.navigation.nav_mode === 'AUTO') {
+  // 1. DIGITAL TWIN KINEMATICS & AUTONOMOUS NAVIGATION (AUTO hoặc SEMI_AUTO có auto_nav=true)
+  const semiCfg = dbStore.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+  const runAutoNav = dbStore.navigation.nav_mode === 'AUTO' || (dbStore.navigation.nav_mode === 'SEMI_AUTO' && semiCfg.auto_nav);
+  if (!skipSim && runAutoNav) {
     const targetWp = NHIEU_LOC_WAYPOINTS[currentWaypointIdx];
     const dLat = targetWp.lat - dbStore.navigation.latitude;
     const dLng = targetWp.lng - dbStore.navigation.longitude;
@@ -2240,19 +2299,22 @@ setInterval(() => {
     broadcastOperations({ event: 'SAFETY_CONVEYOR_STALL', alert: stallAlert });
   }
 
-  // 4. MANDATORY SAFETY 3: BIN OVERLOAD (>= 80% WARNING, >= 95% FULL -> RTB)
+  // 4. MANDATORY SAFETY 3: BIN OVERLOAD (>= 80% WARNING, >= 95% FULL -> ngắt băng tải; tự RTB ở AUTO hoặc SEMI_AUTO auto_rtb=true)
+  const shouldAutoRtb = dbStore.navigation.nav_mode === 'AUTO' || (dbStore.navigation.nav_mode === 'SEMI_AUTO' && semiCfg.auto_rtb);
   if (dbStore.power.bin_load_mass_kg >= 95.0) {
-    if (dbStore.power.conveyor_power_state || dbStore.navigation.nav_mode !== 'RETURN_TO_BASE') {
+    if (dbStore.power.conveyor_power_state || (shouldAutoRtb && dbStore.navigation.nav_mode !== 'RETURN_TO_BASE')) {
       dbStore.power.conveyor_power_state = false;
       dbStore.power.conveyor_current_a = 0.0;
-      dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
+      if (shouldAutoRtb) dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
       const binFullAlert = {
         alert_id: Date.now(),
         triggered_at: new Date().toISOString(),
         device_id: 'BOAT_01',
         alert_code: 'BIN_FULL',
         severity: 'CRITICAL',
-        message: 'CẢNH BÁO: Khoang chứa đạt >= 95kg (95%). Khóa băng tải & tự động Return-To-Base!',
+        message: shouldAutoRtb
+          ? 'CẢNH BÁO: Khoang chứa đạt >= 95kg (95%). Khóa băng tải & tự động Return-To-Base!'
+          : 'CẢNH BÁO: Khoang chứa đạt >= 95kg (95%). Đã tự ngắt băng tải — hãy lái tàu về trạm xả tải!',
         is_active: true
       };
       pushAlert(binFullAlert);

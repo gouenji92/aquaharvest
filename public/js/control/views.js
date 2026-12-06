@@ -14,7 +14,7 @@ export const ACTUATORS = [
 ];
 
 const NAV_MODE_LABEL = {
-  AUTO: 'Tự hành', MANUAL: 'Thủ công', RETURN_TO_BASE: 'Đang về trạm', EMERGENCY_HALT: 'Dừng khẩn cấp', WAITING: 'Chờ ESP32'
+  AUTO: 'Tự động hoàn toàn', SEMI_AUTO: 'Bán tự động', MANUAL: 'Thủ công', RETURN_TO_BASE: 'Đang về trạm', EMERGENCY_HALT: 'Dừng khẩn cấp', WAITING: 'Chờ ESP32'
 };
 
 export const binPct = (s) => (Number.isFinite(s.power.bin_load_mass_kg) ? s.power.bin_load_mass_kg / BIN_CAPACITY_KG * 100 : 0);
@@ -118,6 +118,10 @@ export function computeView(s) {
     : 'Chế độ giả lập';
   v['link.tone'] = waitingEsp ? 'warn' : !live ? 'mock' : stale ? 'warn' : 'ok';
   v['nav.mode'] = NAV_MODE_LABEL[n.nav_mode] || n.nav_mode;
+  const sc = n.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+  v['nav.semi.summary'] = n.nav_mode === 'SEMI_AUTO'
+    ? `${sc.auto_nav ? 'Tự lái' : 'Lái tay'} · ${sc.auto_harvest ? 'Tự thu gom' : 'Thu gom tay'}`
+    : (NAV_MODE_LABEL[n.nav_mode] || n.nav_mode);
   v['nav.tone'] = waitingEsp ? 'warn' : n.nav_mode === 'EMERGENCY_HALT' ? 'crit' : n.nav_mode === 'RETURN_TO_BASE' ? 'warn' : 'ok';
   v['halted'] = n.nav_mode === 'EMERGENCY_HALT' ? 'yes' : 'no';
 

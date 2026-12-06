@@ -4139,8 +4139,12 @@
           stripMode.textContent = 'VỀ TRẠM';
           stripMode.className = 'font-mono text-xs font-bold tabular-nums text-amber-500 dark:text-amber-400';
           if (stripModeDot) stripModeDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-amber-400';
+        } else if (mUp === 'SEMI_AUTO') {
+          stripMode.textContent = 'BÁN TỰ ĐỘNG';
+          stripMode.className = 'font-mono text-xs font-bold tabular-nums text-cyan-500 dark:text-cyan-300';
+          if (stripModeDot) stripModeDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-cyan-400';
         } else if (mUp === 'AUTO_CRUISE' || mUp === 'AUTO') {
-          stripMode.textContent = 'TỰ HÀNH';
+          stripMode.textContent = 'TỰ ĐỘNG';
           stripMode.className = 'font-mono text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400';
           if (stripModeDot) stripModeDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-400';
         } else {
@@ -4490,10 +4494,12 @@
       const pill = document.getElementById('hud-nav-mode-pill');
       if (pill) {
         pill.textContent = activeKey === 'auto'
-          ? 'Tự hành AI'
-          : (activeKey === 'rtb'
-            ? 'Về Trạm RTB'
-            : (mUpper === 'EMERGENCY_HALT' ? 'Dừng khẩn E-Stop' : 'Thủ công'));
+          ? 'Tự động hoàn toàn'
+          : (mUpper === 'SEMI_AUTO'
+            ? 'Bán tự động'
+            : (activeKey === 'rtb'
+              ? 'Về Trạm RTB'
+              : (mUpper === 'EMERGENCY_HALT' ? 'Dừng khẩn E-Stop' : 'Thủ công')));
       }
       ['manual', 'auto', 'rtb'].forEach(m => {
         const btn = document.getElementById('mode-' + m);
@@ -4507,14 +4513,22 @@
       });
     }
 
-    function setMode(mode) {
+    async function setMode(mode) {
       const t0 = performance.now();
-      navMode = mode;
-      syncModeButtonsUI(mode);
+      const apiMode = mode === 'RTB' ? 'RETURN_TO_BASE' : mode;
+      navMode = apiMode;
+      syncModeButtonsUI(apiMode);
       updateConveyorUI();
-      logTerminal(`[NAV] Chế độ vận hành: ${mode}`);
+      try {
+        await fetch('/api/commands/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nav_mode: apiMode })
+        });
+      } catch (_) {}
+      logTerminal(`[NAV] Chế độ vận hành: ${apiMode}`);
       if (typeof window.scadaToast === 'function') {
-        const label = mode === 'AUTO' ? 'TỰ HÀNH (AUTO)' : (mode === 'RTB' ? 'VỀ TRẠM (RTB)' : 'THỦ CÔNG (MANUAL)');
+        const label = apiMode === 'AUTO' ? 'TỰ ĐỘNG HOÀN TOÀN' : (apiMode === 'SEMI_AUTO' ? 'BÁN TỰ ĐỘNG' : (apiMode === 'RETURN_TO_BASE' ? 'VỀ TRẠM (RTB)' : 'THỦ CÔNG'));
         window.scadaToast(`Chế độ vận hành: ${label} · ${Math.round(performance.now() - t0)}ms`, 'info');
       }
     }

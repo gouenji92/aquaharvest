@@ -52,7 +52,8 @@ export const state = {
   },
   navigation: {
     latitude: 10.7925, longitude: 106.6828, heading_deg: 65, speed_kmh: 0.9,
-    satellites_tracked: 18, rtk_fix_status: 'RTK_FIX', is_inside_geofence: true, nav_mode: 'AUTO'
+    satellites_tracked: 18, rtk_fix_status: 'RTK_FIX', is_inside_geofence: true, nav_mode: 'AUTO',
+    semi_config: { auto_nav: true, auto_harvest: false, auto_rtb: true }
   },
   water: {
     water_temp_c: 28.4, ph_level: 7.35, dissolved_oxygen_mg_l: 4.82, turbidity_ntu: 34.5,
@@ -321,6 +322,11 @@ export function interlockReason(name, s = state) {
   if (name === 'conveyor' && mode === 'RETURN_TO_BASE') return 'Tàu đang về trạm';
   if ((name === 'cutter' || name === 'press') && mode === 'RETURN_TO_BASE') return 'Tàu đang về trạm';
   if (name === 'door' && s.actuators.conveyor) return 'Dừng băng tải trước khi mở cửa';
+  if (mode === 'SEMI_AUTO') {
+    const sc = (s.navigation && s.navigation.semi_config) || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+    if (name === 'motor' && sc.auto_nav) return 'Bán tự động: đang bật Tự lái lộ trình';
+    if ((name === 'conveyor' || name === 'cutter' || name === 'press') && sc.auto_harvest) return 'Bán tự động: đang bật Tự động thu gom';
+  }
   return null;
 }
 
@@ -420,6 +426,33 @@ export async function removeBoat(deviceId) {
     notify();
   }
   return res;
+}
+
+export async function setVesselMode(navMode, semiConfig = null) {
+  const mode = String(navMode || '').toUpperCase();
+  if (state.navigation.nav_mode === 'EMERGENCY_HALT') {
+    return { ok: false, message: 'Đang dừng khẩn cấp — khôi phục vận hành trước' };
+  }
+  const nextSemi = semiConfig
+    ? { ...(state.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true }), ...semiConfig }
+    : (state.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true });
+  const res = await request('POST', '/api/commands/mode', {
+    device_id: state.activeBoatId,
+    nav_mode: mode,
+    semi_config: nextSemi
+  });
+  if (res.ok || state.link.mode !== 'live') {
+    state.navigation.nav_mode = mode;
+    state.navigation.semi_config = nextSemi;
+    if (mode === 'MANUAL') {
+      state.power.motor_left_pwm = 0;
+      state.power.motor_right_pwm = 0;
+      state.navigation.speed_kmh = 0;
+    }
+    notify();
+    return { ok: true, nav_mode: mode, semi_config: nextSemi };
+  }
+  return { ok: false, message: res.message || 'Không đổi được chế độ tàu' };
 }
 
 export async function resumeOperation() {
@@ -557,6 +590,11 @@ export function start() {
   openSocket('/ws/operations', (msg) => {
     if (msg.alert) pushAlert(msg.alert);
     if (msg.event === 'SYSTEM_MODE_CHANGED') applySystemMode(msg.mode, msg.hardware_live);
+    if (msg.event === 'NAV_MODE_CHANGED' && (!msg.device_id || msg.device_id === state.activeBoatId)) {
+      if (msg.nav_mode) state.navigation.nav_mode = msg.nav_mode;
+      if (msg.semi_config) state.navigation.semi_config = { ...(state.navigation.semi_config || {}), ...msg.semi_config };
+      notify();
+    }
     if (msg.event === 'FLEET_UPDATED' && Array.isArray(msg.fleet)) { state.fleet = msg.fleet; notify(); }
     if (msg.event === 'EMERGENCY_STOP_TRIGGERED' && (!msg.device_id || msg.device_id === 'ALL' || msg.device_id === state.activeBoatId)) {
       state.navigation.nav_mode = 'EMERGENCY_HALT';

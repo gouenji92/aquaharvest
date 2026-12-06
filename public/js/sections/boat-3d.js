@@ -6,7 +6,7 @@
 // - Cặp cánh tay robot phân loại rác (trắng + khớp cam) + thùng nhựa trong suốt bên hông
 // - Buồng ép thủy lực đỏ + lồng chứa lưới mắt cáo phía sau đuôi + cửa xả mở nghiêng + 2 chân vịt PWM
 import { el } from '../control/ui.js';
-import { subscribe, setActuator, interlockReason, resumeOperation } from '../control/data-hub.js';
+import { subscribe, setActuator, setVesselMode, interlockReason, resumeOperation } from '../control/data-hub.js';
 
 const ACT_LABELS = {
   motor: 'Motor (Chân vịt)',
@@ -468,6 +468,40 @@ export function buildBoat3DStage() {
     }
   });
 
+  // Cụm chuyển nhanh 3 chế độ tàu ngay trên khung 3D (Tự động | Bán tự động | Thủ công)
+  const mode3dBtns = [
+    ['AUTO', 'Tự động'],
+    ['SEMI_AUTO', 'Bán tự động'],
+    ['MANUAL', 'Thủ công']
+  ].map(([mId, lbl]) => {
+    const b = el('button', {
+      type: 'button',
+      'data-3d-mode': mId,
+      class: 'px-2 py-0.5 rounded-full text-[9px] font-bold text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap'
+    }, lbl);
+    b.addEventListener('click', async () => {
+      const res = await setVesselMode(mId);
+      if (typeof window.scadaToast === 'function') {
+        window.scadaToast(res.ok ? `Đã chuyển sang chế độ ${lbl}` : (res.message || 'Không đổi được chế độ'), res.ok ? 'ok' : 'warn');
+      }
+    });
+    return b;
+  });
+  const mode3dBar = el('div', {
+    class: 'flex items-center gap-0.5 p-0.5 rounded-full bg-slate-900/90 border border-white/15 mb-1'
+  }, ...mode3dBtns);
+
+  const isManualDriveAllowed = () => {
+    const nav = liveState.navigation || {};
+    if (nav.nav_mode === 'EMERGENCY_HALT') return false;
+    if (nav.nav_mode === 'MANUAL') return true;
+    if (nav.nav_mode === 'SEMI_AUTO') {
+      const sc = nav.semi_config || { auto_nav: true };
+      return !sc.auto_nav;
+    }
+    return false;
+  };
+
   // Cụm D-Pad điều khiển lái tàu thật (giữ để chạy, thả để dừng, gửi POST /api/commands/thrust)
   const driveState = { fwd: 0, turn: 0 };
   let lastSentKey = '';
@@ -478,6 +512,10 @@ export function buildBoat3DStage() {
     const isEstop = liveState.navigation && liveState.navigation.nav_mode === 'EMERGENCY_HALT';
     if (isEstop && (leftPwm !== 0 || rightPwm !== 0)) {
       if (typeof window.scadaToast === 'function') window.scadaToast('Đang E-STOP — hãy nhả E-Stop trước khi lái tàu!', 'crit');
+      return;
+    }
+    if ((leftPwm !== 0 || rightPwm !== 0) && !isManualDriveAllowed()) {
+      if (typeof window.scadaToast === 'function') window.scadaToast('Đang ở chế độ Tự lái — bấm "Thủ công" hoặc tắt Tự lái để điều khiển tay!', 'warn');
       return;
     }
     const devId = liveState.activeBoatId || 'BOAT_01';
@@ -522,10 +560,12 @@ export function buildBoat3DStage() {
     sendThrust(0, 0);
   });
 
+  const dpadLabel = el('div', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)');
   const dpad = el('div', {
     class: 'absolute bottom-14 right-2.5 z-20 pointer-events-auto p-1.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-cyan-400/30 shadow-lg flex flex-col items-center gap-1'
   },
-    el('div', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)'),
+    mode3dBar,
+    dpadLabel,
     makePadBtn('▲', 'Tiến (W)', () => { driveState.fwd = 1; }, () => { if (driveState.fwd === 1) driveState.fwd = 0; }),
     el('div', { class: 'flex items-center gap-1' },
       makePadBtn('◀', 'Rẽ trái (A)', () => { driveState.turn = 1; }, () => { if (driveState.turn === 1) driveState.turn = 0; }),
@@ -635,6 +675,16 @@ export function buildBoat3DStage() {
     setChip(hud.prop, isEstop ? 'E-STOP' : `${lPwm}/${rPwm}`, isEstop ? 'crit' : ((lPwm || rPwm) ? 'on' : 'off'));
     setChip(hud.bin, `${binPct}%`, binPct >= 95 ? 'crit' : (binPct >= 80 ? 'warn' : 'on'));
     unlockBtn.classList.toggle('hidden', !(binPct >= 95 || nav.nav_mode === 'RETURN_TO_BASE'));
+    const curMode = nav.nav_mode || 'AUTO';
+    mode3dBtns.forEach((b) => {
+      const act = b.dataset['3dMode'] === curMode;
+      b.classList.toggle('bg-cyan-500', act);
+      b.classList.toggle('text-slate-950', act);
+      b.classList.toggle('text-slate-300', !act);
+    });
+    const canDrive = isManualDriveAllowed();
+    dpadLabel.textContent = canDrive ? 'LÁI TÀU (WASD)' : 'ĐANG TỰ LÁI (KHÓA TAY)';
+    dpadLabel.className = 'text-[9px] font-mono font-bold tracking-wider ' + (canDrive ? 'text-cyan-300' : 'text-amber-300');
   };
 
   const unsub = subscribe((s) => {

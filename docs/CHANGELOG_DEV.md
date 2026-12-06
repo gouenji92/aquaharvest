@@ -2,6 +2,23 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T20:03:00+07:00] — Triển khai hệ thống 3 chế độ vận hành tàu (AUTO / SEMI_AUTO / MANUAL)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `server.js`: thêm `semi_config` (`auto_nav`, `auto_harvest`, `auto_rtb`), endpoint `POST /api/commands/mode`, khóa xung đột lái tay trong `POST /api/commands/thrust` khi đang tự lái, cập nhật vòng lặp 1Hz và giữ quyền lái tay ở `MANUAL` khi khoang đầy ≥ 95% (vẫn ngắt băng tải & báo `BIN_FULL`).
+    - `public/js/control/data-hub.js`, `public/js/control/views.js`: thêm `setVesselMode()`, cập nhật `interlockReason()` cho `SEMI_AUTO` (`auto_nav`/`auto_harvest`) và `MANUAL`, thêm nhãn `SEMI_AUTO` (`Bán tự động`) và `nav.semi.summary`.
+    - `public/js/sections/control.js`, `public/js/sections/boat-3d.js`, `public/index.html`, `index.html`: thêm bộ chọn 3 chế độ + bảng tùy chỉnh Bán tự động (2 preset 1 chạm + 3 công tắc con) ở tab Điều khiển, thanh chuyển nhanh 3 chế độ ngay trên khung 3D, đồng bộ Telemetry Strip và sync 100% `public/index.html` → `index.html`.
+    - `tests/control_views_test.js`: bổ sung 4 test case cho 3 mode (tổng 20/20).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Implementation Plan — 3 Vessel Operation Modes (`AUTO` / `SEMI_AUTO` / `MANUAL`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T20:03:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 20/20 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Đồng bộ xuyên suốt Backend ↔ WS ↔ Data Hub ↔ 3D Digital Twin không cần restart server.
+  - **Nghiệp vụ & An toàn:** Bảo toàn 100% 5 chốt an toàn phần cứng ở cả 3 chế độ; chống xung đột lệnh lái khi đang tự hành.
+  - **Giao diện & Độ ổn định:** Chuyển đổi tức thì giữa Tự động hoàn toàn, Bán tự động từng phần và Thủ công ngay trên cả tab Điều khiển lẫn khung 3D.
+
 ## [2026-12-06T19:56:00+07:00] — Sửa lỗi gọi sai chữ ký interlockReason khiến 5 nút cơ cấu trên mô hình 3D không chạy
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`trigger3DActuator`): sửa `interlockReason(key, nextOn)` → `nextOn ? interlockReason(key) : null` (tham số thứ 2 của `interlockReason` trong `data-hub.js` là object `state`, truyền boolean làm ném `TypeError` và chặn cả 5 nút `Dao cắt`, `Băng tải`, `Ép`, `Cửa`, `Motor`).

@@ -1,6 +1,6 @@
 // Tab Điều khiển: bảng công tắc cơ cấu (Motor, Băng tải, Dao cắt, Ép) + cụm Cửa khoang chứa.
 import { el, bind } from '../control/ui.js';
-import { setActuator, resumeOperation, interlockReason } from '../control/data-hub.js';
+import { setActuator, setVesselMode, resumeOperation, interlockReason } from '../control/data-hub.js';
 import { ACTUATORS } from '../control/views.js';
 import { card, chip, led, bar, toggleSwitch, button, badge } from './kit.js';
 import { actuatorArt } from './art.js';
@@ -73,20 +73,97 @@ function actuatorCard(a, root) {
     el('div', { 'data-msg': a.id, role: 'status', class: 'text-[10px] font-medium text-amber-600 dark:text-amber-400 empty:hidden' }));
 }
 
+const VESSEL_MODES = [
+  { id: 'AUTO', label: 'Tự động hoàn toàn', desc: 'Tự bám tuyến & tự thu gom' },
+  { id: 'SEMI_AUTO', label: 'Bán tự động', desc: 'Chọn tự động từng phần' },
+  { id: 'MANUAL', label: 'Thủ công', desc: 'Lái tay & bật/tắt 100%' }
+];
+const SEMI_OPTS = [
+  { key: 'auto_nav', label: 'Tự lái lộ trình' },
+  { key: 'auto_harvest', label: 'Tự động thu gom & ép' },
+  { key: 'auto_rtb', label: 'Tự về trạm khi đầy/pin yếu' }
+];
+
 export const sections = [{
   id: 'sec-control-switches',
   mount(root) {
+    const pickMode = async (mode, semiPatch = null) => {
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const res = await setVesselMode(mode, semiPatch);
+      const ms = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
+      if (typeof window !== 'undefined' && typeof window.scadaToast === 'function') {
+        const lbl = (VESSEL_MODES.find((m) => m.id === mode) || {}).label || mode;
+        window.scadaToast(res.ok ? `Chế độ tàu: ${lbl} · ${ms}ms` : (res.message || 'Không đổi được chế độ'), res.ok ? 'ok' : 'warn');
+      }
+    };
+
+    const modeBar = el('div', { class: 'grid grid-cols-1 sm:grid-cols-3 gap-2' },
+      ...VESSEL_MODES.map((m) => el('button', {
+        type: 'button',
+        'data-vessel-mode': m.id,
+        class: 'px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-0.5 bg-surface-container-low dark:bg-dark-card border-outline-variant dark:border-dark-border hover:border-cyan-400/60'
+      },
+        el('span', { class: 'text-xs font-headline font-bold text-slate-800 dark:text-slate-100' }, m.label),
+        el('span', { class: 'text-[10px] text-slate-500 dark:text-slate-400' }, m.desc)
+      )));
+    modeBar.querySelectorAll('[data-vessel-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => pickMode(btn.dataset.vesselMode));
+    });
+
+    const presetNavOnly = el('button', {
+      type: 'button',
+      class: 'px-2.5 py-1 rounded-full border border-cyan-400/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-[10px] font-bold text-cyan-700 dark:text-cyan-300 cursor-pointer'
+    }, 'Preset: Tự lái + Thu gom tay');
+    presetNavOnly.addEventListener('click', () => pickMode('SEMI_AUTO', { auto_nav: true, auto_harvest: false }));
+
+    const presetHarvOnly = el('button', {
+      type: 'button',
+      class: 'px-2.5 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer'
+    }, 'Preset: Lái tay + Tự thu gom');
+    presetHarvOnly.addEventListener('click', () => pickMode('SEMI_AUTO', { auto_nav: false, auto_harvest: true }));
+
+    const semiChecks = SEMI_OPTS.map((opt) => {
+      const cb = el('input', { type: 'checkbox', 'data-semi-key': opt.key, class: 'rounded border-slate-400 text-cyan-500 focus:ring-cyan-500 cursor-pointer' });
+      cb.addEventListener('change', () => pickMode('SEMI_AUTO', { [opt.key]: cb.checked }));
+      return el('label', { class: 'inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none' }, cb, opt.label);
+    });
+
+    const semiPanel = el('div', {
+      'data-semi-panel': '1',
+      class: 'hidden flex-col gap-2 p-2.5 rounded-xl bg-cyan-500/5 border border-cyan-400/30'
+    },
+      el('div', { class: 'flex flex-wrap items-center justify-between gap-2' },
+        el('span', { class: 'text-[11px] font-bold text-cyan-700 dark:text-cyan-300' }, 'Tùy chỉnh Bán tự động (tự động từng phần):'),
+        el('div', { class: 'flex flex-wrap items-center gap-1.5' }, presetNavOnly, presetHarvOnly)),
+      el('div', { class: 'flex flex-wrap items-center gap-4' }, ...semiChecks));
+
     const grid = el('div', { class: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5' },
       ...ACTUATORS.map((a) => actuatorCard(a, root)));
-    const sw = card('Bảng công tắc cơ cấu (5 phân hệ)', 'toggle_on:teal', grid,
+    const sw = card('Bảng công tắc cơ cấu (5 phân hệ)', 'toggle_on:teal', modeBar, semiPanel, grid,
       el('div', { class: 'flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant dark:border-dark-border pt-2.5' },
-        el('div', { class: 'text-xs text-slate-600 dark:text-slate-300' }, 'Chế độ hiện tại: ', el('span', { 'data-b': 'nav.mode', class: 'font-bold font-mono' }, '—')),
+        el('div', { class: 'text-xs text-slate-600 dark:text-slate-300' }, 'Chế độ hiện tại: ', el('span', { 'data-b': 'nav.semi.summary', class: 'font-bold font-mono' }, '—')),
         button('Khôi phục vận hành', async () => { await resumeOperation(); })));
     sw.firstElementChild.append(el('span', { class: 'ml-auto' }, chip('link.tone', 'link.text')));
     root.append(sw);
   },
   update(root, state, view) {
     bind(root, view);
+    const curMode = (state.navigation && state.navigation.nav_mode) || 'AUTO';
+    const sc = (state.navigation && state.navigation.semi_config) || { auto_nav: true, auto_harvest: false, auto_rtb: true };
+    root.querySelectorAll('[data-vessel-mode]').forEach((btn) => {
+      const active = btn.dataset.vesselMode === curMode;
+      btn.classList.toggle('ring-2', active);
+      btn.classList.toggle('ring-cyan-400', active);
+      btn.classList.toggle('bg-cyan-500/15', active);
+    });
+    const semiPanel = root.querySelector('[data-semi-panel]');
+    if (semiPanel) {
+      semiPanel.classList.toggle('hidden', curMode !== 'SEMI_AUTO');
+      semiPanel.classList.toggle('flex', curMode === 'SEMI_AUTO');
+    }
+    root.querySelectorAll('[data-semi-key]').forEach((cb) => {
+      cb.checked = !!sc[cb.dataset.semiKey];
+    });
     for (const a of ACTUATORS) {
       const sw = root.querySelector(`[data-switch="${a.id}"]`);
       const lockPill = root.querySelector(`[data-lock-pill="${a.id}"]`);
