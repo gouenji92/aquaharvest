@@ -6,7 +6,19 @@
 // - Cặp cánh tay robot phân loại rác (trắng + khớp cam) + thùng nhựa trong suốt bên hông
 // - Buồng ép thủy lực đỏ + lồng chứa lưới mắt cáo phía sau đuôi + cửa xả mở nghiêng + 2 chân vịt PWM
 import { el } from '../control/ui.js';
-import { subscribe } from '../control/data-hub.js';
+import { subscribe, setActuator, interlockReason } from '../control/data-hub.js';
+
+const ACT_LABELS = {
+  motor: 'Motor (Chân vịt)',
+  conveyor: 'Băng tải',
+  cutter: 'Dao cắt',
+  press: 'Buồng ép',
+  door: 'Cửa khoang chứa'
+};
+
+function tagActuator(obj, key) {
+  obj.traverse((child) => { child.userData.actuator = key; });
+}
 
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -204,6 +216,7 @@ function buildBoatRig(THREE) {
   chute.position.set(-1.32, 0.16, 0);
   chute.rotation.z = 0.52;
   conveyorGroup.add(chute);
+  tagActuator(conveyorGroup, 'conveyor');
   root.add(conveyorGroup);
 
   // 2 cánh phễu gom chữ V lớn phía mũi ngập nửa dưới nước
@@ -227,6 +240,7 @@ function buildBoatRig(THREE) {
       blade.rotation.y = (k * Math.PI) / 3;
       cutterPivot.add(blade);
     }
+    tagActuator(cutterPivot, 'cutter');
     root.add(cutterPivot);
     cutters.push(cutterPivot);
   }
@@ -277,6 +291,7 @@ function buildBoatRig(THREE) {
   const pressRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.46, 12), matSteel);
   pressRod.position.set(0, 0.28, 0);
   pressPlate.add(pressRod);
+  tagActuator(pressPlate, 'press');
   root.add(pressPlate);
 
   // 8. Lồng Chứa Sinh Khối Lưới Mắt Cáo nhô ra phía đuôi tàu (đúng boat_1.jpg) + Cửa xả mở nghiêng
@@ -320,6 +335,7 @@ function buildBoatRig(THREE) {
   doorTop.position.y = 0.70;
   doorPivot.add(doorPanel, doorTop);
   binGroup.add(doorPivot);
+  tagActuator(binGroup, 'door');
   root.add(binGroup);
 
   // 9. Hai Chân Vịt Đuôi gắn sau 2 phao Catamaran + Thanh đỡ chân vịt
@@ -339,6 +355,7 @@ function buildBoatRig(THREE) {
       fin.rotation.x = (b * Math.PI * 2) / 3;
       propPivot.add(fin);
     }
+    tagActuator(propPivot, 'motor');
     root.add(propPivot);
     props.push(propPivot);
   }
@@ -361,35 +378,50 @@ export function buildBoat3DStage() {
     class: 'absolute inset-0 flex items-center justify-center text-xs font-mono text-cyan-300/90 pointer-events-none'
   }, 'Đang khởi tạo mô hình 3D tàu AquaHarvest…');
 
+  const hoverHint = el('div', {
+    class: 'absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-cyan-400/25 text-[10px] font-mono text-cyan-200 pointer-events-none transition-opacity'
+  }, 'Click trực tiếp lên bộ phận 3D hoặc nút bên dưới để điều khiển');
+
   const presetBar = el('div', {
     class: 'absolute top-2.5 right-2.5 z-10 flex items-center gap-1 p-1 rounded-full bg-slate-950/65 backdrop-blur-md border border-white/15 text-[10px] font-semibold'
   });
 
-  const makeBadge = (label) => {
+  const makeControlBtn = (key, label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
     const val = el('span', { class: 'font-mono font-bold text-slate-200 tabular-nums' }, 'TẮT');
+    const chip = el('button', {
+      type: 'button',
+      title: `Bật / tắt ${ACT_LABELS[key] || label}`,
+      class: 'pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 hover:bg-slate-900/95 backdrop-blur-md border border-white/15 hover:border-cyan-400/60 text-[10px] text-slate-200 whitespace-nowrap transition-colors cursor-pointer active:scale-95'
+    }, dot, label + ':', val);
+    chip.addEventListener('click', () => trigger3DActuator(key));
+    return { chip, dot, val };
+  };
+  const makeReadout = (label) => {
+    const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
+    const val = el('span', { class: 'font-mono font-bold text-slate-200 tabular-nums' }, '0%');
     const chip = el('span', {
-      class: 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 whitespace-nowrap'
+      class: 'inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 whitespace-nowrap'
     }, dot, label + ':', val);
     return { chip, dot, val };
   };
   const hud = {
-    cutter: makeBadge('Dao cắt'),
-    conveyor: makeBadge('Băng tải'),
-    press: makeBadge('Ép'),
-    door: makeBadge('Cửa'),
-    prop: makeBadge('Chân vịt'),
-    bin: makeBadge('Khoang')
+    cutter: makeControlBtn('cutter', 'Dao cắt'),
+    conveyor: makeControlBtn('conveyor', 'Băng tải'),
+    press: makeControlBtn('press', 'Ép'),
+    door: makeControlBtn('door', 'Cửa'),
+    prop: makeControlBtn('motor', 'Motor'),
+    bin: makeReadout('Khoang')
   };
   const hudBar = el('div', {
     class: 'absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none'
   },
     el('div', { class: 'flex flex-wrap items-center gap-1.5' },
       hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip),
-    el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Cuộn để Zoom')
+    el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Click 3D để điều khiển')
   );
 
-  wrap.append(canvasHost, loadingMsg, presetBar, hudBar);
+  wrap.append(canvasHost, loadingMsg, hoverHint, presetBar, hudBar);
 
   if (typeof window === 'undefined') return { el: wrap, setVisible: () => {} };
 
@@ -399,6 +431,35 @@ export function buildBoat3DStage() {
     power: { motor_left_pwm: 0, motor_right_pwm: 0, bin_load_mass_kg: 0, conveyor_current_a: 0 },
     navigation: { nav_mode: 'AUTO_CRUISE', speed_kmh: 0, heading_deg: 0 }
   };
+
+  async function trigger3DActuator(key) {
+    const cur = !!(liveState.actuators && liveState.actuators[key]);
+    const nextOn = !cur;
+    const lock = interlockReason(key, nextOn);
+    if (lock) {
+      if (typeof window.scadaToast === 'function') window.scadaToast(`Khoá ${ACT_LABELS[key] || key}: ${lock}`, 'warn');
+      return;
+    }
+    if (key === 'door' && nextOn && typeof window.scadaConfirm === 'function') {
+      const ok = await window.scadaConfirm({
+        title: 'Mở cửa xả tải khoang chứa?',
+        message: 'Đảm bảo tàu đã cập trạm tiếp nhận trước khi xả lục bình ra khỏi khoang.',
+        confirmText: 'Mở cửa xả',
+        danger: true
+      });
+      if (!ok) return;
+    }
+    const t0 = performance.now();
+    const res = await setActuator(key, nextOn);
+    const ms = Math.round(performance.now() - t0);
+    if (typeof window.scadaToast === 'function') {
+      if (res && res.ok) {
+        window.scadaToast(`${ACT_LABELS[key] || key}: Đã ${nextOn ? 'bật' : 'tắt'} · ${ms}ms`, 'ok');
+      } else {
+        window.scadaToast((res && res.message) || `Không điều khiển được ${ACT_LABELS[key] || key}`, 'crit');
+      }
+    }
+  }
 
   const setChip = (item, text, tone) => {
     item.val.textContent = text;
@@ -498,18 +559,47 @@ export function buildBoat3DStage() {
     const rig = buildBoatRig(THREE);
     scene.add(rig.root);
 
-    let dragging = false, lastX = 0, lastY = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const pickActuator = (clientX, clientY) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(rig.root.children, true);
+      for (const h of hits) {
+        if (h.object && h.object.userData && h.object.userData.actuator) return h.object.userData.actuator;
+      }
+      return null;
+    };
+
+    let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
     canvasHost.addEventListener('pointerdown', (e) => {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      dragging = true; downX = lastX = e.clientX; downY = lastY = e.clientY;
       canvasHost.setPointerCapture(e.pointerId);
     });
     canvasHost.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      targetCam.theta -= (e.clientX - lastX) * 0.008;
-      targetCam.phi = Math.max(0.22, Math.min(1.42, targetCam.phi - (e.clientY - lastY) * 0.006));
-      lastX = e.clientX; lastY = e.clientY;
+      if (dragging) {
+        targetCam.theta -= (e.clientX - lastX) * 0.008;
+        targetCam.phi = Math.max(0.22, Math.min(1.42, targetCam.phi - (e.clientY - lastY) * 0.006));
+        lastX = e.clientX; lastY = e.clientY;
+        return;
+      }
+      const key = pickActuator(e.clientX, e.clientY);
+      canvasHost.style.cursor = key ? 'pointer' : 'grab';
+      hoverHint.textContent = key
+        ? `Click để bật/tắt: ${ACT_LABELS[key]}`
+        : 'Click trực tiếp lên bộ phận 3D hoặc nút bên dưới để điều khiển';
     });
-    const endDrag = () => { dragging = false; };
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (e && e.type === 'pointerup' && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) {
+        const key = pickActuator(e.clientX, e.clientY);
+        if (key) trigger3DActuator(key);
+      }
+    };
     canvasHost.addEventListener('pointerup', endDrag);
     canvasHost.addEventListener('pointercancel', endDrag);
     canvasHost.addEventListener('wheel', (e) => {

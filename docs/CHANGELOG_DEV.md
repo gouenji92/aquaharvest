@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:45:30+07:00] — Thêm điều khiển trực tiếp ngay trên mô hình 3D (Raycaster + nút HUD)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`: gắn `Three.Raycaster` chọn trực tiếp 5 cụm cơ cấu trên mô hình 3D (`Dao cắt`, `Băng tải`, `Buồng ép`, `Cửa khoang chứa`, `Motor chân vịt`), tách biệt kéo xoay (`> 6px`) với click (`<= 6px`), thêm thanh gợi ý hover góc trên trái, và chuyển dải HUD góc dưới thành nút bấm gọi trực tiếp `setActuator()` + kiểm tra `interlockReason()` + xác nhận `scadaConfirm` khi mở cửa xả tải + toast ACK `ms`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Interactive 3D Digital Twin Control.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:45:30+07:00`
+  - Trạng thái kiểm tra: `node --check`, `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 16/16 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa 1 file `boat-3d.js`, tái sử dụng trực tiếp `setActuator` & `interlockReason` từ `data-hub.js`.
+  - **Nghiệp vụ & An toàn:** Không vượt rào 5 chốt an toàn — tự chặn và báo toast lý do khi cơ cấu bị khóa liên động (E-Stop, đầy khoang >= 95%, RTB), và hỏi xác nhận trước khi mở cửa xả tải.
+  - **Giao diện & Độ ổn định:** Bấm thẳng vào lưỡi cắt, băng tải, buồng ép, cửa khoang hoặc chân vịt 3D là cơ cấu chạy/dừng ngay trên mô hình.
+
 ## [2026-12-06T19:41:30+07:00] — Tinh chỉnh hình khối, tỷ lệ & bóng đổ mô hình 3D tàu khớp thiết kế video
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`: thay phao hộp bằng `ExtrudeGeometry` bo tròn ngập nửa nước, khung giàn ống vuông + lan can mũi nối liền băng tải 36°, buồng ép kính trong suốt + trục piston đỏ, lồng chứa lưới mắt cáo texture thật nhô ra đuôi tàu, cánh tay robot 2 khớp cam đặt sát mép băng tải, bật bóng đổ mềm `PCFSoftShadowMap` và thêm góc nhìn `Mặt ngang`.
