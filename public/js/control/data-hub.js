@@ -6,6 +6,7 @@
  * - Mô phỏng: khi mất server (Offline Ready) và cho cơ cấu/cảm biến chưa có API (dao cắt, ép, cửa, CO, lưu lượng)
  * Gắn phần cứng thật sau này: thay nhánh `local` trong setActuator() bằng publish MQTT boat01/commands/actuator.
  */
+import { shouldAutoRtb, batteryLowAction, planHarvest, BATTERY_RTB_PCT } from './policy.js';
 
 export const BIN_CAPACITY_KG = 100;          // dbStore.devices BOAT_01.bin_max_capacity_kg
 export const BIN_VOLUME_M3 = 0.5;            // thể tích khoang chứa (ước tính) để tính kg/m³
@@ -277,11 +278,21 @@ function mockTelemetry() {
   w.dissolved_oxygen_mg_l = walk(w.dissolved_oxygen_mg_l, 0.06, 3.8, 6);
   w.turbidity_ntu = walk(w.turbidity_ntu, 1.5, 20, 60);
   w.water_temp_c = walk(w.water_temp_c, 0.1, 27, 31);
+  // Cùng chính sách với server (policy.js): khoang đầy / pin yếu chỉ giành quyền lái khi chế độ cho phép
   if (p.bin_load_mass_kg / BIN_CAPACITY_KG * 100 >= BIN_FULL_PCT && state.actuators.conveyor) {
+    const rtb = shouldAutoRtb(n);
     state.actuators.conveyor = false;
-    n.nav_mode = 'RETURN_TO_BASE';
-    pushAlert({ alert_code: 'BIN_FULL', severity: 'CRITICAL', message: 'Khoang chứa ≥ 95%: ngắt băng tải, tàu về trạm (mô phỏng).' });
+    if (rtb) n.nav_mode = 'RETURN_TO_BASE';
+    pushAlert({ alert_code: 'BIN_FULL', severity: 'CRITICAL', message: rtb ? 'Khoang chứa ≥ 95%: ngắt băng tải, tàu về trạm (mô phỏng).' : 'Khoang chứa ≥ 95%: đã ngắt băng tải — hãy lái tàu về trạm xả tải (mô phỏng).' });
   }
+  const lowBatt = batteryLowAction(n, p);
+  if (lowBatt && (state.actuators.conveyor || state.actuators.cutter || state.actuators.press || lowBatt.returnToBase)) {
+    Object.assign(state.actuators, { conveyor: false, cutter: false, press: false });
+    if (lowBatt.returnToBase) n.nav_mode = 'RETURN_TO_BASE';
+    pushAlert({ alert_code: 'BATTERY_LOW', severity: 'CRITICAL', message: lowBatt.returnToBase ? 'Pin ≤ 20%: ngắt thu gom, tàu về trạm sạc (mô phỏng).' : 'Pin ≤ 20%: đã ngắt thu gom — hãy lái tàu về trạm sạc (mô phỏng).' });
+  }
+  const plan = planHarvest({ navigation: n, power: p, binCapacityKg: BIN_CAPACITY_KG });
+  if (plan) Object.assign(state.actuators, plan);
   pushTrack();
   state.link.lastAt = performance.now();
   state.link.source = 'MOCK';
@@ -322,6 +333,10 @@ export function interlockReason(name, s = state) {
   if (name === 'conveyor' && mode === 'RETURN_TO_BASE') return 'Tàu đang về trạm';
   if ((name === 'cutter' || name === 'press') && mode === 'RETURN_TO_BASE') return 'Tàu đang về trạm';
   if (name === 'door' && s.actuators.conveyor) return 'Dừng băng tải trước khi mở cửa';
+  const harvestGroup = name === 'conveyor' || name === 'cutter' || name === 'press';
+  if (harvestGroup && s.power.battery_soc <= BATTERY_RTB_PCT) return 'Pin yếu ≤ 20% — đã dừng thu gom';
+  // Khớp server: AUTO khoá lái tay (thrust 409) và cụm thu gom (tự động điều khiển, START tay bị 409)
+  if (mode === 'AUTO' && (name === 'motor' || harvestGroup)) return 'Đang chế độ Tự động — chuyển Bán tự động hoặc Thủ công để chỉnh tay';
   if (mode === 'SEMI_AUTO') {
     const sc = (s.navigation && s.navigation.semi_config) || { auto_nav: true, auto_harvest: false, auto_rtb: true };
     if (name === 'motor' && sc.auto_nav) return 'Bán tự động: đang bật Tự lái lộ trình';
@@ -331,10 +346,13 @@ export function interlockReason(name, s = state) {
 }
 
 /** Cơ cấu có endpoint thật trên server; còn lại chỉ giữ cục bộ. */
-export const SERVER_ACTUATOR_IDS = ['motor', 'conveyor'];
+export const SERVER_ACTUATOR_IDS = ['motor', 'conveyor', 'cutter', 'press'];
+const actuatorCmd = (start, stop) => (on) => request('POST', '/api/commands/actuator', { device_id: state.activeBoatId, action: on ? start : stop });
 const SERVER_ACTUATORS = {
   motor: (on) => request('POST', '/api/commands/thrust', { device_id: state.activeBoatId, left_pwm: on ? 120 : 0, right_pwm: on ? 120 : 0 }),
-  conveyor: (on) => request('POST', '/api/commands/actuator', { device_id: state.activeBoatId, action: on ? 'CONVEYOR_START' : 'CONVEYOR_STOP' })
+  conveyor: actuatorCmd('CONVEYOR_START', 'CONVEYOR_STOP'),
+  cutter: actuatorCmd('CUTTER_START', 'CUTTER_STOP'),
+  press: actuatorCmd('PRESS_START', 'PRESS_STOP')
 };
 
 /** Đổi trạng thái 1 cơ cấu. Trả { ok, message, local } */

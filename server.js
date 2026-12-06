@@ -25,6 +25,23 @@ const mqttService = require('./services/mqttClient');
 const { applyGeofenceGuard } = require('./services/geofenceGuard');
 const { validateTelemetry } = require('./services/telemetryValidator');
 const { createFleetStore } = require('./services/fleetStore');
+// Chính sách 3 chế độ dùng chung với trình duyệt (module ES, Node ≥ 22 require được)
+const { shouldAutoRtb, harvestAutomated, batteryLowAction, planHarvest } = require('./public/js/control/policy.js');
+
+// Cụm thu gom: lệnh (cmd) do server giữ; rpm/bar là số đo. Luôn đặt số đo theo lệnh — nếu ESP32 có gửi
+// cutter_rpm / press_bar thật thì gói telemetry kế tiếp ghi đè; nếu không gửi thì không bị kẹt giá trị cũ.
+// Dòng băng tải: chỉ giả lập khi không có phần cứng (simulate), ESP32 đo dòng thật.
+const CUTTER_RPM_ON = 850;
+const PRESS_BAR_ON = 4.5;
+const CONVEYOR_A_ON = 6.4;
+function setHarvest(power, { conveyor, cutter, press }, simulate) {
+  if (conveyor !== undefined) {
+    power.conveyor_power_state = conveyor;
+    if (simulate || !conveyor) power.conveyor_current_a = conveyor ? CONVEYOR_A_ON : 0.0;
+  }
+  if (cutter !== undefined) { power.cutter_cmd = cutter; power.cutter_rpm = cutter ? CUTTER_RPM_ON : 0; }
+  if (press !== undefined) { power.press_cmd = press; power.press_bar = press ? PRESS_BAR_ON : 0; }
+}
 
 const app = express();
 const server = http.createServer(app);
@@ -205,7 +222,12 @@ const dbStore = {
     motor_right_pwm: 180,
     conveyor_power_state: true,
     conveyor_current_a: 6.4,
-    bin_load_mass_kg: 62.5
+    bin_load_mass_kg: 62.5,
+    cutter_cmd: true,
+    cutter_rpm: 850,
+    press_cmd: false,
+    press_bar: 0,
+    conveyor_stall_latched: false   // Safety #2: sau kẹt > 12 A không tự bật lại băng tải
   },
 
   // 4. telemetry_navigation (Current latest)
@@ -722,8 +744,7 @@ app.post('/api/commands/actuator', (req, res) => {
       if (!vessel) continue;
       vessel.power.motor_left_pwm = 0;
       vessel.power.motor_right_pwm = 0;
-      vessel.power.conveyor_power_state = false;
-      vessel.power.conveyor_current_a = 0.0;
+      setHarvest(vessel.power, { conveyor: false, cutter: false, press: false }, true);
       vessel.navigation.nav_mode = 'EMERGENCY_HALT';
 
       mqttService.publish(`${fleetStore.topicPrefixFor(id)}/alerts/critical`, {
@@ -768,12 +789,25 @@ app.post('/api/commands/actuator', (req, res) => {
     return res.json({ success: true, device_id: v.device_id, message: 'Conveyor running in REVERSE mode (Unclogging).' });
   }
 
+  // Cụm thu gom: BẬT tay bị từ chối khi hệ thống đang tự thu gom (tránh giành quyền mỗi giây); TẮT luôn được phép.
+  const HARVEST_START = { CONVEYOR_START: 'băng tải', CUTTER_START: 'dao cắt', PRESS_START: 'máy ép' };
+  if (HARVEST_START[action] && harvestAutomated(v.navigation)) {
+    return res.status(409).json({
+      success: false,
+      device_id: v.device_id,
+      message: `Cụm thu gom đang tự động (${v.navigation.nav_mode}) — chuyển Thủ công hoặc tắt "Tự động thu gom" để bật ${HARVEST_START[action]} bằng tay.`
+    });
+  }
+
   if (action === 'CONVEYOR_START') {
-    v.power.conveyor_power_state = true;
-    v.power.conveyor_current_a = 6.4;
+    setHarvest(v.power, { conveyor: true }, true);
+    v.power.conveyor_stall_latched = false;   // người vận hành chủ động chạy lại sau khi xử lý kẹt
   } else if (action === 'CONVEYOR_STOP') {
-    v.power.conveyor_power_state = false;
-    v.power.conveyor_current_a = 0.0;
+    setHarvest(v.power, { conveyor: false }, true);
+  } else if (action === 'CUTTER_START' || action === 'CUTTER_STOP') {
+    setHarvest(v.power, { cutter: action === 'CUTTER_START' });
+  } else if (action === 'PRESS_START' || action === 'PRESS_STOP') {
+    setHarvest(v.power, { press: action === 'PRESS_START' });
   }
 
   mqttService.publish(`${fleetStore.topicPrefixFor(v.device_id)}/commands/actuator`, {
@@ -1900,8 +1934,8 @@ app.post('/api/simulation/scenario', (req, res) => {
     case 'RESET':
       dbStore.power.battery_soc = 85.0;
       dbStore.power.battery_voltage = 25.6;
-      dbStore.power.conveyor_power_state = true;
-      dbStore.power.conveyor_current_a = 6.4;
+      setHarvest(dbStore.power, { conveyor: true, cutter: true, press: false }, true);
+      dbStore.power.conveyor_stall_latched = false;
       dbStore.power.bin_load_mass_kg = 25.0;
       dbStore.power.motor_left_pwm = 180;
       dbStore.power.motor_right_pwm = 180;
@@ -1928,6 +1962,7 @@ app.post('/api/simulation/scenario', (req, res) => {
     case 'CONVEYOR_STALL':
       dbStore.power.conveyor_power_state = false;
       dbStore.power.conveyor_current_a = 0.0;
+      dbStore.power.conveyor_stall_latched = true;   // giống kẹt thật: tự động thu gom không bật lại
       alert = {
         alert_id: Date.now(),
         triggered_at: new Date().toISOString(),
@@ -2171,6 +2206,9 @@ function syncBoatState(force = false, deviceId = 'BOAT_01') {
     device_id: v.device_id,
     nav_mode: v.navigation.nav_mode,
     conveyor_power_state: v.power.conveyor_power_state,
+    cutter_on: !!v.power.cutter_cmd,
+    press_on: !!v.power.press_cmd,
+    harvest_auto: harvestAutomated(v.navigation),
     motor_left_pwm: v.power.motor_left_pwm,
     motor_right_pwm: v.power.motor_right_pwm
   };
@@ -2286,6 +2324,7 @@ setInterval(() => {
   if (dbStore.power.conveyor_current_a > 12.0) {
     dbStore.power.conveyor_power_state = false;
     dbStore.power.conveyor_current_a = 0.0;
+    dbStore.power.conveyor_stall_latched = true;   // tự động thu gom không được bật lại cho tới khi người xử lý
     const stallAlert = {
       alert_id: Date.now(),
       triggered_at: new Date().toISOString(),
@@ -2300,19 +2339,19 @@ setInterval(() => {
   }
 
   // 4. MANDATORY SAFETY 3: BIN OVERLOAD (>= 80% WARNING, >= 95% FULL -> ngắt băng tải; tự RTB ở AUTO hoặc SEMI_AUTO auto_rtb=true)
-  const shouldAutoRtb = dbStore.navigation.nav_mode === 'AUTO' || (dbStore.navigation.nav_mode === 'SEMI_AUTO' && semiCfg.auto_rtb);
+  const autoRtb = shouldAutoRtb(dbStore.navigation);
   if (dbStore.power.bin_load_mass_kg >= 95.0) {
-    if (dbStore.power.conveyor_power_state || (shouldAutoRtb && dbStore.navigation.nav_mode !== 'RETURN_TO_BASE')) {
+    if (dbStore.power.conveyor_power_state || (autoRtb && dbStore.navigation.nav_mode !== 'RETURN_TO_BASE')) {
       dbStore.power.conveyor_power_state = false;
       dbStore.power.conveyor_current_a = 0.0;
-      if (shouldAutoRtb) dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
+      if (autoRtb) dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
       const binFullAlert = {
         alert_id: Date.now(),
         triggered_at: new Date().toISOString(),
         device_id: 'BOAT_01',
         alert_code: 'BIN_FULL',
         severity: 'CRITICAL',
-        message: shouldAutoRtb
+        message: autoRtb
           ? 'CẢNH BÁO: Khoang chứa đạt >= 95kg (95%). Khóa băng tải & tự động Return-To-Base!'
           : 'CẢNH BÁO: Khoang chứa đạt >= 95kg (95%). Đã tự ngắt băng tải — hãy lái tàu về trạm xả tải!',
         is_active: true
@@ -2337,6 +2376,16 @@ setInterval(() => {
     }
   }
 
+  // 4b. TỰ ĐỘNG THU GOM (AUTO / SEMI_AUTO auto_harvest): hệ thống tự bật/tắt dao cắt, băng tải, ép.
+  // planHarvest đã tắt cả cụm khi khoang ≥ 95%, pin ≤ 20%, ngoài geofence hoặc vừa kẹt — an toàn vẫn đứng trên.
+  const harvestPlan = planHarvest({
+    navigation: dbStore.navigation,
+    power: dbStore.power,
+    stallLatched: !!dbStore.power.conveyor_stall_latched,
+    binCapacityKg: 100
+  });
+  if (harvestPlan) setHarvest(dbStore.power, harvestPlan, !skipSim);
+
   // 5. SOLAR 400W MPPT CHARGE & LiFePO4 POWER BALANCE
   if (!skipSim) {
     dbStore.power.solar_mppt_power_w = Number((165 + Math.random() * 50).toFixed(1)); // 150-220W
@@ -2351,24 +2400,26 @@ setInterval(() => {
     }
   }
 
-  // MANDATORY SAFETY 4: LiFePO4 LOW BATTERY (<= 20% DoD)
-  if (dbStore.power.battery_soc <= 20.0) {
-    if (dbStore.navigation.nav_mode !== 'RETURN_TO_BASE' && dbStore.navigation.nav_mode !== 'EMERGENCY_HALT') {
-      dbStore.power.conveyor_power_state = false;
-      dbStore.power.conveyor_current_a = 0.0;
-      dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
-      const lowBattAlert = {
-        alert_id: Date.now(),
-        triggered_at: new Date().toISOString(),
-        device_id: 'BOAT_01',
-        alert_code: 'BATTERY_LOW',
-        severity: 'CRITICAL',
-        message: 'BẢO VỆ PIN LiFePO4: Dung lượng pin <= 20% DoD. Tự động ngắt thu gom và kích hoạt Return-To-Base!',
-        is_active: true
-      };
-      pushAlert(lowBattAlert);
-      broadcastOperations({ event: 'SAFETY_BATTERY_LOW', alert: lowBattAlert });
-    }
+  // MANDATORY SAFETY 4: LiFePO4 LOW BATTERY (<= 20% DoD) — luôn dừng thu gom; chỉ giành quyền lái về trạm
+  // khi chế độ cho phép (AUTO / SEMI_AUTO auto_rtb), giống khoang đầy. MANUAL giữ quyền lái cho người.
+  const lowBatt = batteryLowAction(dbStore.navigation, dbStore.power);
+  const harvestRunning = dbStore.power.conveyor_power_state || dbStore.power.cutter_cmd || dbStore.power.press_cmd;
+  if (lowBatt && (harvestRunning || lowBatt.returnToBase)) {
+    setHarvest(dbStore.power, { conveyor: false, cutter: false, press: false }, !skipSim);
+    if (lowBatt.returnToBase) dbStore.navigation.nav_mode = 'RETURN_TO_BASE';
+    const lowBattAlert = {
+      alert_id: Date.now(),
+      triggered_at: new Date().toISOString(),
+      device_id: 'BOAT_01',
+      alert_code: 'BATTERY_LOW',
+      severity: 'CRITICAL',
+      message: lowBatt.returnToBase
+        ? 'BẢO VỆ PIN LiFePO4: Dung lượng pin <= 20% DoD. Tự động ngắt thu gom và kích hoạt Return-To-Base!'
+        : 'BẢO VỆ PIN LiFePO4: Dung lượng pin <= 20% DoD. Đã ngắt cụm thu gom — hãy lái tàu về trạm sạc!',
+      is_active: true
+    };
+    pushAlert(lowBattAlert);
+    broadcastOperations({ event: 'SAFETY_BATTERY_LOW', alert: lowBattAlert });
   }
 
   // 6. WATER TELEMETRY NATURAL FLUCTUATION

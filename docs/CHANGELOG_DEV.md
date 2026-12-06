@@ -2,6 +2,84 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T21:13:00+07:00] — Sân khấu 3D: gỡ bỏ nền sông hồ, bờ cây và bèo, chỉ giữ mô hình tàu 3D + điều khiển đồng bộ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoatRig`, `buildBoat3DStage`, gỡ `addRiverbank`, `water`, `waterPlants`, `plants`, `skyCanvas`)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D Industrial Marine Dark (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T21:13:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 20 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gỡ bỏ 142 dòng dựng nền trời, mặt sông, bờ cát, 34 cụm cây cọ/cỏ lau và 30 cụm bèo nổi/trên băng tải, giảm đáng kể draw calls và tải GPU trên trình duyệt/tablet hiện trường.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên toàn bộ 5 logic an toàn phần cứng, ma trận 3 chế độ vận hành (AUTO / SEMI_AUTO / MANUAL), điều khiển trực tiếp Raycaster/HUD/WASD/D-Pad và 5 trạng thái animation tàu 3D.
+  - **Giao diện & Độ ổn định:** Đồng bộ tuyệt đối nền SCADA tối `#0B0F19` với lưới kỹ thuật gọn sạch, tăng độ tương phản cho tàu 3D và đèn hiệu cảnh báo.
+
+## [2026-12-06T22:10:00+07:00] — Sân khấu 3D: nền trời xanh + mặt sông sáng như promo
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoat3DStage`: scene.background, fog, đèn hemisphere/fill, waterMat, grid)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D (mục tiêu: giống promo.mp4)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T22:10:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5; control_views 21/21, mode_policy 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Nền trời là CanvasTexture 4×256 (gradient), không tải ảnh ngoài.
+  - **Nghiệp vụ & An toàn:** Không đụng logic an toàn; đèn hiệu đỏ/vàng/xanh vẫn nổi trên nền sáng.
+  - **Giao diện & Độ ổn định:** Chỉ trong khung 3D đổi sang trời xanh, sương chân trời sáng, nước xanh lục nhạt; lưới tọa độ mờ giữ cảm giác tàu chạy. Phần còn lại dashboard vẫn Industrial Marine Dark.
+
+## [2026-12-06T21:55:00+07:00] — Mô hình 3D: hạ lan can băng tải, dựng thẳng tay robot theo promo
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoatRig`: ray lan can băng tải, `makeArm`)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D (so cạnh nhau với boat_1 mặt ngang, boat_3 góc 3/4)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T21:55:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5; control_views 21/21, mode_policy 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ đổi toạ độ ray lan can (0.42 → 0.26) và các khúc tay robot; khoá trả về & animation giữ nguyên.
+  - **Nghiệp vụ & An toàn:** Không đụng logic an toàn. Đã kiểm trên dashboard thật (server giả lập tạm): E-Stop, đầy khoang, băng tải, buồng ép, cửa xả.
+  - **Giao diện & Độ ổn định:** Lan can thấp sát mép băng; tay robot đứng thẳng, cẳng tay nằm ngang hướng về cabin, kẹp treo xuống — đúng dáng trong promo.
+
+## [2026-12-06T21:30:00+07:00] — Mô hình 3D tàu: chỉnh tỉ lệ theo số đo khung hình promo
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoatRig`)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D (đối chiếu boat_1 mặt ngang ≈204 px/đơn vị, boat_3, f_024, f_026)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T21:30:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 24 ms); control_views 21/21, mode_policy 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ đổi hằng số hình học trong `buildBoatRig`; băng tải tính dài/góc từ 2 điểm đo (đỉnh -0.19,1.69 → chân 2.45,0.42), animation vẫn dùng `rig.beltHalf`.
+  - **Nghiệp vụ & An toàn:** Không đụng logic an toàn; đã kiểm điểm cuối animation (ép thấp nhất, cửa xả mở 65°, khoang ≥95% đỏ, beacon E-Stop đỏ) không xuyên khối.
+  - **Giao diện & Độ ổn định:** Cột khung đúng vị trí (sau -1.48, giữa -0.43), giằng chéo xuống chân cột giữa, mái 2 tầng xà, băng tải ~26° có vách lưới dưới mặt băng + cột đỡ mũi, tấm gạt/tấm chắn dài, dao cắt hạ sát nước, tay robot gần đứng thẳng, buồng ép đỏ dời lên trước, tấm đỏ đuôi lớn hơn + máng con lăn xuống lồng, lồng đuôi rộng 1.56, camera hộp đen trên băng tải. Dashboard 0 lỗi console.
+
+## [2026-12-06T21:05:00+07:00] — Mô hình 3D tàu dựng lại theo video promo
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoatRig`, thêm `makeLogoTexture`, màu `makeSolarTexture`, vòng animation băng tải dùng `rig.beltHalf`)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D tab Tổng quan (đối chiếu khung hình `public/videos/promo.mp4`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T21:05:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 25 ms); control_views 21/21, mode_policy 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ thay nội dung `buildBoatRig`; giữ nguyên khoá trả về (slats, plants, cutters, robotArms, pressPlate, biomass, doorPivot, props, beacon…) và tag actuator nên Raycaster/HUD/animation không đổi.
+  - **Nghiệp vụ & An toàn:** Không đụng logic an toàn; đèn hiệu vẫn đổi màu theo trạng thái, băng tải vẫn đỏ khi kẹt.
+  - **Giao diện & Độ ổn định:** Khung ống trắng xám mờ, phao xanh sáng, mái pin kẻ ô, băng tải ô-liu nghiêng ~31° có lan can trắng + tấm gạt + 2 trụ dao xanh, 2 tay robot trắng khớp cam, thùng nhựa xanh trong có vụn vàng, buồng ép đỏ có logo + con lăn, lồng kính sau đuôi với khối lục bình ép, chân chống chữ L đầu vàng. Đã kiểm dashboard: 0 lỗi console.
+
+## [2026-12-06T20:45:00+07:00] — 3 chế độ: pin yếu theo chế độ + tự động thu gom thật ở server
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/control/policy.js` (mới — `shouldAutoRtb`, `harvestAutomated`, `batteryLowAction`, `planHarvest`, dùng chung server + trình duyệt), `server.js` (`require` policy; `setHarvest`; `dbStore.power.cutter_cmd/cutter_rpm/press_cmd/press_bar/conveyor_stall_latched`; actuator `CUTTER_START/STOP`, `PRESS_START/STOP`, 409 khi bật tay lúc đang tự thu gom; E-Stop tắt cả cụm; `STATE_SYNC` thêm `cutter_on/press_on/harvest_auto`; ticker: cờ khoá sau kẹt, khối 4b tự động thu gom, khối pin yếu theo chế độ; kịch bản `CONVEYOR_STALL` bật cờ khoá; RESET xoá cờ), `public/js/control/data-hub.js` (dao cắt/ép gửi lệnh server; khoá AUTO + pin yếu; mô phỏng offline dùng policy), `tests/mode_policy_test.js` (mới, 10), `tests/control_views_test.js` (+1, 2 test chỉnh theo ma trận chế độ → 21), `firmware/esp32_scada_test/esp32_scada_test.ino` (tầng A: chuyển MANUAL trước khi lái/bật băng tải, thêm bước 409), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `test-driven-development` (RED: module chưa có → GREEN 10/10), `verification-before-completion`.
+  - **Spec Reference:** Kế hoạch Antigravity "3 chế độ vận hành" (ma trận phân quyền); Safety #2 (kẹt), #3 (khoang), #4 (pin).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T20:45:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 26 ms); `mode_policy_test` 10/10; `control_views_test` 21/21; geofence 4/4; validator 9/9; e2e REST 14/14 (pin yếu × 4 chế độ, tự thu gom, 409, MANUAL giữ lệnh tay, khoá sau kẹt); replay bảng firmware tầng A 33/33; trình duyệt 0 lỗi console.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Một module chính sách duy nhất cho server và trình duyệt, không lặp logic.
+  - **Nghiệp vụ & An toàn:** Pin ≤ 20% luôn dừng thu gom nhưng chỉ giành lái về trạm ở AUTO / SEMI_AUTO auto_rtb (trước: giành lái cả khi MANUAL). Tự động thu gom (AUTO / SEMI_AUTO auto_harvest) nay thật sự bật dao cắt + băng tải, ép khi khoang ≥ 30%, tắt cả cụm khi khoang ≥ 95% / pin ≤ 20% / ngoài geofence; sau kẹt > 12 A không tự bật lại cho tới khi người chạy lại hoặc RESET. Sửa tin cảnh báo khoang đầy luôn ghi "tự về trạm".
+  - **Giao diện & Độ ổn định:** Thẻ cơ cấu hiện lý do khoá khớp server; Dao cắt/Ép không còn nhãn "(mô phỏng)" vì đã có lệnh thật. Firmware ESP32 chưa thực thi `cutter_on/press_on` trong `STATE_SYNC`.
+
 ## [2026-12-06T20:03:00+07:00] — Triển khai hệ thống 3 chế độ vận hành tàu (AUTO / SEMI_AUTO / MANUAL)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:**

@@ -40,9 +40,9 @@ function makeSolarTexture(THREE) {
   c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 512, 512);
-  g.addColorStop(0, '#132a5c');
-  g.addColorStop(0.5, '#1d3f85');
-  g.addColorStop(1, '#0f234c');
+  g.addColorStop(0, '#53659a');
+  g.addColorStop(0.5, '#6274a8');
+  g.addColorStop(1, '#4a5a8c');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
   ctx.strokeStyle = 'rgba(191, 219, 254, 0.42)';
@@ -90,153 +90,181 @@ function makePontoonGeo(THREE, length = 2.65, radius = 0.25, height = 0.44) {
   return geo;
 }
 
+function makeLogoTexture(THREE) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 54px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('AQUA', 128, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function buildBoatRig(THREE) {
   const root = new THREE.Group();
 
-  // Vật liệu chuẩn công nghiệp khớp bảng màu video gốc
-  const matPontoon = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.28, metalness: 0.18 });
-  const matDeck    = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.42, metalness: 0.18 });
-  const matAlum    = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.26, metalness: 0.68 });
-  const matSteel   = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.34, metalness: 0.72 });
-  const matDark    = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.42 });
-  const matBelt    = new THREE.MeshStandardMaterial({ color: 0x4b5c49, roughness: 0.82, metalness: 0.08 });
-  const matGreen   = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.38, metalness: 0.28 });
-  const matLeaf    = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65, metalness: 0.05 });
-  const matBlade   = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18, metalness: 0.92 });
-  const matOrange  = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.22 });
-  const matWhite   = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.16 });
-  const matRed     = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.32 });
-  const matPlastic = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, roughness: 0.12, metalness: 0.05 });
-  const matGlass   = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.24, roughness: 0.08, side: THREE.DoubleSide });
-  const matSolar   = new THREE.MeshStandardMaterial({ map: makeSolarTexture(THREE), roughness: 0.2, metalness: 0.55 });
-  const matMesh    = new THREE.MeshStandardMaterial({ map: makeMeshTexture(THREE), transparent: true, opacity: 0.85, side: THREE.DoubleSide, roughness: 0.5 });
-  const matBeacon  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.2 });
-  const matProp    = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.78 });
+  // Bảng màu lấy mẫu trực tiếp từ promo.mp4 (khung trắng xám mờ, phao xanh sáng, băng tải xám ô-liu)
+  const matPontoon = new THREE.MeshStandardMaterial({ color: 0x3474ea, roughness: 0.5, metalness: 0.04 });
+  const matPontoonTop = new THREE.MeshStandardMaterial({ color: 0x6e9cf0, roughness: 0.5, metalness: 0.04 });
+  const matDeck    = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.6, metalness: 0.02 });
+  const matAlum    = new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.58, metalness: 0.08 });
+  const matSteel   = new THREE.MeshStandardMaterial({ color: 0xb8bfc8, roughness: 0.5, metalness: 0.15 });
+  const matDark    = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6, metalness: 0.1 });
+  const matBlack   = new THREE.MeshStandardMaterial({ color: 0x111418, roughness: 0.55, metalness: 0.1 });
+  const matBelt    = new THREE.MeshStandardMaterial({ color: 0x8e978a, roughness: 0.85, metalness: 0.02 });
+  const matGreen   = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.55, metalness: 0.05 });
+  const matGreenBox = new THREE.MeshStandardMaterial({ color: 0x166a3c, roughness: 0.55, metalness: 0.05 });
+  const matBlade   = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.25, metalness: 0.7 });
+  const matOrange  = new THREE.MeshStandardMaterial({ color: 0xf59e2b, roughness: 0.45, metalness: 0.05 });
+  const matWhite   = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.5, metalness: 0.02 });
+  const matRed     = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.5, metalness: 0.05 });
+  const matYellow  = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+  const matFlake   = new THREE.MeshStandardMaterial({ color: 0xf2d16b, roughness: 0.7 });
+  const matBeige   = new THREE.MeshStandardMaterial({ color: 0xe3cf9b, roughness: 0.6 });
+  const matPlastic = new THREE.MeshPhysicalMaterial({ color: 0x2b9be6, transparent: true, opacity: 0.68, roughness: 0.1, metalness: 0, depthWrite: false });
+  const matGlass   = new THREE.MeshPhysicalMaterial({ color: 0xcfe8f5, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+  const matSolar   = new THREE.MeshStandardMaterial({ map: makeSolarTexture(THREE), roughness: 0.45, metalness: 0.1 });
+  const matMesh    = new THREE.MeshStandardMaterial({ map: makeMeshTexture(THREE), transparent: true, opacity: 0.9, side: THREE.DoubleSide, roughness: 0.6 });
+  const matBeacon  = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.6, roughness: 0.2 });
+  const matProp    = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.5 });
 
-  const enableShadow = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
-
-  // 1. Hai phao Catamaran bo tròn mượt ngập nửa thân dưới nước (trái z=-0.96, phải z=+0.96; mũi hướng +X)
-  const pontoonGeo = makePontoonGeo(THREE, 2.75, 0.26, 0.44);
-  for (const s of [-1, 1]) {
-    const p = enableShadow(new THREE.Mesh(pontoonGeo, matPontoon));
-    p.position.set(-0.22, 0.04, s * 0.96);
-    root.add(p);
-  }
-
-  // Sàn boong chính nằm khít trên 2 phao
-  const deck = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.10, 2.18), matDeck));
-  deck.position.set(-0.26, 0.31, 0);
-  root.add(deck);
-
-  // 2. Khung giàn hộp nhôm vuông chuẩn mặt cắt ngang + giằng chéo 2 bên
-  const addSquareBar = (p1, p2, thick = 0.075) => {
+  const sh = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+  const box = (w, h, d, mat, x, y, z, parent = root) => { const m = sh(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)); m.position.set(x, y, z); parent.add(m); return m; };
+  const bar = (p1, p2, thick = 0.075, mat = matAlum, parent = root) => {
     const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
     const dir = new THREE.Vector3().subVectors(v2, v1);
-    const len = dir.length();
-    const m = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(thick, len, thick), matAlum));
+    const m = sh(new THREE.Mesh(new THREE.BoxGeometry(thick, dir.length(), thick), mat));
     m.position.copy(v1).add(v2).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    root.add(m);
+    parent.add(m);
+    return m;
   };
+
+  // Hệ trục: mũi tàu +X, mạn phải (phía camera góc 3/4 trong video) +Z, mặt nước y = 0
+  // Kích thước đo từ khung hình mặt ngang promo.mp4 (≈204 px / đơn vị, phao dài 2.75)
+  const DECK_Y = 0.36, ROOF_Y = 2.18, REAR_X = -1.48, MID_X = -0.43, ROOF_FRONT_X = 0.9, FZ = 1.02;
+
+  // 1. Hai phao catamaran bo tròn, xanh sáng, nửa chìm + mặt trên sáng hơn (đúng phản quang trong video)
+  const pontoonGeo = makePontoonGeo(THREE, 2.75, 0.27, 0.42);
+  const pontoonTopGeo = makePontoonGeo(THREE, 2.71, 0.25, 0.03);
   for (const s of [-1, 1]) {
-    const z = s * 1.02;
-    addSquareBar([-1.38, 0.34, z], [-1.38, 2.12, z]); // cột sau
-    addSquareBar([-0.28, 0.34, z], [-0.28, 2.12, z]); // cột giữa đỡ buồng ép
-    addSquareBar([-1.38, 2.12, z], [0.76, 2.12, z]);  // xà mái dọc vươn về trước
-    addSquareBar([-1.38, 2.02, z], [-0.28, 0.36, z], 0.06); // giằng chéo đặc trưng bên hông
-    addSquareBar([-1.38, 0.36, z], [0.85, 0.36, z], 0.06);  // thanh viền boong
-    // Khung lan can nối từ mũi phao ra đầu băng tải
-    addSquareBar([0.82, 0.36, s * 0.68], [2.42, 0.08, s * 0.68], 0.055);
-    addSquareBar([0.82, 0.78, s * 0.68], [2.42, 0.36, s * 0.68], 0.055);
-    addSquareBar([0.82, 0.36, s * 0.68], [0.82, 0.78, s * 0.68], 0.055);
-    addSquareBar([2.42, 0.08, s * 0.68], [2.42, 0.36, s * 0.68], 0.055);
+    const p = sh(new THREE.Mesh(pontoonGeo, matPontoon));
+    p.position.set(-0.22, 0.06, s * 0.96);
+    const top = new THREE.Mesh(pontoonTopGeo, matPontoonTop);
+    top.position.set(-0.22, 0.285, s * 0.96);
+    root.add(p, top);
   }
-  addSquareBar([-1.38, 2.12, -1.02], [-1.38, 2.12, 1.02]);
-  addSquareBar([0.76, 2.12, -1.02], [0.76, 2.12, 1.02]);
-  addSquareBar([-0.28, 2.12, -1.02], [-0.28, 2.12, 1.02]);
+  box(2.5, 0.08, 2.2, matDeck, -0.24, DECK_Y - 0.04, 0);
 
-  // 3. Mái tấm pin mặt trời + đèn Beacon sau mái + Radar/Camera treo dưới mũi mái
-  const solarFrame = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.08, 2.22), matAlum));
-  solarFrame.position.set(-0.30, 2.19, 0);
-  const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.04, 2.08), matSolar);
-  solarPanel.position.set(-0.30, 2.24, 0);
-  root.add(solarFrame, solarPanel);
+  // 2. Khung giàn ống vuông trắng xám: 2 cột sau, 2 cột giữa, xà mái vươn tới mũi, giằng chéo đặc trưng
+  for (const s of [-1, 1]) {
+    const z = s * FZ;
+    bar([REAR_X, DECK_Y, z], [REAR_X, ROOF_Y, z]);
+    bar([MID_X, DECK_Y, z], [MID_X, ROOF_Y, z]);
+    bar([REAR_X, ROOF_Y, z], [ROOF_FRONT_X, ROOF_Y, z]);
+    bar([REAR_X, ROOF_Y - 0.12, z], [MID_X, DECK_Y + 0.06, z], 0.07);    // giằng chéo từ đỉnh cột sau xuống chân cột giữa
+    bar([REAR_X, ROOF_Y - 0.18, z], [ROOF_FRONT_X - 0.25, ROOF_Y - 0.18, z], 0.06); // xà mái thứ hai (khung mái 2 tầng)
+    bar([REAR_X, DECK_Y + 0.04, z], [0.98, DECK_Y + 0.04, z], 0.065);
+    bar([0.95, DECK_Y, s * 0.56], [0.95, 0.98, s * 0.56], 0.06);           // cột đỡ băng tải ở mép boong mũi     // viền boong
+    bar([REAR_X, 0.95, z], [MID_X, 0.95, z], 0.06);                       // xà ngang giữa cabin
+    bar([ROOF_FRONT_X, ROOF_Y, z], [ROOF_FRONT_X - 0.38, ROOF_Y - 0.42, z], 0.06); // chống mái trước
+  }
+  for (const x of [REAR_X, MID_X, ROOF_FRONT_X]) bar([x, ROOF_Y, -FZ], [x, ROOF_Y, FZ]);
+  bar([REAR_X, DECK_Y + 0.04, -FZ], [REAR_X, DECK_Y + 0.04, FZ], 0.065);
 
-  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.22, 16), matBeacon);
-  beacon.position.set(-1.32, 2.34, 0.94);
-  const beaconLight = new THREE.PointLight(0xf59e0b, 0.7, 5);
-  beaconLight.position.set(-1.32, 2.52, 0.94);
-  root.add(beacon, beaconLight);
+  // 3. Mái pin mặt trời xanh navy kẻ ô + viền nhôm, chìa nhẹ ra 2 bên
+  box(2.44, 0.06, 2.22, matAlum, -0.29, ROOF_Y + 0.07, 0);
+  const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.03, 2.14), matSolar);
+  solarPanel.position.set(-0.29, ROOF_Y + 0.115, 0);
+  root.add(solarPanel);
 
-  // Cụm Radar tròn trắng-đen & Camera mũi treo dưới thanh trước mái (đúng boat_1.jpg)
-  const radarStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 10), matDark);
-  radarStem.position.set(0.84, 2.02, 0);
-  const radarDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.12, 16), matWhite);
-  radarDisc.position.set(0.84, 1.92, 0);
-  const radarBand = new THREE.Mesh(new THREE.CylinderGeometry(0.143, 0.143, 0.04, 16), matDark);
-  radarBand.position.set(0.84, 1.92, 0);
-  const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.20), matDark);
-  camBox.position.set(0.70, 1.88, 0.24);
-  root.add(radarStem, radarDisc, radarBand, camBox);
+  // Đèn hiệu: thân trụ màu be (đúng video) + thấu kính đổi màu theo trạng thái an toàn
+  const beaconBody = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 18), matBeige));
+  beaconBody.position.set(REAR_X, ROOF_Y + 0.25, FZ - 0.04);
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.07, 18), matBeacon);
+  beacon.position.set(REAR_X, ROOF_Y + 0.405, FZ - 0.04);
+  const beaconLight = new THREE.PointLight(0x10b981, 0.6, 5);
+  beaconLight.position.set(REAR_X, ROOF_Y + 0.6, FZ - 0.04);
+  root.add(beaconBody, beacon, beaconLight);
 
-  // 4. Cụm Băng Tải Nghiêng khít thân (~36°) + Tấm dẫn hướng cam + 12 thanh gạt + Lục bình trôi
+  // Cảm biến mũi: hộp đen + nắp trụ xám treo dưới góc trước mái (mạn trái)
+  box(0.24, 0.18, 0.2, matBlack, ROOF_FRONT_X + 0.04, ROOF_Y - 0.26, -FZ + 0.12);
+  const lidar = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 18), matSteel));
+  lidar.position.set(ROOF_FRONT_X + 0.04, ROOF_Y - 0.1, -FZ + 0.12);
+  root.add(lidar);
+
+  // camera quan sát băng tải: hộp đen treo trên thanh ngang trước cabin
+  bar([MID_X, 1.86, 0.35], [0.22, 1.86, 0.35], 0.05);
+  box(0.16, 0.14, 0.22, matBlack, 0.2, 1.75, 0.35);
+
+  // 4. Thiết bị trong cabin: khối đen cao (tủ điện/pin), khối xanh lá, hộp đỏ đầu buồng ép
+  box(0.12, 0.52, 0.2, matBlack, -1.0, 1.73, 0.42);
+  box(0.18, 0.4, 0.26, matGreenBox, -0.32, 1.76, 0.18);
+  box(0.22, 0.32, 0.22, matGreenBox, -0.95, DECK_Y + 0.16, -0.62);
+  box(0.08, 0.32, 0.1, matBlack, -0.85, DECK_Y + 0.27, 0.5);
+  box(0.36, 0.54, 0.3, matBlack, -0.62, DECK_Y + 0.27, -0.72);
+
+  // 5. Băng tải nghiêng ~26°: đỉnh trong cabin (-0.19, 1.69) xuống chân trước mũi (2.45, 0.42)
+  const BELT_TOP = [-0.19, 1.69], BELT_FOOT = [2.45, 0.42], BELT_W = 1.0;
+  const BELT_LEN = Math.hypot(BELT_FOOT[0] - BELT_TOP[0], BELT_TOP[1] - BELT_FOOT[1]);
+  const BELT_ANGLE = Math.atan2(BELT_TOP[1] - BELT_FOOT[1], BELT_FOOT[0] - BELT_TOP[0]);
   const conveyorGroup = new THREE.Group();
-  conveyorGroup.position.set(1.16, 0.76, 0);
-  conveyorGroup.rotation.z = -0.64;
-  const beltBed = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.12, 1.18), matBelt));
+  conveyorGroup.position.set((BELT_TOP[0] + BELT_FOOT[0]) / 2, (BELT_TOP[1] + BELT_FOOT[1]) / 2, 0);
+  conveyorGroup.rotation.z = -BELT_ANGLE;
+  const beltBed = sh(new THREE.Mesh(new THREE.BoxGeometry(BELT_LEN, 0.1, BELT_W), matBelt));
   conveyorGroup.add(beltBed);
   for (const s of [-1, 1]) {
-    const sideWall = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.24, 0.07), matAlum));
-    sideWall.position.set(0, 0.08, s * 0.62);
-    conveyorGroup.add(sideWall);
+    // vách lưới 2 bên băng + ray lan can trắng (thấp: mép băng, cao: tay vịn) + cọc nối
+    const meshWall = new THREE.Mesh(new THREE.PlaneGeometry(BELT_LEN, 0.24), matMesh);
+    meshWall.position.set(0, -0.1, s * (BELT_W / 2 + 0.02));
+    conveyorGroup.add(meshWall);
+    bar([-BELT_LEN / 2, 0.1, s * 0.56], [BELT_LEN / 2 + 0.25, 0.1, s * 0.56], 0.06, matAlum, conveyorGroup);
+    bar([-0.2, 0.26, s * 0.58], [BELT_LEN / 2 + 0.25, 0.26, s * 0.58], 0.065, matAlum, conveyorGroup);
+    for (const x of [-0.2, 0.75, BELT_LEN / 2 + 0.25]) bar([x, 0.1, s * 0.56], [x, 0.26, s * 0.58], 0.055, matAlum, conveyorGroup);
   }
+  bar([BELT_LEN / 2 + 0.25, 0.26, -0.58], [BELT_LEN / 2 + 0.25, 0.26, 0.58], 0.065, matAlum, conveyorGroup);
   const slats = [];
-  const slatCount = 12;
+  const slatCount = 9;
   for (let i = 0; i < slatCount; i++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.07, 1.14), matSteel);
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, BELT_W - 0.2), matDark);
     slat.userData.u = i / slatCount;
     conveyorGroup.add(slat);
     slats.push(slat);
   }
-  const plants = [];
-  for (let i = 0; i < 4; i++) {
-    const pGroup = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.10, 0), matLeaf);
-    base.scale.set(1.2, 0.65, 1.2);
-    const flower = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 6), new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.5 }));
-    flower.position.y = 0.08;
-    pGroup.add(base, flower);
-    pGroup.userData.u = (i + 0.25) / 4;
-    pGroup.position.z = (i % 2 === 0 ? -0.24 : 0.24);
-    conveyorGroup.add(pGroup);
-    plants.push(pGroup);
-  }
-  // Tấm dẫn hướng cam ở đỉnh băng tải đổ vào buồng ép
-  const chute = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 1.10), matOrange);
-  chute.position.set(-1.32, 0.16, 0);
-  chute.rotation.z = 0.52;
+  // tấm dẫn hướng cam ở đỉnh băng đổ vào buồng ép
+  const chute = sh(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.9), matOrange));
+  chute.position.set(-BELT_LEN / 2 - 0.12, 0.22, 0);
+  chute.rotation.z = 0.5;
   conveyorGroup.add(chute);
   tagActuator(conveyorGroup, 'conveyor');
   root.add(conveyorGroup);
 
-  // 2 cánh phễu gom chữ V lớn phía mũi ngập nửa dưới nước
+  for (const s of [-1, 1]) bar([0.85, DECK_Y + 0.04, s * FZ], [2.95, 0.03, s * 0.66], 0.065);
+  // tấm gạt xám nhạt nằm sát mặt nước trước chân băng + 2 tấm chắn nghiêng nhỏ
+  const scoop = sh(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.035, 1.18), matSteel));
+  scoop.position.set(2.62, 0.2, 0);
+  scoop.rotation.z = -0.3;
+  root.add(scoop);
   for (const s of [-1, 1]) {
-    const wing = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.34, 0.05), matSteel));
-    wing.position.set(2.58, 0.04, s * 0.86);
-    wing.rotation.y = s * -0.44;
-    root.add(wing);
+    const fin = sh(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.25, 0.03), matSteel));
+    fin.position.set(2.45, 0.1, s * 0.64);
+    fin.rotation.y = s * -0.08;
+    root.add(fin);
   }
 
-  // 5. Cặp Trụ Dao Cắt màu xanh đậm + 3 tầng lưỡi kim loại sắc ở 2 bên mũi băng tải
+  // 6. Hai trụ dao cắt xanh đậm đứng ở 2 góc chân băng tải + lưỡi kim loại
   const cutters = [];
   for (const s of [-1, 1]) {
     const cutterPivot = new THREE.Group();
-    cutterPivot.position.set(2.26, 0.16, s * 0.60);
-    const drum = enableShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.52, 16), matGreen));
+    cutterPivot.position.set(2.15, 0.3, s * 0.6);
+    const drum = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 18), matGreen));
     cutterPivot.add(drum);
     for (let k = 0; k < 3; k++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.075), matBlade);
-      blade.position.y = -0.16 + k * 0.15;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.02, 0.06), matBlade);
+      blade.position.y = -0.22 + k * 0.14;
       blade.rotation.y = (k * Math.PI) / 3;
       cutterPivot.add(blade);
     }
@@ -245,113 +273,142 @@ function buildBoatRig(THREE) {
     cutters.push(cutterPivot);
   }
 
-  // 6. Cặp Cánh Tay Robot Phân Loại Rác (trắng + khớp cam đậm) đặt ngay mép băng tải + Thùng nhựa xanh trong suốt
+  // 7. Hai cánh tay robot: cột đế trắng, khớp trụ cam, đoạn tay trắng dày, kẹp cam-đen (đúng boat_3)
   const robotArms = [];
-  for (const s of [-1, 1]) {
-    const zPos = s * 0.82;
-    const ped = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.22), matSteel));
-    ped.position.set(0.55, 0.52, zPos);
-    const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.14, 14), matOrange);
-    baseCyl.position.set(0.55, 0.72, zPos);
-    const armPivot = new THREE.Group();
-    armPivot.position.set(0.55, 0.80, zPos);
-    const lowerArm = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.68, 0.11), matWhite));
-    lowerArm.position.set(-0.12, 0.30, 0);
-    lowerArm.rotation.z = 0.38;
-    const elbow = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.14, 14), matOrange);
+  const makeArm = (x, z, side, baseH) => {
+    const colBase = box(0.18, baseH, 0.18, matWhite, x, DECK_Y + baseH / 2, z);
+    const collar = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 18), matOrange));
+    collar.position.set(x, DECK_Y + baseH + 0.04, z);
+    root.add(collar);
+    const pivot = new THREE.Group();
+    pivot.position.set(x, DECK_Y + baseH + 0.08, z);
+    const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 18), matOrange);
+    shoulder.rotation.x = Math.PI / 2;
+    const upper = sh(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.78, 0.15), matWhite));
+    upper.position.set(0, 0.38, 0);
+    const elbow = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.2, 18), matOrange);
     elbow.rotation.x = Math.PI / 2;
-    elbow.position.set(-0.24, 0.60, 0);
-    const foreArm = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.09), matWhite));
-    foreArm.position.set(0.04, 0.68, -s * 0.18);
-    foreArm.rotation.y = s * 0.52;
-    const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), matOrange);
-    wrist.position.set(0.28, 0.64, -s * 0.34);
-    const clawL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), matDark);
-    clawL.position.set(0.28, 0.54, -s * 0.30);
-    const clawR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), matDark);
-    clawR.position.set(0.28, 0.54, -s * 0.38);
-    armPivot.add(lowerArm, elbow, foreArm, wrist, clawL, clawR);
-    root.add(ped, baseCyl, armPivot);
-    robotArms.push({ pivot: armPivot, side: s });
-  }
-  const plasticBin = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.48), matPlastic);
-  plasticBin.position.set(0.14, 0.58, 0.78);
-  root.add(plasticBin);
+    elbow.position.set(0, 0.78, 0);
+    const fore = sh(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.12), matWhite));
+    fore.position.set(-0.28, 0.78, 0);
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.14, 16), matOrange);
+    wrist.position.set(-0.56, 0.72, 0);
+    const gripPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.14), matOrange);
+    gripPlate.position.set(-0.56, 0.62, 0);
+    const fingerA = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.035), matBlack);
+    fingerA.position.set(-0.62, 0.52, 0);
+    const fingerB = fingerA.clone();
+    fingerB.position.x = -0.5;
+    pivot.add(shoulder, upper, elbow, fore, wrist, gripPlate, fingerA, fingerB);
+    root.add(pivot);
+    robotArms.push({ pivot, side });
+    return colBase;
+  };
+  makeArm(0.38, 0.68, 1, 0.36);
+  makeArm(0.86, -0.74, -1, 0.62);
 
-  // 7. Buồng Ép Thủy Lực màu Đỏ + 2 Trụ Xanh + Vách kính trong suốt ở giữa khung chính
-  for (const s of [-1, 1]) {
-    const col = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.16), matGreen));
-    col.position.set(-0.62, 1.32, s * 0.54);
-    const glassWall = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.92), matGlass);
-    glassWall.position.set(-0.62, 0.92, s * 0.58);
-    root.add(col, glassWall);
+  // thùng nhựa trong suốt xanh dương to ở boong mạn phải, chứa vụn nhựa vàng
+  const plasticBin = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 0.5), matPlastic);
+  plasticBin.position.set(0.02, DECK_Y + 0.26, 0.66);
+  root.add(plasticBin);
+  for (let i = 0; i < 9; i++) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.05), matFlake);
+    f.position.set(0.02 + ((i * 37) % 9 - 4) * 0.055, DECK_Y + 0.06 + (i % 3) * 0.03, 0.66 + ((i * 53) % 7 - 3) * 0.05);
+    f.rotation.y = i * 0.7;
+    root.add(f);
   }
-  const pressPlate = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 1.02), matRed));
-  pressPlate.position.set(-0.62, 1.72, 0);
-  const pressRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.46, 12), matSteel);
+
+  // 8. Buồng ép ở giữa-sau: tấm đỏ đứng có logo trắng (nhìn từ đuôi), cụm con lăn trắng, hộp đỏ nén lên xuống
+  const pressX = -0.67;
+  const redPanel = box(0.05, 0.72, 0.92, matRed, REAR_X + 0.04, 1.34, 0);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.15), new THREE.MeshBasicMaterial({ map: makeLogoTexture(THREE), transparent: true }));
+  logo.position.set(-0.03, 0.04, 0); logo.rotation.y = -Math.PI / 2;
+  redPanel.add(logo);
+  for (let i = 0; i < 6; i++) {
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.76, 12), matWhite);
+    roller.rotation.x = Math.PI / 2;
+    roller.position.set(REAR_X + 0.12 + i * 0.08, 1.8, 0);
+    root.add(roller);
+  }
+  box(0.04, 0.6, 0.82, matGlass, pressX + 0.24, 1.2, 0);
+  // máng con lăn trắng từ chân tấm đỏ dốc xuống nóc lồng chứa
+  for (let i = 0; i < 5; i++) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.86, 12), matWhite);
+    r.rotation.x = Math.PI / 2;
+    r.position.set(REAR_X - 0.04 - i * 0.07, 0.96 - i * 0.03, 0);
+    root.add(r);
+  }
+  const pressPlate = sh(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.86), matRed));
+  pressPlate.position.set(pressX, 1.74, 0);
+  const pressStripe = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.04, 0.4), matWhite);
+  pressStripe.position.set(0, 0.03, 0.12);
+  const pressRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 12), matSteel);
   pressRod.position.set(0, 0.28, 0);
-  pressPlate.add(pressRod);
+  pressPlate.add(pressStripe, pressRod);
   tagActuator(pressPlate, 'press');
   root.add(pressPlate);
 
-  // 8. Lồng Chứa Sinh Khối Lưới Mắt Cáo nhô ra phía đuôi tàu (đúng boat_1.jpg) + Cửa xả mở nghiêng
+  // 9. Lồng chứa nhô ra sau đuôi: khung trắng, vách kính trong, khối lục bình ép xanh đậm, bàn con lăn trắng
   const binGroup = new THREE.Group();
-  binGroup.position.set(-1.90, 0.72, 0);
-  const binFloor = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.06, 1.24), matDeck));
-  binFloor.position.y = -0.36;
-  // Khung hộp thép quanh lồng chứa
-  const addBinBar = (p1, p2) => {
-    const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
-    const dir = new THREE.Vector3().subVectors(v2, v1);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.045, dir.length(), 0.045), matAlum);
-    m.position.copy(v1).add(v2).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    binGroup.add(m);
-  };
+  binGroup.position.set(-1.92, 0.72, 0);
+  const BX = 0.4, BZ = 0.78;
+  box(0.8, 0.05, 1.56, matDeck, 0, -0.36, 0, binGroup);
   for (const s of [-1, 1]) {
-    const z = s * 0.62;
-    addBinBar([-0.49, -0.36, z], [-0.49, 0.36, z]);
-    addBinBar([0.49, -0.36, z], [0.49, 0.36, z]);
-    addBinBar([-0.49, 0.36, z], [0.49, 0.36, z]);
-    addBinBar([-0.49, -0.36, z], [0.49, -0.36, z]);
-    const sideMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.70), matMesh);
-    sideMesh.position.set(0, 0, z);
-    binGroup.add(sideMesh);
+    const z = s * BZ;
+    bar([-BX, -0.36, z], [-BX, 0.38, z], 0.06, matAlum, binGroup);
+    bar([BX, -0.36, z], [BX, 0.38, z], 0.06, matAlum, binGroup);
+    bar([-BX, 0.38, z], [BX, 0.38, z], 0.06, matAlum, binGroup);
+    bar([-BX, -0.36, z], [BX, -0.36, z], 0.06, matAlum, binGroup);
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.72), matGlass);
+    side.position.set(0, 0.01, z);
+    binGroup.add(side);
   }
-  addBinBar([-0.49, 0.36, -0.62], [-0.49, 0.36, 0.62]);
-  addBinBar([0.49, 0.36, -0.62], [0.49, 0.36, 0.62]);
-
-  const biomassMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.72, emissive: 0x052e16, emissiveIntensity: 0.25 });
-  const biomass = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.64, 1.14), biomassMat);
-  biomass.position.y = -0.32;
-  binGroup.add(binFloor, biomass);
-
-  // Cửa xả phía sau lồng chứa (mở nghiêng 65° khi door=ON)
+  bar([-BX, 0.38, -BZ], [-BX, 0.38, BZ], 0.06, matAlum, binGroup);
+  bar([BX, 0.38, -BZ], [BX, 0.38, BZ], 0.06, matAlum, binGroup);
+  bar([-BX, -0.36, -BZ], [-BX, -0.36, BZ], 0.06, matAlum, binGroup);
+  for (let i = 0; i < 7; i++) {
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 12), matWhite);
+    roller.rotation.x = Math.PI / 2;
+    roller.position.set(0.3 - i * 0.1, 0.3, 0);
+    binGroup.add(roller);
+  }
+  const biomassMat = new THREE.MeshStandardMaterial({ color: 0x2f5a32, roughness: 0.85, emissive: 0x052e16, emissiveIntensity: 0.2 });
+  const biomass = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.64, 0.9), biomassMat);
+  biomass.position.y = -0.02;
+  binGroup.add(biomass);
+  // cửa xả: vách kính phía đuôi, bản lề dưới, mở nghiêng khi door = ON
   const doorPivot = new THREE.Group();
-  doorPivot.position.set(-0.49, -0.34, 0);
-  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.70, 1.20), matMesh);
-  doorPanel.position.y = 0.35;
-  const doorTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, 1.24), matAlum);
-  doorTop.position.y = 0.70;
+  doorPivot.position.set(-BX, -0.34, 0);
+  const doorPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 0.72), matGlass);
+  doorPanel.rotation.y = Math.PI / 2;
+  doorPanel.position.y = 0.36;
+  const doorTop = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, 1.56), matAlum);
+  doorTop.position.y = 0.72;
   doorPivot.add(doorPanel, doorTop);
   binGroup.add(doorPivot);
   tagActuator(binGroup, 'door');
   root.add(binGroup);
 
-  // 9. Hai Chân Vịt Đuôi gắn sau 2 phao Catamaran + Thanh đỡ chân vịt
+  // 10. Chân chống đuôi hình chữ L trắng chìa ra 2 bên, cắm xuống nước, đầu chân vàng (đúng f_024/f_026)
+  for (const s of [-1, 1]) {
+    const zOut = s * 1.36;
+    bar([-1.5, DECK_Y + 0.08, s * 1.0], [-1.5, DECK_Y + 0.08, zOut], 0.06);
+    bar([-1.5, DECK_Y + 0.08, zOut], [-1.5, -0.24, zOut], 0.06);
+    box(0.08, 0.06, 0.08, matYellow, -1.5, -0.26, zOut);
+  }
+
+  // 11. Hai chân vịt đuôi sau 2 phao
   const props = [];
   for (const s of [-1, 1]) {
     const z = s * 0.96;
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), matSteel);
-    strut.position.set(-1.66, 0.14, z);
-    root.add(strut);
+    bar([-1.62, 0.32, z], [-1.62, -0.06, z], 0.05, matSteel);
     const propPivot = new THREE.Group();
-    propPivot.position.set(-1.74, -0.02, z);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 12), matDark);
+    propPivot.position.set(-1.74, -0.04, z);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 12), matDark);
     hub.rotation.z = Math.PI / 2;
     propPivot.add(hub);
     for (let b = 0; b < 3; b++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.32, 0.085), matProp);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.3, 0.085), matProp);
       fin.rotation.x = (b * Math.PI * 2) / 3;
       propPivot.add(fin);
     }
@@ -361,16 +418,17 @@ function buildBoatRig(THREE) {
   }
 
   return {
-    root, slats, plants, cutters, robotArms, pressPlate,
+    root, slats, cutters, robotArms, pressPlate,
     biomass, biomassMat, doorPivot, props,
-    beacon, matBeacon, beaconLight, matBelt
+    beacon, matBeacon, beaconLight, matBelt,
+    beltHalf: BELT_LEN / 2
   };
 }
 
 export function buildBoat3DStage() {
   const wrap = el('div', {
     id: 'overview-stage-3d-slot',
-    class: 'relative w-full h-full min-h-[360px] lg:min-h-[500px] flex flex-col bg-gradient-to-b from-[#0b1f38] via-[#09283e] to-[#061829] overflow-hidden select-none'
+    class: 'relative w-full h-full min-h-[360px] lg:min-h-[500px] flex flex-col bg-[#0B0F19] overflow-hidden select-none'
   });
 
   const canvasHost = el('div', { class: 'relative flex-1 w-full h-full cursor-grab active:cursor-grabbing' });
@@ -709,21 +767,22 @@ export function buildBoat3DStage() {
   loadThree().then((THREE) => {
     loadingMsg.remove();
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x092439, 0.032);
+    scene.background = new THREE.Color(0x0b0f19);
+    scene.fog = new THREE.FogExp2(0x0b0f19, 0.025);
 
     const camera = new THREE.PerspectiveCamera(40, 16 / 10, 0.1, 80);
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.15;
     canvasHost.append(renderer.domElement);
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
 
-    // Ánh sáng studio SCADA + bóng đổ mềm
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f3c56, 1.05));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.55);
+    // Ánh sáng studio SCADA tối giúp nổi khối mô hình tàu 3D
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.45);
     sun.position.set(6, 11, 6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -735,24 +794,14 @@ export function buildBoat3DStage() {
     sun.shadow.camera.bottom = -5;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0x38bdf8, 0.65);
+    const fill = new THREE.DirectionalLight(0x38bdf8, 0.45);
     fill.position.set(-7, 5, -5);
     scene.add(fill);
 
-    // Mặt nước xanh ngọc phản chiếu nhận bóng đổ + lưới tọa độ
-    const waterGeo = new THREE.PlaneGeometry(46, 46, 36, 36);
-    const waterMat = new THREE.MeshStandardMaterial({
-      color: 0x0e4d64, roughness: 0.20, metalness: 0.52, transparent: true, opacity: 0.90
-    });
-    const water = new THREE.Mesh(waterGeo, waterMat);
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = -0.02;
-    water.receiveShadow = true;
-    scene.add(water);
-
-    const grid = new THREE.GridHelper(32, 28, 0x38bdf8, 0x0f324d);
-    grid.position.y = -0.01;
-    grid.material.opacity = 0.22;
+    // Lưới tọa độ kỹ thuật tối (không sông hồ hay bèo) để thấy tàu di chuyển khi lái
+    const grid = new THREE.GridHelper(32, 28, 0x1e3a5f, 0x111827);
+    grid.position.y = -0.02;
+    grid.material.opacity = 0.55;
     grid.material.transparent = true;
     scene.add(grid);
 
@@ -764,25 +813,6 @@ export function buildBoat3DStage() {
     bowCamera.position.set(0.85, 1.88, 0);
     bowCamera.lookAt(5.5, 0.15, 0);
     rig.root.add(bowCamera);
-
-    // Đám lục bình nổi trên mặt nước trôi thực tế khi tàu di chuyển
-    const waterPlants = [];
-    const wpLeafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
-    const wpFlowerMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.5 });
-    for (let i = 0; i < 26; i++) {
-      const g = new THREE.Group();
-      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + (i % 3) * 0.04, 0), wpLeafMat);
-      leaf.scale.set(1.25, 0.45, 1.25);
-      g.add(leaf);
-      if (i % 2 === 0) {
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 6), wpFlowerMat);
-        fl.position.y = 0.1;
-        g.add(fl);
-      }
-      g.position.set((Math.random() - 0.3) * 24, 0.03, (Math.random() - 0.5) * 18);
-      scene.add(g);
-      waterPlants.push(g);
-    }
 
     // Hỗ trợ lái tàu bằng bàn phím W/A/S/D hoặc phím mũi tên khi khung 3D hiển thị
     const onKeyDown = (e) => {
@@ -909,15 +939,6 @@ export function buildBoat3DStage() {
       const cosH = Math.cos(rig.root.rotation.y), sinH = Math.sin(rig.root.rotation.y);
       grid.position.x = ((grid.position.x - cosH * moveSpeed * dt) % 1.14);
       grid.position.z = ((grid.position.z + sinH * moveSpeed * dt) % 1.14);
-      for (const wp of waterPlants) {
-        wp.position.x -= cosH * moveSpeed * dt;
-        wp.position.z += sinH * moveSpeed * dt;
-        wp.position.y = 0.03 + Math.sin(t * 2.2 + wp.position.x) * 0.02;
-        if (wp.position.x < -12) wp.position.x += 24;
-        if (wp.position.x > 12) wp.position.x -= 24;
-        if (wp.position.z < -9) wp.position.z += 18;
-        if (wp.position.z > 9) wp.position.z -= 18;
-      }
 
       // 1. Dao cắt xoay thực tế
       if (a.cutter && !isEstop) {
@@ -925,19 +946,13 @@ export function buildBoat3DStage() {
         rig.cutters[1].rotation.y -= dt * 12.0;
       }
 
-      // 2. Băng tải thanh gạt + lục bình chạy lên buồng ép
+      // 2. Băng tải thanh gạt chạy lên buồng ép
       if (a.conveyor && !isEstop && !stall) {
         beltOffset = (beltOffset + dt * 0.44) % 1;
       }
       rig.slats.forEach((s) => {
         const u = (s.userData.u + beltOffset) % 1;
-        s.position.set(1.22 - u * 2.44, 0.09, 0);
-      });
-      rig.plants.forEach((pl) => {
-        const u = (pl.userData.u + beltOffset) % 1;
-        pl.position.x = 1.12 - u * 2.24;
-        pl.position.y = 0.17;
-        pl.visible = !!(a.conveyor && !isEstop);
+        s.position.set(rig.beltHalf - 0.04 - u * (rig.beltHalf * 2 - 0.08), 0.08, 0);
       });
       rig.matBelt.emissive.setHex(stall ? 0x991b1b : 0x000000);
 

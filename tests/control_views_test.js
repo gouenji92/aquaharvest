@@ -31,9 +31,18 @@ function makeState(over = {}) {
       const s = makeState({ navigation: { nav_mode: 'EMERGENCY_HALT' } });
       for (const id of ['motor', 'conveyor', 'cutter', 'press', 'door']) assert.ok(hub.interlockReason(id, s), id);
     }],
-    ['Khoang >= 95% khoá bật băng tải, < 95% thì cho phép', () => {
-      assert.ok(hub.interlockReason('conveyor', makeState({ power: { bin_load_mass_kg: 95 } })));
-      assert.strictEqual(hub.interlockReason('conveyor', makeState({ power: { bin_load_mass_kg: 94.9 }, actuators: { conveyor: false } })), null);
+    ['Khoang >= 95% khoá bật băng tải, < 95% thì cho phép (ở Thủ công — AUTO khoá tay theo ma trận chế độ)', () => {
+      const manual = { nav_mode: 'MANUAL' };
+      assert.ok(hub.interlockReason('conveyor', makeState({ navigation: manual, power: { bin_load_mass_kg: 95 } })));
+      assert.strictEqual(hub.interlockReason('conveyor', makeState({ navigation: manual, power: { bin_load_mass_kg: 94.9 }, actuators: { conveyor: false } })), null);
+    }],
+    ['AUTO khoá lái tay và cụm thu gom (khớp server 409); pin ≤ 20% khoá cụm thu gom ở mọi chế độ', () => {
+      const auto = makeState({ actuators: { conveyor: false, cutter: false, press: false } });
+      for (const id of ['motor', 'conveyor', 'cutter', 'press']) assert.match(hub.interlockReason(id, auto), /Tự động/, id);
+      assert.strictEqual(hub.interlockReason('door', makeState({ actuators: { conveyor: false } })), null);
+      const lowManual = makeState({ navigation: { nav_mode: 'MANUAL' }, power: { battery_soc: 19 } });
+      assert.match(hub.interlockReason('cutter', lowManual), /Pin yếu/);
+      assert.strictEqual(hub.interlockReason('motor', lowManual), null);   // vẫn cho lái tay về trạm sạc
     }],
     ['Đang về trạm khoá băng tải, dao cắt, ép', () => {
       const s = makeState({ navigation: { nav_mode: 'RETURN_TO_BASE' } });
@@ -85,9 +94,10 @@ function makeState(over = {}) {
       assert.strictEqual(sv['link.tone'], 'warn');
       assert.match(sv['link.text'], /chờ dữ liệu/);
     }],
-    ['nhãn cơ cấu: lệnh không gửi tới tàu ghi "(mô phỏng)"', () => {
+    ['nhãn cơ cấu: lệnh không gửi tới tàu ghi "(mô phỏng)" — dao cắt/ép nay có lệnh server, cửa vẫn cục bộ', () => {
       const live = views.computeView(makeState());
-      assert.match(live['act.cutter.state'], /\(mô phỏng\)/);
+      assert.match(live['act.door.state'], /\(mô phỏng\)/);
+      assert.doesNotMatch(live['act.cutter.state'], /mô phỏng/);
       assert.doesNotMatch(live['act.motor.state'], /mô phỏng/);
       const mock = makeState(); mock.link.mode = 'mock';
       assert.match(views.computeView(mock)['act.motor.state'], /\(mô phỏng\)/);
