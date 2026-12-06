@@ -240,6 +240,7 @@ function buildVideoStage() {
 
   let mapHomeParent = null;
   let mapHomeNext = null;
+  let mapHomeCard = null;
   let movedMapBox = null;
 
   const invalidateMap = () => {
@@ -260,6 +261,10 @@ function buildVideoStage() {
     } else {
       mapHomeParent.append(movedMapBox);
     }
+    if (mapHomeCard) {
+      mapHomeCard.classList.remove('hidden');
+      mapHomeCard = null;
+    }
     movedMapBox = null;
     invalidateMap();
   };
@@ -271,10 +276,12 @@ function buildVideoStage() {
     if (!mapBox || mapBox.parentElement === mapSlot) { invalidateMap(); return; }
     mapHomeParent = mapBox.parentElement;
     mapHomeNext = mapBox.nextSibling;
+    mapHomeCard = mapHomeParent.closest('.lg-card, .bg-surface-card');
     movedMapBox = mapBox;
     mapBox.classList.remove('h-52');
     mapBox.classList.add('h-full', 'min-h-[360px]', 'lg:min-h-[500px]', 'flex-1');
     mapSlot.append(mapBox);
+    if (mapHomeCard) mapHomeCard.classList.add('hidden');
     invalidateMap();
   };
 

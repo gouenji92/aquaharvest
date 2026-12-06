@@ -41,7 +41,7 @@ const WATER_STRIP = () => strip('Cảm biến nước và khí',
   tile('Chất rắn hoà tan', [{ key: 'w.tds', unit: 'ppm' }], 'Chuẩn ≤ 500 ppm', 'w.tds.tone', 'w.tds.st'));
 
 const OPS_STRIP = () => strip('Cảm biến vận hành',
-  tile('Lưu lượng dòng', [{ key: 'x.flow', unit: 'm³/h' }], 'Đo từ ESP32 (≤ 15 m³/h)', 'x.flow.tone', 'x.flow.st'),
+  tile('Lưu lượng dòng', [{ key: 'x.flow', unit: 'm³/h' }], 'Ngưỡng an toàn ≤ 15 m³/h', 'x.flow.tone', 'x.flow.st'),
   tile('Tốc độ', [{ key: 'n.speed', unit: 'km/h' }], 'Chuẩn ≤ 3 km/h', 'n.speed.tone', 'n.speed.st'),
   tile('Mưa (theo Web)', [{ key: 'wx.rain', unit: 'mm/h' }], 'Chuẩn < 5 mm/h', 'wx.rain.tone', 'wx.rain.st'),
   tile('Di chuyển', [{ key: 'n.gps', unit: '' }, { key: 'n.heading', unit: '', label: 'hướng' }], 'Trong geofence luồng kênh', 'n.geofence.tone', 'n.geofence.st'),

@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:12:30+07:00] — Gỡ trang control.html độc lập, chuẩn hóa header no-cache Firebase & hoàn thiện 4 chi tiết giao diện SCADA
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** xóa `public/control.html` (giữ nguyên 5 module trong `public/js/control/*`), `firebase.json` (thêm redirect 301 `/control.html` & `/control` → `/` và ép `Cache-Control: no-cache` cho cả `/` lẫn `**/*.@(html|js|css)`), `public/index.html` & `index.html` (đồng bộ SHA-256 `CE40A06B...`, gỡ liên kết `Hiện trường ↗`), `public/js/sections/control.js` (bỏ `truncate` tên 5 cơ cấu, dời pill `Khoá` xuống hàng trạng thái để `Motor`/`Băng tải`/`Dao cắt`/`Ép`/`Cửa` hiển thị đầy đủ), `public/js/sections/overview.js` (ẩn thẻ `Vị trí hiện tại của tàu` khi chuyển bản đồ lên Center Stage `Bản đồ GIS Live` và hiện lại khi chuyển tab khác), `public/js/sections/compost.js` (thêm `(đ)` ở tiêu đề `Đơn giá (đ)` / `Thành tiền (đ)` và thêm hậu tố ` kg` đồng nhất cho đủ 7 cột T2–CN), `public/js/sections/sensor.js` (đổi phụ chú `Lưu lượng dòng` thành `Ngưỡng an toàn ≤ 15 m³/h`).
+  - **Skills Applied:** `ui-ux-pro-max`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Firebase Hosting Cache & Redirect Policy, Final SCADA UI Polish.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:12:30+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **44 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, xác thực SHA-256 `public/index.html` === `index.html` khớp 100%, đã đẩy `origin/main` và deploy Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Hợp nhất trải nghiệm điều khiển vào 1 ứng dụng SCADA duy nhất (`/`), giảm trùng lặp bảo trì HTML; header `no-cache` trên `/` và asset HTML/JS/CSS ngăn trình duyệt giữ cache cũ sau mỗi đợt phát hành.
+  - **Nghiệp vụ & An toàn:** Bookmark cũ tới `/control.html` tự chuyển hướng 301 mượt về `/`; bảo toàn 100% 5 logic an toàn phần cứng và toàn bộ module `public/js/control/*`.
+  - **Giao diện & Độ ổn định:** Không còn cắt chữ 1 ký tự ở thẻ cơ cấu, không còn khung trống phía dưới khi bật `Bản đồ GIS Live`, đơn vị `(đ)`/`kg` và phụ chú cảm biến nhất quán ở chế độ mô phỏng.
+
 ## [2026-12-06T18:41:00+07:00] — Nâng cấp kiến trúc UX chuẩn SCADA ISA-101 (Telemetry Strip, Center Stage 3 chế độ, ACK Toast & Confirm Modal)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/css/liquid-glass.css` (Section 14 ISA-101: `.lg-telemetry-strip`, `.lg-source-pill`, `.lg-stage-tabs`, `.lg-nav-group-label`, `.lg-toast-stack`/`.lg-toast`, `.lg-confirm-backdrop`/`.lg-confirm-modal` hỗ trợ Dark/Light WCAG AA), `public/index.html` & `index.html` (đồng bộ SHA-256 `D6800DE8...`, cache-bust `?v=3`: thêm `#header-source-pill` `ESP32 LIVE`/`SIM MODE`/`MẤT TÍN HIỆU` + nút `Hiện trường ↗`, thanh `.lg-telemetry-strip` cố định 5 chỉ số sống xuyên suốt 8 tab, gom sidebar thành 2 nhóm `VẬN HÀNH TÀU` & `MÔI TRƯỜNG & TUẦN HOÀN`, thêm `window.scadaToast` đo độ trễ ms và `window.scadaConfirm` cho lệnh mở khóa E-Stop & đảo chiều băng tải), `public/js/sections/overview.js` & `sync-legacy.js` (nâng cấp Center Stage thành 3 chế độ `Video 3D` | `Bản đồ GIS Live` | `Camera mũi tàu`, bỏ khung camera trống dưới cùng), `public/js/sections/control.js` (xác nhận trước khi mở cửa xả tải `door` + ACK toast độ trễ cho 5 cơ cấu), `public/control.html` & `public/verify.html` (cập nhật `/css/liquid-glass.css?v=3`).

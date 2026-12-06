@@ -48,7 +48,7 @@ function drawChart(host, period) {
     bar.addEventListener('mouseleave', hide); bar.addEventListener('blur', hide);
     svg.append(bar,
       mk('text', { x: x + w / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 10, class: 'fill-slate-600 dark:fill-slate-300' }, d.label),
-      mk('text', { x: x + w / 2, y: y - 5, 'text-anchor': 'middle', 'font-size': d === peak ? 10 : 9, 'font-weight': d === peak ? 700 : 600, class: d === peak ? 'fill-slate-800 dark:fill-slate-100' : 'fill-slate-600 dark:fill-slate-300' }, d === peak ? `${nf(d.kg)} kg` : nf(d.kg)));
+      mk('text', { x: x + w / 2, y: y - 5, 'text-anchor': 'middle', 'font-size': d === peak ? 9.5 : 8.5, 'font-weight': d === peak ? 700 : 600, class: d === peak ? 'fill-slate-800 dark:fill-slate-100' : 'fill-slate-600 dark:fill-slate-300' }, `${nf(d.kg)} kg`));
   });
   host.querySelector('svg')?.remove();
   host.prepend(svg);
@@ -80,7 +80,7 @@ function costCard() {
   return card('Chi phí / phí xử lý', 'payments:amber',
     MOCK(),
     el('div', { class: 'overflow-x-auto' }, el('table', { class: TABLE },
-      el('thead', { class: HEAD }, el('tr', {}, th('Khoản'), th('SL', 'text-right'), th('Đơn giá', 'text-right'), th('Thành tiền', 'text-right'))),
+      el('thead', { class: HEAD }, el('tr', {}, th('Khoản'), th('SL', 'text-right'), th('Đơn giá (đ)', 'text-right'), th('Thành tiền (đ)', 'text-right'))),
       el('tbody', {}, ...COSTS.map((c) => el('tr', { class: ROW },
         td('', c.item), td('font-mono tabular-nums text-right whitespace-nowrap', `${nf(c.qty)}${c.unit ? ` ${c.unit}` : ''}`), td('font-mono tabular-nums text-right', nf(c.price)), td('font-mono tabular-nums text-right', nf(c.qty * c.price))))),
       el('tfoot', {},

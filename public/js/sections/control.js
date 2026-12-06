@@ -60,14 +60,14 @@ function actuatorCard(a, root) {
   const sw = toggleSwitch(a.id, `Bật/tắt ${a.name}`, () => toggle(a.id, root));
   sw.classList.add('data-[locked=true]:opacity-45', 'data-[locked=true]:cursor-not-allowed', 'data-[locked=true]:ring-1', 'data-[locked=true]:ring-red-400/70', 'data-[locked=true]:bg-red-950/35');
   return el('div', { 'data-tone': `act.${a.id}.tone`, class: `p-2.5 rounded-xl bg-surface-container-low dark:bg-dark-card border-2 ${CARD_STATE} transition-shadow flex flex-col gap-2 min-w-0` },
-    el('div', { class: 'flex items-center justify-between gap-1.5' },
-      el('div', { class: 'flex items-center gap-1.5 font-semibold text-xs text-slate-800 dark:text-slate-100 min-w-0' },
-        badge(ICON[a.id], THEME[a.id], 'w-7 h-7', 16), el('span', { class: 'truncate' }, a.name), led(`act.${a.id}.tone`)),
-      el('div', { class: 'flex items-center gap-1.5 shrink-0' },
-        el('span', { 'data-lock-pill': a.id, class: 'hidden items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-500/15 border border-red-400/50 text-[9px] font-bold text-red-600 dark:text-red-300 whitespace-nowrap' }, 'Khoá'),
-        sw)),
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex items-center gap-1.5 font-semibold text-xs text-slate-800 dark:text-slate-100 whitespace-nowrap' },
+        badge(ICON[a.id], THEME[a.id], 'w-6 h-6', 14), el('span', {}, a.name), led(`act.${a.id}.tone`)),
+      sw),
     el('div', { 'data-run': a.id, class: 'h-16 rounded-lg bg-gradient-to-b from-sky-50 to-white dark:from-slate-800 dark:to-slate-900 border border-outline-variant/60 dark:border-dark-border p-1' }, actuatorArt(a.id)),
-    el('div', { 'data-b': `act.${a.id}.state`, class: 'text-[11px] font-medium text-slate-600 dark:text-slate-300' }, '—'),
+    el('div', { class: 'flex items-center justify-between gap-1.5' },
+      el('div', { 'data-b': `act.${a.id}.state`, class: 'text-[11px] font-medium text-slate-600 dark:text-slate-300' }, '—'),
+      el('span', { 'data-lock-pill': a.id, class: 'hidden items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-500/15 border border-red-400/50 text-[9px] font-bold text-red-600 dark:text-red-300 whitespace-nowrap shrink-0' }, 'Khoá')),
     el('div', { 'data-b': `act.${a.id}.lock`, class: 'text-[10px] font-medium text-red-600 dark:text-red-400 empty:hidden' }),
     ...PARAMS[a.id](),
     el('div', { 'data-msg': a.id, role: 'status', class: 'text-[10px] font-medium text-amber-600 dark:text-amber-400 empty:hidden' }));
