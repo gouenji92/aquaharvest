@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T17:50:30+07:00] — Thêm GitHub Actions Keep-Alive ping Render /healthz mỗi 10 phút
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `.github/workflows/keep-alive.yml` (mới): cron `*/10 * * * *` + `workflow_dispatch` gọi `GET https://aqua-vlu.onrender.com/healthz`.
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** Deployment Operations (Render Free Tier Anti-Sleep).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T17:50:30+07:00`
+  - Trạng thái kiểm tra: Đã tạo workflow và push lên `origin/main`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không tốn chi phí (miễn phí 100% trên GitHub Public repo), không đụng tới mã nguồn ứng dụng hay 5 logic an toàn phần cứng.
+  - **Nghiệp vụ & An toàn:** Giữ Backend SCADA trên Render thức 24/7, tránh độ trễ cold-start 30–50s khi người dùng mở trang Firebase Hosting hoặc gửi lệnh E-Stop.
+  - **Giao diện & Độ ổn định:** Vào `https://aquaharvest-scada-8610.web.app` là kết nối live WebSocket + REST API ngay lập tức.
+
 ## [2026-12-06T17:47:15+07:00] — Đổi tên dịch vụ Render và URL API mặc định sang aqua-vlu.onrender.com
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `render.yaml` (`name: aqua-vlu`), `public/js/api-config.js` (`DEFAULT_RENDER_API_BASE = 'https://aqua-vlu.onrender.com'`).
