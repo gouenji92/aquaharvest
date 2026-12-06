@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:07:30+07:00] — Nâng cấp giao diện SCADA toàn diện sang hệ thống thiết kế Liquid Glass
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/css/liquid-glass.css` (mới — 469 dòng hệ thống token & optical glass cho cả Dark/Light mode), `public/index.html` & `index.html` (đồng bộ SHA-256 `1AD4295F...`, áp dụng `.lg-app`, `.lg-topbar`, `.lg-sidebar`, `.lg-card`, `.lg-kpi`, `.lg-pill`, `.lg-btn`, `.lg-btn-estop`, `.lg-terminal`, `.lg-table`, `.lg-tab`), `public/control.html` (Dark Mode Liquid Glass cho console 6 vùng điều khiển), `public/verify.html` (Light Mode frosted glass cho chứng chỉ truy xuất QR QCVN 01-189:2019).
+  - **Skills Applied:** `ui-ux-pro-max`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Dashboard SCADA Mission Control, Control Console 6 vùng, Public QR Verification Portal (`QCVN 01-189:2019/BNNPTNT`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:07:30+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **52 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, xác thực SHA-256 `public/index.html` === `index.html` trùng khớp 100%, đã đẩy `origin/main` và deploy lên Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tách toàn bộ design tokens và lớp kính mờ vào 1 file CSS dùng chung (`public/css/liquid-glass.css`), chỉ dùng GPU-only transitions (`transform`, `opacity`, `box-shadow`), hỗ trợ `prefers-reduced-motion` & `prefers-reduced-transparency`, không thêm dependency JS ngoài.
+  - **Nghiệp vụ & An toàn:** Bảo toàn nguyên vẹn 5 logic an toàn phần cứng (E-Stop sticky crimson glass < 100ms, khóa đảo chiều băng tải > 12A, cảnh báo tải khoang chứa, bảo vệ LiFePO4/Geofence, khóa sinh học Compost & cổng xác thực QR), giữ nguyên mọi ID, `data-*`, WebSocket và `/js/api-config.js`.
+  - **Giao diện & Độ ổn định:** Đạt độ tương phản WCAG AA ≥ 4.5:1 trên cả Dark Mode `#0B0F19` và Light Mode, ép `tabular-nums` chống nhảy số telemetry, vùng chạm tối thiểu 44px cho thiết bị hiện trường, giữ bản đồ Leaflet sắc nét không bị nhòe.
+
 ## [2026-12-06T17:54:15+07:00] — Tạo Firebase Hosting site mới https://aqua-vlu.web.app & đồng bộ CORS trên Render
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `firebase.json` (`"site": "aqua-vlu"`), `render.yaml` (`ALLOWED_ORIGINS` bổ sung `https://aqua-vlu.web.app`, `PUBLIC_BASE_URL: https://aqua-vlu.web.app`).

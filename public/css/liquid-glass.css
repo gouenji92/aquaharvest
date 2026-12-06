@@ -1,0 +1,733 @@
+/* ==========================================================================
+   AquaHarvest AIoT — Liquid Glass SCADA Design System
+   Production stylesheet for Mission Control, Control Console & QR Verify.
+   Supports Light Mode (html.light / default) & Dark Mode (html.dark / .lg-dark).
+   WCAG AA >= 4.5:1 contrast · GPU-only transitions · Tabular telemetry nums.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design Tokens — Light Mode (Default & html.light)
+   -------------------------------------------------------------------------- */
+:root,
+html.light,
+[data-theme="light"] {
+  /* Ambient canvas */
+  --lg-canvas-bg: #edf4f9;
+  --lg-caustic-1: rgba(0, 168, 204, 0.14);
+  --lg-caustic-2: rgba(16, 185, 129, 0.11);
+  --lg-caustic-3: rgba(56, 130, 246, 0.10);
+
+  /* Layered translucent glass surfaces */
+  --lg-surface: rgba(255, 255, 255, 0.74);
+  --lg-surface-elevated: rgba(255, 255, 255, 0.86);
+  --lg-surface-subtle: rgba(238, 246, 252, 0.64);
+  --lg-chrome: rgba(248, 252, 255, 0.80);
+  --lg-hover-bg: rgba(255, 255, 255, 0.90);
+
+  /* Optical blur & saturation */
+  --lg-blur: blur(20px) saturate(180%);
+  --lg-blur-chrome: blur(24px) saturate(190%);
+  --lg-blur-subtle: blur(14px) saturate(160%);
+
+  /* Specular highlights & refractive borders */
+  --lg-border: rgba(12, 42, 68, 0.12);
+  --lg-border-strong: rgba(12, 42, 68, 0.22);
+  --lg-specular-top: rgba(255, 255, 255, 0.92);
+  --lg-specular-inner: rgba(255, 255, 255, 0.55);
+  --lg-refract-start: rgba(255, 255, 255, 0.88);
+  --lg-refract-mid: rgba(0, 140, 178, 0.22);
+  --lg-refract-end: rgba(16, 185, 129, 0.18);
+
+  /* Elevation shadows */
+  --lg-shadow: 0 10px 30px -10px rgba(10, 36, 62, 0.12), 0 2px 6px rgba(10, 36, 62, 0.05);
+  --lg-shadow-hover: 0 16px 36px -12px rgba(10, 36, 62, 0.18), 0 4px 10px rgba(10, 36, 62, 0.07);
+  --lg-shadow-chrome: 0 6px 24px -8px rgba(10, 36, 62, 0.10);
+
+  /* Typography — WCAG AA >= 4.5:1 on light glass */
+  --lg-ink: #0c1b2a;
+  --lg-ink-muted: #384e63;
+  --lg-ink-subtle: #486077;
+
+  /* SCADA Semantic Status Tokens (Light Mode high-contrast) */
+  --lg-ok: #047857;
+  --lg-ok-bg: rgba(16, 185, 129, 0.14);
+  --lg-ok-border: rgba(4, 120, 87, 0.34);
+
+  --lg-warn: #b45309;
+  --lg-warn-bg: rgba(245, 158, 11, 0.16);
+  --lg-warn-border: rgba(180, 83, 9, 0.36);
+
+  --lg-crit: #b91c1c;
+  --lg-crit-bg: rgba(220, 38, 38, 0.13);
+  --lg-crit-border: rgba(185, 28, 28, 0.40);
+
+  --lg-cyan: #006079;
+  --lg-cyan-bright: #0284c7;
+  --lg-cyan-bg: rgba(6, 182, 212, 0.14);
+  --lg-cyan-border: rgba(0, 96, 121, 0.34);
+
+  /* Primary interactive tint */
+  --lg-primary-bg: linear-gradient(135deg, rgba(0, 108, 136, 0.94), rgba(0, 134, 168, 0.92));
+  --lg-primary-bg-hover: linear-gradient(135deg, rgba(0, 92, 118, 0.98), rgba(0, 120, 152, 0.96));
+  --lg-primary-ink: #ffffff;
+  --lg-primary-border: rgba(0, 150, 186, 0.55);
+
+  /* Terminal (always frosted dark for crisp telemetry log readability) */
+  --lg-terminal-bg: rgba(9, 15, 27, 0.90);
+  --lg-terminal-border: rgba(56, 189, 248, 0.24);
+  --lg-terminal-ink: #e2f1ff;
+
+  /* Table */
+  --lg-table-head-bg: rgba(226, 238, 248, 0.72);
+  --lg-table-row-hover: rgba(0, 122, 153, 0.06);
+  --lg-table-divider: rgba(12, 42, 68, 0.10);
+
+  /* Focus ring */
+  --lg-focus: #007a99;
+
+  /* Radii & Motion */
+  --lg-radius-card: 16px;
+  --lg-radius-subtle: 12px;
+  --lg-radius-ctl: 10px;
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-dur: 180ms;
+}
+
+/* --------------------------------------------------------------------------
+   2. Design Tokens — Dark Mode (html.dark, .lg-dark, control.html .shell)
+   -------------------------------------------------------------------------- */
+html.dark,
+[data-theme="dark"],
+.lg-dark,
+html:not(.light) body:has(> .shell) {
+  /* Ambient deep-marine canvas */
+  --lg-canvas-bg: #080d17;
+  --lg-caustic-1: rgba(0, 212, 255, 0.10);
+  --lg-caustic-2: rgba(16, 185, 129, 0.08);
+  --lg-caustic-3: rgba(99, 102, 241, 0.09);
+
+  /* Layered translucent dark glass surfaces */
+  --lg-surface: rgba(16, 25, 42, 0.68);
+  --lg-surface-elevated: rgba(22, 34, 56, 0.78);
+  --lg-surface-subtle: rgba(11, 18, 32, 0.58);
+  --lg-chrome: rgba(10, 16, 29, 0.80);
+  --lg-hover-bg: rgba(26, 40, 66, 0.78);
+
+  /* Specular highlights & refractive borders */
+  --lg-border: rgba(148, 197, 255, 0.16);
+  --lg-border-strong: rgba(148, 197, 255, 0.28);
+  --lg-specular-top: rgba(255, 255, 255, 0.28);
+  --lg-specular-inner: rgba(255, 255, 255, 0.10);
+  --lg-refract-start: rgba(255, 255, 255, 0.32);
+  --lg-refract-mid: rgba(56, 224, 255, 0.24);
+  --lg-refract-end: rgba(52, 211, 153, 0.18);
+
+  /* Elevation shadows */
+  --lg-shadow: 0 12px 36px -10px rgba(0, 4, 12, 0.68), 0 2px 8px rgba(0, 4, 12, 0.42);
+  --lg-shadow-hover: 0 18px 42px -12px rgba(0, 4, 12, 0.78), 0 4px 12px rgba(0, 212, 255, 0.10);
+  --lg-shadow-chrome: 0 8px 28px -8px rgba(0, 4, 12, 0.64);
+
+  /* Typography — WCAG AA >= 4.5:1 on dark glass */
+  --lg-ink: #eef4fb;
+  --lg-ink-muted: #a9b9d0;
+  --lg-ink-subtle: #8fa3bf;
+
+  /* SCADA Semantic Status Tokens (Dark Mode high-contrast) */
+  --lg-ok: #34d399;
+  --lg-ok-bg: rgba(16, 185, 129, 0.18);
+  --lg-ok-border: rgba(52, 211, 153, 0.42);
+
+  --lg-warn: #fbbf24;
+  --lg-warn-bg: rgba(245, 158, 11, 0.18);
+  --lg-warn-border: rgba(251, 191, 36, 0.44);
+
+  --lg-crit: #f87171;
+  --lg-crit-bg: rgba(239, 68, 68, 0.20);
+  --lg-crit-border: rgba(248, 113, 113, 0.48);
+
+  --lg-cyan: #38e0ff;
+  --lg-cyan-bright: #22d3ee;
+  --lg-cyan-bg: rgba(34, 211, 238, 0.16);
+  --lg-cyan-border: rgba(56, 224, 255, 0.42);
+
+  /* Primary interactive tint */
+  --lg-primary-bg: linear-gradient(135deg, rgba(6, 138, 172, 0.90), rgba(14, 165, 196, 0.84));
+  --lg-primary-bg-hover: linear-gradient(135deg, rgba(14, 156, 192, 0.96), rgba(34, 190, 220, 0.90));
+  --lg-primary-ink: #04131c;
+  --lg-primary-border: rgba(103, 232, 249, 0.50);
+
+  /* Terminal */
+  --lg-terminal-bg: rgba(6, 11, 21, 0.86);
+  --lg-terminal-border: rgba(56, 224, 255, 0.22);
+  --lg-terminal-ink: #e2f1ff;
+
+  /* Table */
+  --lg-table-head-bg: rgba(18, 30, 50, 0.78);
+  --lg-table-row-hover: rgba(56, 224, 255, 0.08);
+  --lg-table-divider: rgba(148, 197, 255, 0.12);
+
+  /* Focus ring */
+  --lg-focus: #38e0ff;
+}
+
+/* --------------------------------------------------------------------------
+   3. Ambient Marine Caustic Canvas (.lg-app)
+   -------------------------------------------------------------------------- */
+.lg-app,
+html.light .lg-app,
+html.dark .lg-app,
+html .lg-app.lg-dark {
+  background-color: var(--lg-canvas-bg);
+  background-image:
+    radial-gradient(ellipse 68% 52% at 14% 8%, var(--lg-caustic-1) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 86% 18%, var(--lg-caustic-2) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 54% at 52% 94%, var(--lg-caustic-3) 0%, transparent 65%);
+  background-attachment: fixed;
+  color: var(--lg-ink);
+  min-height: 100vh;
+}
+
+/* Enforce tabular numerals across SCADA telemetry values */
+.lg-app .tabular-nums,
+.lg-kpi,
+.lg-kpi-value,
+.lg-num,
+.lg-terminal,
+.lg-table td.num,
+.lg-app .metric-v,
+.lg-app .srow-v,
+.lg-app .gps,
+.lg-app [data-b] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible keyboard focus */
+.lg-app :focus-visible {
+  outline: 2px solid var(--lg-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   4. Sticky Navigation Chrome (.lg-topbar, .lg-sidebar)
+   -------------------------------------------------------------------------- */
+.lg-topbar,
+.lg-sidebar,
+html .lg-app .lg-topbar,
+html .lg-app .lg-sidebar {
+  background-color: var(--lg-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+  backdrop-filter: var(--lg-blur-chrome);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-chrome);
+}
+
+.lg-topbar {
+  border-bottom: 1px solid var(--lg-border);
+}
+
+.lg-sidebar {
+  border-right: 1px solid var(--lg-border);
+}
+
+/* --------------------------------------------------------------------------
+   5. Primary & Nested Glass Surfaces (.lg-card, .lg-surface, .lg-card-subtle)
+   -------------------------------------------------------------------------- */
+.lg-card,
+.lg-surface,
+html .lg-app .lg-card,
+html .lg-app .lg-surface {
+  position: relative;
+  background-color: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-card);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  color: var(--lg-ink);
+  transition: transform var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease),
+              opacity var(--lg-dur) var(--lg-ease);
+}
+
+/* Subtle refractive top-to-corner edge sheen without intercepting events */
+.lg-card::before,
+.lg-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--lg-refract-start) 0%,
+    var(--lg-refract-mid) 36%,
+    transparent 62%,
+    var(--lg-refract-end) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.lg-card-subtle,
+html .lg-app .lg-card-subtle {
+  background-color: var(--lg-surface-subtle);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-subtle);
+  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+  color: var(--lg-ink);
+}
+
+/* --------------------------------------------------------------------------
+   6. Telemetry KPI Metric Tile (.lg-kpi)
+   -------------------------------------------------------------------------- */
+.lg-kpi,
+html .lg-app .lg-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.125rem;
+  background-color: var(--lg-surface-elevated);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-card);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  color: var(--lg-ink);
+  transition: transform var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease);
+}
+
+.lg-kpi:hover {
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+}
+
+.lg-kpi[data-state="ok"] { border-top: 2px solid var(--lg-ok); }
+.lg-kpi[data-state="warn"] { border-top: 2px solid var(--lg-warn); }
+.lg-kpi[data-state="crit"] { border-top: 2px solid var(--lg-crit); }
+.lg-kpi[data-state="cyan"] { border-top: 2px solid var(--lg-cyan); }
+
+/* --------------------------------------------------------------------------
+   7. Status Pills (.lg-pill)
+   -------------------------------------------------------------------------- */
+.lg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 28px;
+  padding: 0.2rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  background-color: var(--lg-surface-subtle);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  border: 1px solid var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+  color: var(--lg-ink);
+  white-space: nowrap;
+}
+
+.lg-pill-ok,
+.lg-pill[data-state="ok"],
+.lg-pill[data-state="on"] {
+  background-color: var(--lg-ok-bg);
+  border-color: var(--lg-ok-border);
+  color: var(--lg-ok);
+}
+
+.lg-pill-warn,
+.lg-pill[data-state="warn"] {
+  background-color: var(--lg-warn-bg);
+  border-color: var(--lg-warn-border);
+  color: var(--lg-warn);
+}
+
+.lg-pill-crit,
+.lg-pill[data-state="crit"] {
+  background-color: var(--lg-crit-bg);
+  border-color: var(--lg-crit-border);
+  color: var(--lg-crit);
+}
+
+.lg-pill-cyan,
+.lg-pill[data-state="cyan"],
+.lg-pill[data-state="telemetry"] {
+  background-color: var(--lg-cyan-bg);
+  border-color: var(--lg-cyan-border);
+  color: var(--lg-cyan);
+}
+
+/* --------------------------------------------------------------------------
+   8. Tactile SCADA Controls (.lg-btn, .lg-btn-primary, .lg-btn-estop)
+   -------------------------------------------------------------------------- */
+.lg-btn,
+.lg-btn-primary,
+.lg-btn-estop,
+html .lg-app .lg-btn-estop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--lg-radius-ctl);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  transition: transform var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease),
+              opacity var(--lg-dur) var(--lg-ease);
+}
+
+.lg-btn {
+  background-color: var(--lg-surface-elevated);
+  border: 1px solid var(--lg-border-strong);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 12px -4px rgba(0, 12, 28, 0.14);
+  color: var(--lg-ink);
+}
+
+.lg-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+}
+
+.lg-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lg-btn-primary {
+  background: var(--lg-primary-bg);
+  border: 1px solid var(--lg-primary-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 20px -6px rgba(0, 122, 153, 0.42);
+  color: var(--lg-primary-ink);
+}
+
+.lg-btn-primary:hover:not(:disabled) {
+  background: var(--lg-primary-bg-hover);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 12px 24px -6px rgba(0, 140, 178, 0.50);
+}
+
+.lg-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lg-btn:disabled,
+.lg-btn-primary:disabled,
+.lg-btn-estop:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* High-visibility Crimson Liquid Glass E-Stop — unmistakable in Light & Dark */
+.lg-btn-estop,
+html .lg-app .lg-btn-estop {
+  min-height: 46px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%);
+  border: 1.5px solid rgba(254, 202, 202, 0.72);
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px rgba(69, 10, 10, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 3px rgba(220, 38, 38, 0.24),
+    0 10px 26px -6px rgba(153, 27, 27, 0.65);
+}
+
+.lg-btn-estop:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.98) 0%, rgba(185, 28, 28, 0.98) 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 0 0 4px rgba(239, 68, 68, 0.34),
+    0 14px 30px -6px rgba(185, 28, 28, 0.78);
+}
+
+.lg-btn-estop:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* --------------------------------------------------------------------------
+   9. Frosted Dark Console (.lg-terminal)
+   -------------------------------------------------------------------------- */
+.lg-terminal,
+html .lg-app .lg-terminal {
+  background-color: var(--lg-terminal-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-terminal-border);
+  border-radius: var(--lg-radius-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px -10px rgba(0, 5, 15, 0.55);
+  color: var(--lg-terminal-ink);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   10. Glass Data Table (.lg-table)
+   -------------------------------------------------------------------------- */
+.lg-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--lg-ink);
+}
+
+.lg-table thead th {
+  background-color: var(--lg-table-head-bg);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  color: var(--lg-ink-muted);
+  font-weight: 700;
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--lg-border-strong);
+  white-space: nowrap;
+}
+
+.lg-table tbody td {
+  padding: 0.72rem 0.85rem;
+  border-bottom: 1px solid var(--lg-table-divider);
+  vertical-align: middle;
+}
+
+.lg-table tbody tr {
+  transition: opacity var(--lg-dur) var(--lg-ease);
+}
+
+.lg-table tbody tr:hover td {
+  background-color: var(--lg-table-row-hover);
+}
+
+.lg-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+   11. Navigation Tabs (.lg-tab, .lg-tab-active)
+   -------------------------------------------------------------------------- */
+.lg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--lg-radius-ctl);
+  border: 1px solid transparent;
+  color: var(--lg-ink-muted);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease),
+              opacity var(--lg-dur) var(--lg-ease);
+}
+
+.lg-tab:hover {
+  background-color: var(--lg-surface-subtle);
+  border-color: var(--lg-border);
+  color: var(--lg-ink);
+}
+
+.lg-tab-active,
+.lg-tab[aria-current="page"],
+.lg-tab[aria-selected="true"] {
+  background-color: var(--lg-surface-elevated);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  border-color: var(--lg-cyan-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 14px -4px rgba(0, 122, 153, 0.22);
+  color: var(--lg-cyan);
+}
+
+/* --------------------------------------------------------------------------
+   12. Scoped Graceful Liquid Glass Upgrades under .lg-app
+   Upgrades existing Tailwind cards & control.html panels without touching
+   buttons, inputs, Leaflet maps, or QR images.
+   -------------------------------------------------------------------------- */
+
+/* Tailwind card containers in index.html & verify.html */
+.lg-app :is(div, section, article, aside)[class*="rounded-xl"]:is(
+  .bg-white,
+  .bg-surface-card,
+  [class*="bg-white/"],
+  [class*="dark:bg-dark-card"],
+  [class*="dark:bg-dark-surface"]
+):not(.no-glass):not(.leaflet-container):not(.lg-terminal),
+.lg-app :is(div, section, article, aside)[class*="rounded-2xl"]:is(
+  .bg-white,
+  .bg-surface-card,
+  [class*="bg-white/"],
+  [class*="dark:bg-dark-card"],
+  [class*="dark:bg-dark-surface"]
+):not(.no-glass):not(.leaflet-container):not(.lg-terminal) {
+  background-color: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+}
+
+/* control.html chrome & panels */
+.lg-app .rail {
+  background-color: var(--lg-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+  backdrop-filter: var(--lg-blur-chrome);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-chrome);
+}
+
+.lg-app .top {
+  background-color: var(--lg-chrome);
+  -webkit-backdrop-filter: var(--lg-blur-chrome);
+  backdrop-filter: var(--lg-blur-chrome);
+  border-color: var(--lg-border);
+}
+
+.lg-app .panel,
+.lg-app .metric,
+.lg-app .ov,
+.lg-app .banner {
+  background-color: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+}
+
+.lg-app .panel .metric,
+.lg-app .sw-card,
+.lg-app .alerts li {
+  background-color: var(--lg-surface-subtle);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  border-color: var(--lg-border);
+  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+}
+
+.lg-app .status,
+.lg-app #toast {
+  background-color: var(--lg-surface-elevated);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  border-color: var(--lg-border-strong);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+}
+
+.lg-app .ov {
+  transition: transform var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease);
+}
+
+.lg-app .ov:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+}
+
+.lg-app #estop {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%);
+  border-color: rgba(254, 202, 202, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 4px rgba(220, 38, 38, 0.26),
+    0 12px 28px -6px rgba(0, 0, 0, 0.62);
+}
+
+/* --------------------------------------------------------------------------
+   13. Crisp Protections: Leaflet GIS Maps & QR / Media Images
+   -------------------------------------------------------------------------- */
+.lg-app .leaflet-container,
+.leaflet-container {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: #dce7f0;
+  isolation: isolate;
+}
+
+html.dark .lg-app .leaflet-container,
+html.dark .leaflet-container,
+.lg-dark .leaflet-container {
+  background-color: #0d1926;
+}
+
+.lg-app .leaflet-container *,
+.lg-app img,
+.lg-app canvas {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.lg-app img {
+  image-rendering: auto;
+}
+
+/* Keep Leaflet controls crisp and readable */
+.lg-app .leaflet-control-container .leaflet-bar,
+.lg-app .leaflet-popup-content-wrapper {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* --------------------------------------------------------------------------
+   14. Accessibility: Reduced Motion & Reduced Transparency Fallbacks
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .lg-app *,
+  .lg-app *::before,
+  .lg-app *::after,
+  .lg-card,
+  .lg-surface,
+  .lg-kpi,
+  .lg-btn,
+  .lg-btn-primary,
+  .lg-btn-estop,
+  .lg-tab {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  html.light,
+  [data-theme="light"] {
+    --lg-surface: #ffffff;
+    --lg-surface-elevated: #ffffff;
+    --lg-surface-subtle: #f1f6fa;
+    --lg-chrome: #f8fbfe;
+    --lg-blur: none;
+    --lg-blur-chrome: none;
+    --lg-blur-subtle: none;
+  }
+
+  html.dark,
+  [data-theme="dark"],
+  .lg-dark,
+  html:not(.light) body:has(> .shell) {
+    --lg-surface: #121b2c;
+    --lg-surface-elevated: #172338;
+    --lg-surface-subtle: #0e1625;
+    --lg-chrome: #0c1322;
+    --lg-blur: none;
+    --lg-blur-chrome: none;
+    --lg-blur-subtle: none;
+  }
+}

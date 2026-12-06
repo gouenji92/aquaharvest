@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,9 +35,9 @@
   .brand { font: 700 1.125rem/1.2 var(--font-c); letter-spacing: 0.01em; }
   .brand span { display: block; font: 500 0.8125rem/1.4 var(--font); color: var(--ink-2); margin-top: 4px; }
   #tabs { display: flex; flex-direction: column; gap: 2px; }
-  .tab { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-ctl); color: var(--ink-2); text-decoration: none; font: 600 1rem var(--font-c); border-left: 3px solid transparent; }
-  .tab:hover { background: var(--panel); color: var(--ink); }
-  .tab[aria-current="page"] { background: var(--panel); color: var(--ink); border-left-color: var(--accent); }
+  .tab { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-ctl); color: var(--ink-2); text-decoration: none; font: 600 1rem var(--font-c); border: 1px solid transparent; border-left: 3px solid transparent; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
+  .tab:hover { background: var(--lg-surface-subtle, var(--panel)); border-color: var(--lg-border, var(--line)); color: var(--ink); }
+  .tab[aria-current="page"] { background: var(--lg-surface-elevated, var(--panel)); color: var(--ink); border-color: var(--lg-border, var(--line)); border-left-color: var(--accent); box-shadow: inset 0 1px 0 var(--lg-specular-inner, rgba(255,255,255,0.10)), 0 4px 14px -6px rgba(0, 0, 0, 0.45); }
   .tab[aria-current="page"] svg { color: var(--accent); }
   .rail-foot { margin-top: auto; font-size: 0.8125rem; color: var(--ink-2); }
   .rail-foot a { display: inline-block; margin-top: 6px; }
@@ -105,7 +105,7 @@
   .gps { font-size: 1rem; color: var(--accent); }
 
   /* ---------- Tab 1: bàn công tắc */
-  .console { background: linear-gradient(180deg, #141B2B, var(--panel)); }
+  .console { background-image: linear-gradient(180deg, rgba(24, 34, 56, 0.45), rgba(16, 25, 42, 0.25)); }
   .sw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .sw-grid.door { grid-template-columns: minmax(0, 1fr); max-width: 25%; min-width: 220px; }
   .door-h { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line-2); }
@@ -135,10 +135,11 @@
   .note { font-size: 0.875rem; }
 
   /* ---------- nút, bảng, cảnh báo */
-  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-ctl); border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font: 600 0.9375rem var(--font); cursor: pointer; }
-  .btn:hover { border-color: var(--ink-2); }
-  .btn.primary { background: #2A2147; border-color: var(--accent); color: #EDE7FF; }
-  .btn.ghost { background: transparent; min-height: 40px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-ctl); border: 1px solid var(--lg-border-strong, var(--line-2)); background: var(--lg-surface-elevated, var(--panel-2)); color: var(--ink); font: 600 0.9375rem var(--font); cursor: pointer; box-shadow: inset 0 1px 0 var(--lg-specular-inner, rgba(255,255,255,0.1)); transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+  .btn:hover:not(:disabled) { border-color: var(--ink-2); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn.primary { background: rgba(42, 33, 71, 0.85); border-color: var(--accent); color: #EDE7FF; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 16px -6px rgba(148, 120, 236, 0.45); }
+  .btn.ghost { background: transparent; min-height: 40px; box-shadow: none; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .row-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 10px 0 14px; }
   .tbl-wrap { overflow-x: auto; }
@@ -196,7 +197,7 @@
   @media (max-width: 1280px) { .sw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sw-grid.door { max-width: 50%; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 1100px) {
     .shell { grid-template-columns: 1fr; }
-    .rail { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; align-items: center; padding: 10px 230px 10px 16px; background: var(--bg); border-right: 0; border-bottom: 1px solid var(--line); }
+    .rail { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; align-items: center; padding: 10px 230px 10px 16px; background: var(--lg-chrome, var(--bg)); border-right: 0; border-bottom: 1px solid var(--lg-border, var(--line)); }
     #tabs { flex-direction: row; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
     .shell { grid-template-columns: minmax(0, 1fr); }
     .tab { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; border-radius: var(--radius-ctl) var(--radius-ctl) 0 0; }
@@ -216,25 +217,26 @@
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+<link rel="stylesheet" href="/css/liquid-glass.css">
 </head>
-<body data-halted="no">
-  <button id="estop" type="button" aria-keyshortcuts="Shift+Escape">
+<body class="lg-app lg-dark" data-halted="no">
+  <button id="estop" class="lg-btn-estop" type="button" aria-keyshortcuts="Shift+Escape">
     <span class="ring"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
     <span>Dừng khẩn cấp<small>PWM = 0 · băng tải dừng</small></span>
   </button>
 
   <div class="shell">
-    <nav class="rail" aria-label="Phân khu chức năng">
+    <nav class="rail lg-sidebar" aria-label="Phân khu chức năng">
       <div class="brand">AquaHarvest 01<span>Tàu thu gom lục bình · Trạm ủ Bio-03</span></div>
       <div id="tabs"></div>
       <div class="rail-foot"><a href="/">Về dashboard chính</a></div>
     </nav>
 
     <div>
-      <header class="top" id="chrome">
+      <header class="top lg-topbar" id="chrome">
         <h1 id="page-title">Tổng quan</h1>
-        <span class="status" data-tone="link.tone"><span class="dot" data-tone="link.tone"></span><span data-b="link.text">Đang kết nối server…</span></span>
-        <span class="status" data-tone="nav.tone"><span class="dot" data-tone="nav.tone"></span><span data-b="nav.mode"></span></span>
+        <span class="status lg-pill" data-tone="link.tone"><span class="dot" data-tone="link.tone"></span><span data-b="link.text">Đang kết nối server…</span></span>
+        <span class="status lg-pill" data-tone="nav.tone"><span class="dot" data-tone="nav.tone"></span><span data-b="nav.mode"></span></span>
       </header>
       <main id="main"></main>
     </div>

@@ -61,6 +61,7 @@
       }
     };
   </script>
+  <link rel="stylesheet" href="/css/liquid-glass.css">
 
   <style>
     @layer base {
@@ -119,7 +120,7 @@
     }
   </style>
 </head>
-<body class="bg-[#f4f7fc] dark:bg-dark-bg text-on-surface dark:text-[#dae3f1] antialiased min-h-screen flex flex-col justify-between selection:bg-primary selection:text-white theme-transition">
+<body class="lg-app bg-[#f4f7fc] dark:bg-dark-bg text-on-surface dark:text-[#dae3f1] antialiased min-h-screen flex flex-col justify-between selection:bg-primary selection:text-white theme-transition">
   <div id="file-proto-banner" class="hidden bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-2 text-center">
     Bạn đang mở trực tiếp file HTML (<code>file://</code>) nên trình duyệt chặn nạp module JS &amp; bản đồ thực. Hãy chạy <code>node server.js</code> và mở
     <a href="http://localhost:3000" class="underline font-bold ml-1">http://localhost:3000 →</a>
@@ -132,7 +133,7 @@
   <!-- ============================================================================== -->
   <!-- TOP APPLICATION HEADER (STITCH MISSION-CONTROL BAR)                           -->
   <!-- ============================================================================== -->
-  <header class="bg-surface-card/90 dark:bg-dark-surface/90 backdrop-blur-md border-b border-outline-variant dark:border-dark-border px-4 lg:px-6 py-2.5 shadow-xs sticky top-0 z-50 theme-transition">
+  <header class="lg-topbar bg-surface-card/90 dark:bg-dark-surface/90 backdrop-blur-md border-b border-outline-variant dark:border-dark-border px-4 lg:px-6 py-2.5 shadow-xs sticky top-0 z-50 theme-transition">
     <div class="max-w-[1800px] mx-auto flex flex-col xl:flex-row items-center justify-between gap-3">
       
       <!-- Left: Brand Logo & Title from Stitch Design -->
@@ -165,16 +166,18 @@
         </div>
 
         <!-- Mobile Quick E-Stop -->
-        <button onclick="triggerEmergencyStopUI()" class="lg:hidden btn-estop flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-headline text-xs font-bold uppercase shadow-sm cursor-pointer">
-          <span class="material-symbols-outlined text-[16px] animate-pulse">fmd_bad</span>
-          <span>E-STOP</span>
-        </button>
+        <div class="lg:hidden shrink-0">
+          <button onclick="triggerEmergencyStopUI()" class="btn-estop lg-btn-estop flex items-center gap-1.5 px-3 py-1.5 text-white font-headline text-xs font-bold uppercase cursor-pointer">
+            <span class="material-symbols-outlined text-[16px] animate-pulse">fmd_bad</span>
+            <span>E-STOP</span>
+          </button>
+        </div>
       </div>
 
       <!-- Center & Right: Eco Badges & SCADA Telemetry & Control Cluster -->
       <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap justify-end w-full xl:w-auto xl:shrink-0">
         <!-- Eco Badge 1: Năng lượng Mặt trời -->
-        <div class="hidden 2xl:flex items-center gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1 rounded-full shadow-xs">
+        <div class="lg-pill hidden 2xl:flex items-center gap-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1 rounded-full shadow-xs">
           <div class="w-6 h-6 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center shrink-0 shadow-xs">
             <span class="material-symbols-outlined text-[15px] font-bold">wb_sunny</span>
           </div>
@@ -182,7 +185,7 @@
         </div>
 
         <!-- Eco Badge 2: Kinh tế Tuần hoàn -->
-        <div class="hidden 2xl:flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-full shadow-xs">
+        <div class="lg-pill hidden 2xl:flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-1 rounded-full shadow-xs">
           <div class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
             <span class="material-symbols-outlined text-[15px] font-bold">recycling</span>
           </div>
@@ -190,27 +193,29 @@
         </div>
 
         <!-- Interactive Settings: Theme & Audio & Simulator Mode -->
-        <div class="flex items-center gap-1 bg-surface dark:bg-dark-card border border-outline-variant dark:border-dark-border p-0.5 rounded-lg">
-          <button onclick="switchTab('tab-settings')" id="btn-open-settings" aria-label="Cài đặt SCADA" title="Cài đặt SCADA" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-on-surface-variant dark:text-slate-300 transition-colors">
+        <div class="lg-card-subtle flex items-center gap-1 bg-surface dark:bg-dark-card border border-outline-variant dark:border-dark-border p-1 rounded-xl">
+          <button onclick="switchTab('tab-settings')" id="btn-open-settings" aria-label="Cài đặt SCADA" title="Cài đặt SCADA" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-on-surface-variant dark:text-slate-300 transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[17px]">settings</span>
           </button>
-          <button onclick="toggleTheme()" id="btn-theme-toggle" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-on-surface-variant dark:text-slate-300 transition-colors" title="Chuyển chế độ Sáng / Tối (Stitch Theme)">
+          <button onclick="toggleTheme()" id="btn-theme-toggle" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-on-surface-variant dark:text-slate-300 transition-colors cursor-pointer" title="Chuyển chế độ Sáng / Tối (Stitch Theme)">
             <span class="material-symbols-outlined text-[17px]" id="icon-theme">dark_mode</span>
           </button>
-          <button onclick="toggleAudio()" id="btn-audio" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-on-surface-variant dark:text-slate-300 transition-colors" title="Bật/Tắt âm thanh cảnh báo">
+          <button onclick="toggleAudio()" id="btn-audio" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-on-surface-variant dark:text-slate-300 transition-colors cursor-pointer" title="Bật/Tắt âm thanh cảnh báo">
             <span class="material-symbols-outlined text-[17px]">notifications_active</span>
           </button>
-          <button onclick="toggleSimulatorMode()" id="btn-sim-mode" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-primary dark:text-primary-cyan font-bold text-[11px] flex items-center gap-1 px-2" title="Chuyển chế độ giả lập / Live WS">
+          <button onclick="toggleSimulatorMode()" id="btn-sim-mode" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-primary dark:text-primary-cyan font-bold text-[11px] flex items-center gap-1 px-2 cursor-pointer" title="Chuyển chế độ giả lập / Live WS">
             <span class="material-symbols-outlined text-[15px]">tune</span>
             <span id="txt-sim-mode">LIVE WS</span>
           </button>
         </div>
 
         <!-- MANDATORY SAFETY 1: E-STOP BUTTON (Sticky Top-Right, < 100ms reaction) -->
-        <button onclick="triggerEmergencyStopUI()" id="btn-estop-main" class="btn-estop hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-headline text-xs font-bold uppercase tracking-wider shadow-md shadow-red-600/30 cursor-pointer">
-          <span class="material-symbols-outlined text-[18px] animate-pulse">fmd_bad</span>
-          <span>E-STOP / DỪNG KHẨN</span>
-        </button>
+        <div class="hidden lg:flex shrink-0">
+          <button onclick="triggerEmergencyStopUI()" id="btn-estop-main" class="btn-estop lg-btn-estop flex items-center gap-2 text-white font-headline text-xs font-bold uppercase tracking-wider cursor-pointer">
+            <span class="material-symbols-outlined text-[18px] animate-pulse">fmd_bad</span>
+            <span>E-STOP / DỪNG KHẨN</span>
+          </button>
+        </div>
       </div>
 
     </div>
@@ -227,18 +232,18 @@
     <!-- ============================================================================ -->
     <!-- LEFT SIDEBAR NAVIGATION (STITCH SCADA MODERN SIDEBAR)                         -->
     <!-- ============================================================================ -->
-    <aside class="w-72 shrink-0 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs hidden lg:flex theme-transition">
+    <aside class="lg-sidebar w-72 shrink-0 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs hidden lg:flex theme-transition">
       <div class="flex flex-col gap-2">
         <!-- Active Vessel Card / Multi-Vessel Fleet Switcher -->
-        <div id="fleet-switcher-root" class="p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
+        <div id="fleet-switcher-root" class="lg-card-subtle p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
           <div class="flex items-center justify-between text-xs text-on-surface-variant dark:text-slate-400 mb-1">
             <span class="font-headline font-bold text-[10px] tracking-wider uppercase">THIẾT BỊ HOẠT ĐỘNG</span>
-            <span class="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+            <span class="lg-pill inline-flex items-center gap-1 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               ONLINE
             </span>
           </div>
-          <div class="flex items-center justify-between bg-surface-card dark:bg-dark-surface px-2.5 py-1.5 rounded border border-outline-variant dark:border-dark-border">
+          <div class="lg-surface flex items-center justify-between bg-surface-card dark:bg-dark-surface px-2.5 py-1.5 rounded border border-outline-variant dark:border-dark-border">
             <div class="flex flex-col">
               <span class="font-mono font-bold text-primary dark:text-primary-cyan text-xs">BOAT_01 (AquaHarvest)</span>
               <span class="text-[10px] text-on-surface-variant dark:text-slate-400">Kênh Nhiêu Lộc - Thị Nghè</span>
@@ -249,25 +254,25 @@
 
         <!-- 7 Main Tabs (Standardized Marine SCADA Navigation — Synced Themes & SVG Icons) -->
         <nav class="flex flex-col gap-1.5 mt-1">
-          <button onclick="switchTab('tab-overview')" id="nav-tab-overview" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold shadow-sm transition-all text-left cursor-pointer border-l-4 border-emerald-300">
+          <button onclick="switchTab('tab-overview')" id="nav-tab-overview" class="nav-item lg-tab lg-tab-active flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold shadow-sm transition-all text-left cursor-pointer border-l-4 border-emerald-300">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Tổng quan</span>
           </button>
-          <button onclick="switchTab('tab-control')" id="nav-tab-control" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-control')" id="nav-tab-control" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="17" cy="12" r="3" fill="currentColor"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Điều khiển</span>
           </button>
-          <button onclick="switchTab('tab-camera')" id="nav-tab-camera" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-camera')" id="nav-tab-camera" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-500 to-pink-600 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Camera tàu</span>
           </button>
-          <button onclick="switchTab('tab-maint')" id="nav-tab-maint" class="nav-item flex items-center justify-between px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-maint')" id="nav-tab-maint" class="nav-item lg-tab flex items-center justify-between px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <div class="flex items-center gap-2.5">
               <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17a2 2 0 1 0 2.8 2.8l4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.6 2.6-2.8-2.8z"/></svg>
@@ -276,25 +281,25 @@
             </div>
             <span class="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold shadow-xs" id="badge-alert-count">2</span>
           </button>
-          <button onclick="switchTab('tab-sensor')" id="nav-tab-sensor" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-sensor')" id="nav-tab-sensor" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 to-sky-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.5 9.5 0 0 0 0 13M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Cảm biến</span>
           </button>
-          <button onclick="switchTab('tab-prelim')" id="nav-tab-prelim" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-prelim')" id="nav-tab-prelim" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v4H3zM5 11v9h14v-9M10 15h4"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Sơ bộ</span>
           </button>
-          <button onclick="switchTab('tab-weather')" id="nav-tab-weather" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-weather')" id="nav-tab-weather" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 to-cyan-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.5"/><path d="M10 19h8.5a3.5 3.5 0 0 0 .5-6.95A5 5 0 0 0 9.5 13"/></svg>
             </span>
             <span class="whitespace-nowrap tracking-tight">Thời tiết</span>
           </button>
-          <button onclick="switchTab('tab-compost')" id="nav-tab-compost" class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
+          <button onclick="switchTab('tab-compost')" id="nav-tab-compost" class="nav-item lg-tab flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer">
             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-lime-500 to-green-600 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c4.5 0 8-3.2 8-8 0-4.2-3.5-8-8-10-4.5 2-8 5.8-8 10 0 4.8 3.5 8 8 8z"/><path d="M12 21V9M12 14l4-3"/></svg>
             </span>
@@ -305,7 +310,7 @@
 
       <!-- Bottom sidebar cards: Eco Emblem & Operator -->
       <div class="flex flex-col gap-2 mt-4">
-        <div class="bg-gradient-to-b from-emerald-50 to-teal-50/70 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-3 flex flex-col items-center text-center">
+        <div class="lg-card-subtle bg-gradient-to-b from-emerald-50 to-teal-50/70 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-200/60 dark:border-emerald-800/40 rounded-xl p-3 flex flex-col items-center text-center">
           <div class="w-12 h-12 rounded-full bg-white dark:bg-dark-card shadow-sm border border-emerald-200 dark:border-emerald-700 flex items-center justify-center relative mb-1.5">
             <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[26px]">public</span>
             <span class="material-symbols-outlined text-emerald-500 text-[14px] absolute -bottom-0.5 -right-0.5 bg-white dark:bg-dark-card rounded-full">eco</span>
@@ -314,7 +319,7 @@
           <span class="text-[10px] text-on-surface-variant dark:text-slate-400 mt-0.5">Green Tech Eco Vessel</span>
         </div>
 
-        <div class="p-2.5 bg-surface-container-low dark:bg-dark-card rounded-lg border border-outline-variant dark:border-dark-border text-xs">
+        <div class="lg-card-subtle p-2.5 bg-surface-container-low dark:bg-dark-card rounded-lg border border-outline-variant dark:border-dark-border text-xs">
           <div class="flex items-center justify-between text-on-surface-variant dark:text-slate-400 mb-1">
             <span class="font-headline font-bold text-[10px] uppercase">OPERATOR</span>
             <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-xs" id="operator-shift-time">03h 45m</span>
@@ -338,36 +343,36 @@
     <main class="flex-1 flex flex-col gap-3 min-w-0">
 
       <!-- Tablet & Mobile Responsive Horizontal Tab Navigation (Light/Dark Synced + SVG Icons) -->
-      <div class="flex lg:hidden overflow-x-auto no-scrollbar gap-1.5 p-1.5 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border shadow-xs shrink-0 mb-1 theme-transition">
-        <button onclick="switchTab('tab-overview')" id="mob-nav-tab-overview" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold whitespace-nowrap shrink-0 shadow-xs transition-all cursor-pointer">
+      <div class="lg-surface flex lg:hidden overflow-x-auto no-scrollbar gap-1.5 p-1.5 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border shadow-xs shrink-0 mb-1 theme-transition">
+        <button onclick="switchTab('tab-overview')" id="mob-nav-tab-overview" class="mob-nav-item lg-tab lg-tab-active flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold whitespace-nowrap shrink-0 shadow-xs transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5M9.5 20v-6h5v6"/></svg>
           <span>Tổng quan</span>
         </button>
-        <button onclick="switchTab('tab-control')" id="mob-nav-tab-control" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-control')" id="mob-nav-tab-control" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="17" cy="12" r="3" fill="currentColor"/></svg>
           <span>Điều khiển</span>
         </button>
-        <button onclick="switchTab('tab-camera')" id="mob-nav-tab-camera" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-camera')" id="mob-nav-tab-camera" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
           <span>Camera tàu</span>
         </button>
-        <button onclick="switchTab('tab-maint')" id="mob-nav-tab-maint" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-maint')" id="mob-nav-tab-maint" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17a2 2 0 1 0 2.8 2.8l4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.6 2.6-2.8-2.8z"/></svg>
           <span>Bảo dưỡng</span>
         </button>
-        <button onclick="switchTab('tab-sensor')" id="mob-nav-tab-sensor" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-sensor')" id="mob-nav-tab-sensor" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-cyan-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/></svg>
           <span>Cảm biến</span>
         </button>
-        <button onclick="switchTab('tab-prelim')" id="mob-nav-tab-prelim" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-prelim')" id="mob-nav-tab-prelim" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-violet-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v4H3zM5 11v9h14v-9M10 15h4"/></svg>
           <span>Sơ bộ</span>
         </button>
-        <button onclick="switchTab('tab-weather')" id="mob-nav-tab-weather" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-weather')" id="mob-nav-tab-weather" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M10 19h8.5a3.5 3.5 0 0 0 .5-6.95A5 5 0 0 0 9.5 13"/></svg>
           <span>Thời tiết</span>
         </button>
-        <button onclick="switchTab('tab-compost')" id="mob-nav-tab-compost" class="mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
+        <button onclick="switchTab('tab-compost')" id="mob-nav-tab-compost" class="mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer">
           <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-lime-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c4.5 0 8-3.2 8-8 0-4.2-3.5-8-8-10-4.5 2-8 5.8-8 10 0 4.8 3.5 8 8 8z"/><path d="M12 21V9"/></svg>
           <span>Chế phẩm hữu cơ</span>
         </button>
@@ -380,14 +385,14 @@
         <div id="sec-overview-grid"></div>
 
         <!-- ================= TOP MASTER TÁP-LÔ ĐIỀU HÀNH SCADA (TỔNG HỢP TOÀN BỘ CHỈ SỐ VẬN HÀNH) ================= -->
-        <div class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-3">
+        <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant dark:border-dark-border pb-2.5">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[20px]">speed</span>
               <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Bảng Táp-Lô Tổng Hợp Điều Hành SCADA — Trạng Thái Vận Hành Tức Thời</h2>
             </div>
             <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-              <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
+              <span class="lg-pill lg-pill-ok inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span id="telemetry-source-label" class="tabular-nums">TELEMETRY 1Hz LIVE</span>
               </span>
               <span>· Cập nhật: 13/11/2026</span>
@@ -398,7 +403,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
             
             <!-- 1. Sản lượng -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-emerald-500">scale</span> Sản lượng</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -413,7 +418,7 @@
             </div>
 
             <!-- 2. Thời gian chạy -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-sky-500">timer</span> Thời gian</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
@@ -428,7 +433,7 @@
             </div>
 
             <!-- 3. Tốc độ -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-blue-500">speed</span> Tốc độ SOG</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
@@ -443,7 +448,7 @@
             </div>
 
             <!-- 4. Khí tượng & Sức gió -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-amber-500">air</span> Gió &amp; Trời</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -458,7 +463,7 @@
             </div>
 
             <!-- 5. Cơ cấu Cắt & Ép tại chỗ -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-teal-500">compress</span> Cắt &amp; Ép</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse"></span>
@@ -473,7 +478,7 @@
             </div>
 
             <!-- 6. Tàu bè & Dòng chảy -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-indigo-500">directions_boat</span> Tàu &amp; Dòng</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
@@ -488,7 +493,7 @@
             </div>
 
             <!-- 7. Rác lẫn (AI Vision) -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-purple-500">recycling</span> Rác lẫn vô cơ</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
@@ -504,7 +509,7 @@
             </div>
 
             <!-- 8. Ra quyết định & Dự báo -->
-            <div class="p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
+            <div class="lg-kpi p-2 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col justify-between gap-1 shadow-2xs">
               <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-rose-500">psychology</span> Quyết định</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
@@ -525,17 +530,17 @@
         <!-- ROW 1: TOP 3 COLUMNS (Vị trí, Camera giám sát, Trạng thái hệ thống) -->
         
         <!-- ================= BẢNG MA TRẬN ĐIỀU HÀNH TỔNG HỢP (EXECUTIVE SCADA SUMMARY) ================= -->
-        <div class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-2.5">
+        <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-2.5">
           <div class="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-dark-border">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">dashboard</span>
               <h3 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Bảng Ma Trận Quản Trị Trung Tâm Các Phân Hệ SCADA</h3>
             </div>
-            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">Tất Cả 5 Phân Hệ Hoạt Động Bình Thường</span>
+            <span class="lg-pill text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">Tất Cả 5 Phân Hệ Hoạt Động Bình Thường</span>
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="lg-table w-full text-left text-xs">
               <thead class="bg-slate-50 dark:bg-dark-card text-slate-700 dark:text-slate-300 font-headline font-bold border-b border-slate-200 dark:border-dark-border">
                 <tr>
                   <th class="py-2 px-2.5">Phân Hệ SCADA</th>
@@ -614,13 +619,13 @@
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Col 1: Vị trí hiện tại của tàu (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">location_on</span>
                 <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Vị trí hiện tại của tàu</h2>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold">RTK FIX</span>
+              <span class="lg-pill px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold">RTK FIX</span>
             </div>
             <!-- Real Map Canvas Box (Leaflet OSM) -->
             <div class="relative isolate z-0 w-full h-52 rounded-lg bg-[#e2ecf5] dark:bg-[#0c1a29] border border-outline-variant/60 dark:border-dark-border overflow-hidden">
@@ -641,13 +646,13 @@
           </div>
 
           <!-- Col 2: Camera giám sát (5 cols) -->
-          <div class="md:col-span-5 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+          <div class="lg-card md:col-span-5 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">videocam</span>
                 <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Camera Giám Sát Mũi Tàu</h2>
               </div>
-              <div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-bold">
+              <div class="lg-pill flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-bold">
                 <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
                 <span>AI LIVE</span>
               </div>
@@ -665,7 +670,7 @@
           </div>
 
           <!-- Col 3: Trạng thái hệ thống (3 cols) -->
-          <div class="md:col-span-3 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-3 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center gap-1.5 mb-1">
               <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">verified</span>
               <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Trạng thái hệ thống</h2>
@@ -710,53 +715,53 @@
         <!-- ROW 2: THÔNG SỐ NƯỚC (8 cols) + HIỆU QUẢ THU GOM (4 cols) -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Thông số môi trường nước (8 cols - 6 cards) -->
-          <div class="md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+          <div class="lg-card md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
             <div class="flex items-center gap-1.5 mb-2.5">
               <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">equalizer</span>
               <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Thông số môi trường nước (Telemetry 1Hz)</h2>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 flex-1">
               <!-- 1. Nhiệt độ -->
-              <div class="bg-sky-50/70 dark:bg-dark-card border border-sky-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-sky-50/70 dark:bg-dark-card border border-sky-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-sky-600 text-[20px] mb-1">device_thermostat</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">Nhiệt độ</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-temp">28.4 °C</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-temp">28.4 °C</span>
               </div>
               <!-- 2. pH -->
-              <div class="bg-purple-50/70 dark:bg-dark-card border border-purple-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-purple-50/70 dark:bg-dark-card border border-purple-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-purple-600 text-[20px] mb-1">water_drop</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">pH</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-ph">7.35</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-ph">7.35</span>
               </div>
               <!-- 3. DO -->
-              <div class="bg-cyan-50/70 dark:bg-dark-card border border-cyan-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-cyan-50/70 dark:bg-dark-card border border-cyan-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-cyan-600 text-[20px] mb-1">air</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">DO</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-do">4.82 mg/L</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-do">4.82 mg/L</span>
               </div>
               <!-- 4. Độ đục -->
-              <div class="bg-emerald-50/70 dark:bg-dark-card border border-emerald-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-emerald-50/70 dark:bg-dark-card border border-emerald-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-emerald-600 text-[20px] mb-1">blur_on</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">Độ đục</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-turb">34.5 NTU</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="ov-w-turb">34.5 NTU</span>
               </div>
               <!-- 5. TDS -->
-              <div class="bg-teal-50/70 dark:bg-dark-card border border-teal-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-teal-50/70 dark:bg-dark-card border border-teal-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-teal-600 text-[20px] mb-1">opacity</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">TDS</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5">206 ppm</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5">206 ppm</span>
               </div>
               <!-- 6. EC -->
-              <div class="bg-blue-50/70 dark:bg-dark-card border border-blue-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="lg-kpi bg-blue-50/70 dark:bg-dark-card border border-blue-100 dark:border-dark-border rounded-lg p-2.5 flex flex-col items-center justify-center text-center">
                 <span class="material-symbols-outlined text-blue-600 text-[20px] mb-1">flash_on</span>
                 <span class="text-[11px] text-slate-600 dark:text-slate-400 font-medium">EC</span>
-                <span class="font-headline font-bold text-slate-900 dark:text-white text-sm mt-0.5">412 µS/cm</span>
+                <span class="font-headline font-bold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5">412 µS/cm</span>
               </div>
             </div>
           </div>
 
           <!-- Hiệu quả thu gom (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center gap-1.5 mb-1.5">
               <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">delete_sweep</span>
               <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Hiệu quả thu gom</h2>
@@ -797,7 +802,7 @@
         <!-- ROW 3: BIỂU ĐỒ HOẠT ĐỘNG (4 cols) + BẢN ĐỒ MẬT ĐỘ (4 cols) + CẢNH BÁO (4 cols) -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Col 1: Biểu đồ hoạt động PV/Volt/Current (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between mb-1">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">show_chart</span>
@@ -826,7 +831,7 @@
           </div>
 
           <!-- Col 2: Bản đồ mật độ sinh khối AI (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between mb-1">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[18px]">heat_pump</span>
@@ -875,7 +880,7 @@
           </div>
 
           <!-- Col 3: Cảnh báo & Nhật ký (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between mb-1.5">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-amber-500 text-[18px]">warning</span>
@@ -916,17 +921,17 @@
         <!-- ROW 1: BẢN ĐỒ GIS ĐƯỜNG THỦY (8 cols) + ĐỊNH VỊ GNSS & LA BÀN (4 cols) -->
         
         <!-- ================= BẢNG: SỐ LIỆU ĐỊNH VỊ HÀNG HẢI GNSS RTK & LA BÀN SỐ ================= -->
-        <div class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-2.5">
+        <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-2.5">
           <div class="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-dark-border">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">navigation</span>
               <h3 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Bảng 1: Thông Số Định Vị Hàng Hải GNSS RTK &amp; La Bàn Số 9-DoF</h3>
             </div>
-            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">RTK FIX (Độ chính xác 1.5 cm)</span>
+            <span class="lg-pill text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">RTK FIX (Độ chính xác 1.5 cm)</span>
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="lg-table w-full text-left text-xs">
               <thead class="bg-slate-50 dark:bg-dark-card text-slate-700 dark:text-slate-300 font-headline font-bold border-b border-slate-200 dark:border-dark-border">
                 <tr>
                   <th class="py-2 px-2.5">Chỉ Số Hàng Hải</th>
@@ -995,18 +1000,18 @@
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Bản đồ GIS Đường Thủy vệ tinh & Lộ trình thực (Full-width sau khi bỏ phần La bàn) -->
-          <div class="md:col-span-12 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
+          <div class="lg-card md:col-span-12 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs relative">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">satellite_alt</span>
                 <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Hải Đồ GIS Đường Thủy Vệ Tinh & Định Vị Lộ Trình RTK</h2>
               </div>
               <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1">
+                <span class="lg-pill px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                   GPS RTK: ±2.5cm
                 </span>
-                <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-headline font-semibold" id="hud-nav-mode-pill">Tự hành AI</span>
+                <span class="lg-pill px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-headline font-semibold" id="hud-nav-mode-pill">Tự hành AI</span>
               </div>
             </div>
 
@@ -1033,7 +1038,7 @@
 
         
         <!-- ================= TÁP-LÔ ĐIỆN HÀNG HẢI & VẬN HÀNH TRUNG TÂM (4 BAYS COMPACT & TRỰC QUAN) ================= -->
-        <div class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 shadow-xs flex flex-col gap-2.5">
+        <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 shadow-xs flex flex-col gap-2.5">
           <!-- Header Bar -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant dark:border-dark-border pb-2">
             <div class="flex items-center gap-2">
@@ -1464,7 +1469,7 @@
       <div id="page-tab-camera" class="tab-content hidden flex flex-col gap-3">
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
           <!-- Main Camera AI Feed (8 cols) -->
-          <div id="cam-ai-card" class="xl:col-span-8 ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-rose-500 bg-gradient-to-b from-rose-50/70 dark:from-rose-950/25 to-transparent p-3.5 flex flex-col gap-3 shadow-xs">
+          <div id="cam-ai-card" class="lg-card xl:col-span-8 ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-rose-500 bg-gradient-to-b from-rose-50/70 dark:from-rose-950/25 to-transparent p-3.5 flex flex-col gap-3 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant dark:border-dark-border pb-2.5">
               <div class="flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-500 to-pink-600 text-white grid place-items-center shrink-0 shadow-sm" aria-hidden="true">
@@ -1476,12 +1481,12 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="btn-cam-ai-toggle" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">Bật Camera AI</button>
-                <button type="button" id="btn-cam-ai-video" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">Nhập Video</button>
+                <button type="button" id="btn-cam-ai-toggle" class="lg-btn lg-btn-primary px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">Bật Camera AI</button>
+                <button type="button" id="btn-cam-ai-video" class="lg-btn px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">Nhập Video</button>
                 <input type="file" id="cam-ai-file" accept="video/*" class="hidden">
-                <button type="button" id="btn-cam-ai-pilot" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors">Tự lái AI: TẮT</button>
-                <button type="button" id="btn-cam-ai-expand" title="Phóng to khung camera" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer transition-colors">Phóng to</button>
-                <button onclick="toggleBBox()" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-outline-variant dark:border-dark-border text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-pointer" id="txt-bbox">BBOX: BẬT</button>
+                <button type="button" id="btn-cam-ai-pilot" class="lg-btn px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors">Tự lái AI: TẮT</button>
+                <button type="button" id="btn-cam-ai-expand" title="Phóng to khung camera" class="lg-btn px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer transition-colors">Phóng to</button>
+                <button onclick="toggleBBox()" class="lg-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-outline-variant dark:border-dark-border text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-pointer" id="txt-bbox">BBOX: BẬT</button>
               </div>
             </div>
 
@@ -1497,12 +1502,12 @@
                 <div class="text-sm font-bold text-white">Camera mũi tàu đang ở chế độ chờ</div>
                 <p class="text-xs text-slate-400 max-w-md">Bấm nút <strong>Bật Camera AI</strong> ở góc trên để mở luồng camera trực tiếp, tự động nhận diện lục bình và hiển thị hướng lái tàu.</p>
               </div>
-              <div class="absolute bottom-2.5 left-2.5 bg-slate-950/85 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-[11px] font-mono flex items-center gap-2 border border-slate-700/70 pointer-events-none">
+              <div class="lg-terminal absolute bottom-2.5 left-2.5 text-white px-2.5 py-1 rounded-lg text-[11px] font-mono flex items-center gap-2 pointer-events-none">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>CAM-01 [obj-detection-a8pdx/2]</span>
                 <span id="cam-ai-status" class="text-emerald-400 font-bold">Sẵn sàng</span>
               </div>
-              <div class="absolute bottom-2.5 right-2.5 bg-slate-950/85 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-[11px] font-mono border border-slate-700/70 pointer-events-none">
+              <div class="lg-terminal absolute bottom-2.5 right-2.5 text-white px-2.5 py-1 rounded-lg text-[11px] font-mono pointer-events-none">
                 <span id="cam-ai-summary" class="text-amber-300 font-bold">Bấm "Bật Camera AI"</span>
               </div>
             </div>
@@ -1511,7 +1516,7 @@
           <!-- Right Telemetry & Auto-Pilot Steering HUD (4 cols) -->
           <div class="xl:col-span-4 flex flex-col gap-3">
             <!-- Visual Steering HUD -->
-            <div class="ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-teal-500 bg-gradient-to-b from-teal-50/70 dark:from-teal-950/25 to-transparent p-3.5 flex flex-col gap-3 shadow-xs">
+            <div class="lg-card ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-teal-500 bg-gradient-to-b from-teal-50/70 dark:from-teal-950/25 to-transparent p-3.5 flex flex-col gap-3 shadow-xs">
               <div class="flex items-center gap-2.5 border-b border-outline-variant dark:border-dark-border pb-2">
                 <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"/></svg>
@@ -1520,17 +1525,17 @@
               </div>
 
               <div class="grid grid-cols-2 gap-2">
-                <div class="p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
+                <div class="lg-kpi p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 block">Đối tượng thấy</span>
                   <strong id="cam-hud-count" class="font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0</strong>
                 </div>
-                <div class="p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
+                <div class="lg-kpi p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 block">Độ tin cậy cao nhất</span>
                   <strong id="cam-hud-conf" class="font-mono text-lg font-bold tabular-nums text-sky-600 dark:text-sky-400">--</strong>
                 </div>
               </div>
 
-              <div class="p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col gap-2">
+              <div class="lg-card-subtle p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border flex flex-col gap-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500 dark:text-slate-400">Hướng lái đề xuất</span>
                   <strong id="cam-hud-dir" class="font-mono font-bold text-primary dark:text-primary-cyan">Chờ mục tiêu</strong>
@@ -1553,7 +1558,7 @@
             </div>
 
             <!-- Live Detections List -->
-            <div class="ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-violet-500 bg-gradient-to-b from-violet-50/70 dark:from-violet-950/25 to-transparent p-3.5 flex flex-col gap-2.5 shadow-xs flex-1">
+            <div class="lg-card ah-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border border-t-4 border-t-violet-500 bg-gradient-to-b from-violet-50/70 dark:from-violet-950/25 to-transparent p-3.5 flex flex-col gap-2.5 shadow-xs flex-1">
               <div class="flex items-center gap-2.5 border-b border-outline-variant dark:border-dark-border pb-2">
                 <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white grid place-items-center shrink-0 shadow-xs" aria-hidden="true">
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-4"/></svg>
@@ -1833,7 +1838,7 @@
         <!-- 2 Cột: Bản đồ nhiệt Sinh khối & Phân loại WQI -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Cột Trái 8 cols: Bản đồ nhiệt sinh khối AI -->
-          <div class="md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col justify-between">
+          <div class="lg-card md:col-span-8 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">temp_preferences_custom</span>
@@ -1858,14 +1863,14 @@
           </div>
 
           <!-- Cột Phải 4 cols: Bảng Chỉ Số WQI -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col justify-between">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-emerald-600 text-[18px]">verified</span>
                   <h3 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Chỉ Số Chất Lượng Nước WQI</h3>
                 </div>
-                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">WQI = 78</span>
+                <span class="lg-pill text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">WQI = 78</span>
               </div>
 
               <!-- Radial WQI Display -->
@@ -1915,7 +1920,7 @@
       <div id="page-tab-compost" class="tab-content hidden flex flex-col gap-3">
         <div id="sec-compost-summary"></div>
         <!-- ================= BẢNG 2: BẢNG GIÁM SÁT SINH KHỐI & TRẠM Ủ COMPOST TUẦN HOÀN ================= -->
-        <div id="table-compost-batches" class="bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-3">
+        <div id="table-compost-batches" class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3.5 shadow-xs flex flex-col gap-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-1 border-b border-slate-100 dark:border-dark-border gap-2">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary dark:text-secondary-teal text-[20px]">compost</span>
@@ -1925,10 +1930,10 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="showToast('Đang làm mới dữ liệu cảm biến lõi đống ủ PT100...', 'info');" class="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer">
+              <button onclick="showToast('Đang làm mới dữ liệu cảm biến lõi đống ủ PT100...', 'info');" class="lg-btn flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[14px]">refresh</span>Làm Mới
               </button>
-              <button onclick="triggerCompostQRExport('COMP-202611-001');" class="flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+              <button onclick="triggerCompostQRExport('COMP-202611-001');" class="lg-btn lg-btn-primary flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[15px]">qr_code</span>Xuất Tem QR
               </button>
             </div>
@@ -1936,7 +1941,7 @@
 
           <!-- Compost Batches Table -->
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="lg-table w-full text-left text-xs">
               <thead class="bg-slate-50 dark:bg-dark-card text-slate-700 dark:text-slate-300 font-headline font-bold border-b border-slate-200 dark:border-dark-border">
                 <tr>
                   <th class="py-2 px-2.5">Mã Mẻ Ủ</th>
@@ -2685,7 +2690,7 @@
           </div>
 
           <!-- Cột 2: Chẩn đoán CAN-Bus & Cảm biến (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div>
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-1.5">
@@ -2696,7 +2701,7 @@
               </div>
               
               <!-- Diagnostic Table -->
-              <div class="border border-outline-variant/60 dark:border-dark-border rounded-lg overflow-hidden bg-slate-50 dark:bg-dark-card text-[11px]">
+              <div class="lg-card-subtle border border-outline-variant/60 dark:border-dark-border rounded-lg overflow-hidden bg-slate-50 dark:bg-dark-card text-[11px]">
                 <div class="grid grid-cols-12 bg-slate-100 dark:bg-dark-surface font-headline font-bold text-slate-700 dark:text-slate-300 p-2 border-b border-slate-200 dark:border-dark-border">
                   <div class="col-span-5">Node / Cảm biến</div>
                   <div class="col-span-4 text-center">Giao thức / ID</div>
@@ -2745,7 +2750,7 @@
           </div>
 
           <!-- Cột 3: Bảng Giả Lập Chế Độ Tàu (Simulation Mock Panel) (4 cols) -->
-          <div class="md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+          <div class="lg-card md:col-span-4 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div>
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-1.5">
@@ -2855,7 +2860,7 @@
         <div class="flex flex-col w-full gap-3">
           
           <!-- ================= 1. SUB-HEADER / ACTIONS BAR ================= -->
-          <div class="bg-surface-card dark:bg-dark-surface rounded-xl p-3.5 border border-outline-variant dark:border-dark-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl p-3.5 border border-outline-variant dark:border-dark-border shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-primary dark:bg-primary-cyan text-white dark:text-slate-950 flex items-center justify-center shadow-xs shrink-0">
                 <span class="material-symbols-outlined text-[22px]">tune</span>
@@ -2863,22 +2868,22 @@
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 class="font-headline text-[17px] font-bold text-primary dark:text-primary-cyan tracking-tight uppercase">Cài Đặt &amp; Cấu Hình SCADA Trực Quan</h2>
-                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold shadow-xs">v3.4.2-SCADA</span>
-                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-card text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">RTU Online • 24-bit ADC</span>
+                  <span class="lg-pill text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold shadow-xs">v3.4.2-SCADA</span>
+                  <span class="lg-pill text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-card text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-dark-border">RTU Online • 24-bit ADC</span>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Đồ thị hóa tham số vi điều khiển, phân bổ phổ băng thông AI Edge và ma trận hiệu chuẩn cảm biến</p>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap shrink-0">
-              <button onclick="restoreSettingsDefaults();" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-dark-border" type="button">
+              <button onclick="restoreSettingsDefaults();" class="lg-btn px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-dark-border" type="button">
                 <span class="material-symbols-outlined text-[16px]">restart_alt</span>
                 <span>Mặc định</span>
               </button>
-              <button onclick="exportSettingsJson();" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-primary dark:text-primary-cyan text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-dark-border" type="button">
+              <button onclick="exportSettingsJson();" class="lg-btn px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-slate-700 text-primary dark:text-primary-cyan text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-dark-border" type="button">
                 <span class="material-symbols-outlined text-[16px]">file_download</span>
                 <span>Xuất .json</span>
               </button>
-              <button onclick="saveSettingsConfig();" class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer" type="button">
+              <button onclick="saveSettingsConfig();" class="lg-btn lg-btn-primary px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer" type="button">
                 <span class="material-symbols-outlined text-[17px]">save</span>
                 <span>Lưu cấu hình</span>
               </button>
@@ -3273,7 +3278,7 @@
           </div>
 
           <!-- ================= 3. FOOTER AUDIT LOG & SYNC BANNER ================= -->
-          <div class="bg-surface-card dark:bg-dark-surface rounded-xl p-3 border border-outline-variant dark:border-dark-border shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+          <div class="lg-card bg-surface-card dark:bg-dark-surface rounded-xl p-3 border border-outline-variant dark:border-dark-border shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-3 flex-wrap text-slate-600 dark:text-slate-300">
               <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
                 <span class="material-symbols-outlined text-[16px] animate-spin">sync</span>
@@ -3299,7 +3304,7 @@
   <!-- ============================================================================== -->
   <!-- BOTTOM STATUS FOOTER (STITCH SUSTAINABILITY BAR)                               -->
   <!-- ============================================================================== -->
-  <footer class="bg-surface-card dark:bg-dark-surface border-t border-outline-variant dark:border-dark-border px-5 py-2 text-xs text-on-surface-variant dark:text-slate-400 shadow-inner theme-transition">
+  <footer class="lg-topbar bg-surface-card dark:bg-dark-surface border-t border-outline-variant dark:border-dark-border px-5 py-2 text-xs text-on-surface-variant dark:text-slate-400 shadow-inner theme-transition">
     <div class="max-w-[1800px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
       <!-- Left: Connection Status Telemetry -->
       <div class="flex items-center gap-4 flex-wrap">
@@ -3828,7 +3833,7 @@
         telemetry.conveyorCurrentA = 0.0;
         navMode = 'EMERGENCY_HALT';
 
-        btn.className = "btn-estop hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-yellow-500 text-slate-900 font-headline text-xs font-bold uppercase tracking-wider shadow-md animate-pulse cursor-pointer";
+        btn.className = "btn-estop lg-btn flex items-center gap-2 px-3.5 py-2 rounded-full bg-yellow-500 text-slate-900 font-headline text-xs font-bold uppercase tracking-wider shadow-md animate-pulse cursor-pointer";
         btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">lock_reset</span><span>E-STOPPED (CLICK TO RESET)</span>`;
 
         logTerminal(`[SAFETY ALERT] E-STOP TRIGGERED! PWM CUT TO 0, CONVEYOR STOPPED (<100ms)`);
@@ -3843,7 +3848,7 @@
           });
         } catch (e) {}
       } else {
-        btn.className = "btn-estop hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-headline text-xs font-bold uppercase tracking-wider shadow-md shadow-red-600/30 cursor-pointer";
+        btn.className = "btn-estop lg-btn-estop flex items-center gap-2 text-white font-headline text-xs font-bold uppercase tracking-wider cursor-pointer";
         btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-pulse">fmd_bad</span><span>E-STOP / DỪNG KHẨN</span>`;
         navMode = 'MANUAL';
         logTerminal(`[SAFETY SYSTEM] E-Stop released. System in Standby.`);
@@ -3854,7 +3859,7 @@
     function onRemoteEmergencyStop() {
       isEmergencyStopped = true;
       const btn = document.getElementById('btn-estop-main');
-      btn.className = "btn-estop hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-lg bg-yellow-500 text-slate-900 font-headline text-xs font-bold uppercase tracking-wider shadow-md animate-pulse cursor-pointer";
+      btn.className = "btn-estop lg-btn flex items-center gap-2 px-3.5 py-2 rounded-full bg-yellow-500 text-slate-900 font-headline text-xs font-bold uppercase tracking-wider shadow-md animate-pulse cursor-pointer";
       btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">lock_reset</span><span>E-STOPPED (CLICK TO RESET)</span>`;
       telemetry.motorL = 0;
       telemetry.motorR = 0;
@@ -4048,21 +4053,21 @@
       // Update Desktop Nav Buttons (preserve justify-between on nav-tab-maint)
       document.querySelectorAll('.nav-item').forEach(btn => {
         const extra = btn.id === 'nav-tab-maint' ? 'justify-between' : 'gap-2.5';
-        btn.className = `nav-item flex items-center ${extra} px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer`;
+        btn.className = `nav-item lg-tab flex items-center ${extra} px-2.5 py-2 rounded-xl text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card hover:text-primary dark:hover:text-primary-cyan font-headline text-xs font-semibold transition-all text-left cursor-pointer`;
       });
       const activeBtn = document.getElementById('nav-' + tabId);
       if (activeBtn) {
         const extra = activeBtn.id === 'nav-tab-maint' ? 'justify-between' : 'gap-2.5';
-        activeBtn.className = `nav-item flex items-center ${extra} px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold shadow-sm transition-all text-left cursor-pointer border-l-4 border-emerald-300`;
+        activeBtn.className = `nav-item lg-tab lg-tab-active flex items-center ${extra} px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold shadow-sm transition-all text-left cursor-pointer border-l-4 border-emerald-300`;
       }
 
       // Update Tablet / Mobile Horizontal Nav Buttons
       document.querySelectorAll('.mob-nav-item').forEach(btn => {
-        btn.className = "mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer";
+        btn.className = "mob-nav-item lg-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant dark:text-slate-300 hover:bg-surface-container-low dark:hover:bg-dark-card font-headline text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer";
       });
       const activeMobBtn = document.getElementById('mob-nav-' + tabId);
       if (activeMobBtn) {
-        activeMobBtn.className = "mob-nav-item flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold whitespace-nowrap shrink-0 shadow-xs transition-all cursor-pointer";
+        activeMobBtn.className = "mob-nav-item lg-tab lg-tab-active flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-primary to-teal-600 text-white font-headline text-xs font-bold whitespace-nowrap shrink-0 shadow-xs transition-all cursor-pointer";
       }
     }
 
