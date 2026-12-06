@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:41:00+07:00] — Nâng cấp kiến trúc UX chuẩn SCADA ISA-101 (Telemetry Strip, Center Stage 3 chế độ, ACK Toast & Confirm Modal)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/css/liquid-glass.css` (Section 14 ISA-101: `.lg-telemetry-strip`, `.lg-source-pill`, `.lg-stage-tabs`, `.lg-nav-group-label`, `.lg-toast-stack`/`.lg-toast`, `.lg-confirm-backdrop`/`.lg-confirm-modal` hỗ trợ Dark/Light WCAG AA), `public/index.html` & `index.html` (đồng bộ SHA-256 `D6800DE8...`, cache-bust `?v=3`: thêm `#header-source-pill` `ESP32 LIVE`/`SIM MODE`/`MẤT TÍN HIỆU` + nút `Hiện trường ↗`, thanh `.lg-telemetry-strip` cố định 5 chỉ số sống xuyên suốt 8 tab, gom sidebar thành 2 nhóm `VẬN HÀNH TÀU` & `MÔI TRƯỜNG & TUẦN HOÀN`, thêm `window.scadaToast` đo độ trễ ms và `window.scadaConfirm` cho lệnh mở khóa E-Stop & đảo chiều băng tải), `public/js/sections/overview.js` & `sync-legacy.js` (nâng cấp Center Stage thành 3 chế độ `Video 3D` | `Bản đồ GIS Live` | `Camera mũi tàu`, bỏ khung camera trống dưới cùng), `public/js/sections/control.js` (xác nhận trước khi mở cửa xả tải `door` + ACK toast độ trễ cho 5 cơ cấu), `public/control.html` & `public/verify.html` (cập nhật `/css/liquid-glass.css?v=3`).
+  - **Skills Applied:** `ui-ux-pro-max`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** SCADA ISA-101 Mission Control Architecture (Persistent Situational Awareness, Operator Command Feedback, Hazardous Command Interlock).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:41:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **44 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, `node --check` pass trên toàn bộ JS sửa đổi, xác thực SHA-256 `public/index.html` === `index.html` trùng khớp 100%, đã đẩy `origin/main` và deploy Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tái sử dụng 1 instance bản đồ Leaflet `#real-map-overview` khi chuyển sang chế độ GIS trên Center Stage (không tạo trùng bản đồ), tăng tốc cache-bust bằng `?v=3`.
+  - **Nghiệp vụ & An toàn:** Nút kích hoạt E-Stop vẫn nổ tức thì **không cần xác nhận** (`44ms < 100ms`); chỉ yêu cầu xác nhận 1 chạm khi **gỡ E-Stop**, **đảo chiều băng tải** hoặc **mở cửa xả tải**; hiển thị rõ nguồn dữ liệu `ESP32 LIVE` vs `SIM MODE` vs `MẤT TÍN HIỆU`.
+  - **Giao diện & Độ ổn định:** Vận hành viên luôn nhìn thấy 5 thông số sinh tử (Pin, Khoang, Băng tải, Tốc độ, Chế độ) trên mọi tab, nhận phản hồi ACK kèm độ trễ ms tức thì sau mỗi thao tác điều khiển.
+
 ## [2026-12-06T18:34:00+07:00] — Khắc phục toàn bộ lỗi kiểm định P0–P2 trên Dashboard SCADA, Control Console và tọa độ GIS
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `server.js` (căn chuẩn 6 tọa độ `NHIEU_LOC_WAYPOINTS` và vị trí khởi tạo `dbStore.navigation` nằm đúng giữa lòng kênh Nhiêu Lộc - Thị Nghè trên ảnh vệ tinh Esri), `public/index.html` & `index.html` (đồng bộ SHA-256 `56176917...`: đồng bộ RPM động cơ trái/phải theo PWM thực tế thay cho số tĩnh, đồng bộ trạng thái nút chế độ `MANUAL`/`AUTO`/`RTB` và khóa nút `BẬT / ON` băng tải khi có interlock, thêm sticky sidebar `lg:sticky`, bỏ nút Camera trùng lặp ở `#tab-control`, thêm `whitespace-nowrap` chống vỡ dòng), `public/control.html` & `public/js/sections/*` & `public/js/control/*` (đồng nhất bộ đếm cảnh báo `#badge-alert-count` giữa sidebar và tab Tổng quan, xếp 5 cơ cấu chấp hành trên 1 hàng `xl:grid-cols-5` kèm hiển thị khóa interlock `data-locked` rõ ràng, đổi nhãn `AI LIVE` giả thành `Chưa bật cam`, chống cắt chữ `...` ở cụm Tổng quan, chuẩn hóa KPI thẻ Rác & Compost/biểu đồ T2–CN, đánh bóng nút `Về dashboard chính`, `Bio-03` không rớt dòng, đổi `Nắng` → `Bầu trời`).

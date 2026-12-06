@@ -27,11 +27,33 @@ const PARAMS = {
 
 async function toggle(id, root) {
   const sw = root.querySelector(`[data-switch="${id}"]`);
-  const res = await setActuator(id, sw.getAttribute('aria-checked') !== 'true');
+  const nextOn = sw.getAttribute('aria-checked') !== 'true';
+  const act = ACTUATORS.find((a) => a.id === id);
+  const name = act ? act.name : id;
+
+  // Xác nhận 1 chạm trước khi mở cửa xả tải khoang chứa (lệnh nguy cơ cao)
+  if (id === 'door' && nextOn && typeof window !== 'undefined' && typeof window.scadaConfirm === 'function') {
+    const ok = await window.scadaConfirm({
+      title: 'Mở cửa xả tải khoang chứa?',
+      message: 'Đảm bảo tàu đã cập trạm tiếp nhận trước khi xả lục bình.',
+      confirmText: 'Mở cửa xả',
+      danger: true
+    });
+    if (!ok) return;
+  }
+
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const res = await setActuator(id, nextOn);
+  const ms = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
   const msg = root.querySelector(`[data-msg="${id}"]`);
   clearTimeout(msgTimers[id]);
   msg.textContent = res.ok ? '' : res.message;
   if (!res.ok) msgTimers[id] = setTimeout(() => { msg.textContent = ''; }, MSG_MS);
+
+  if (typeof window !== 'undefined' && typeof window.scadaToast === 'function') {
+    if (res.ok) window.scadaToast(`${name}: ${nextOn ? 'Đã bật' : 'Đã tắt'} · ${ms}ms`, 'ok');
+    else window.scadaToast(`${name}: ${res.message || 'Lệnh bị từ chối'}`, 'crit');
+  }
 }
 
 function actuatorCard(a, root) {

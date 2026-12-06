@@ -146,7 +146,7 @@ function collapseRedundantBlocks() {
   }
 }
 
-/** Thay nhãn AI LIVE giả trên thẻ Camera Giám Sát Mũi Tàu (Overview) bằng nhãn trung tính và thu gọn chiều cao trống. */
+/** Ẩn thẻ Camera Giám Sát Mũi Tàu trống ở cuối tab Overview (đã chuyển vào tab Camera mũi tàu của Center Stage) và cân lại 2 thẻ Vị trí + Trạng thái. */
 function cleanOverviewCameraCard() {
   const tab = document.getElementById('page-tab-overview');
   if (!tab) return;
@@ -155,18 +155,13 @@ function cleanOverviewCameraCard() {
     const cardEl = h2.closest('.lg-card, .bg-surface-card');
     if (!cardEl || cardEl.dataset.ahCamCleaned) continue;
     cardEl.dataset.ahCamCleaned = '1';
-    const livePill = cardEl.querySelector('.lg-pill');
-    if (livePill && /AI LIVE/i.test(livePill.textContent || '')) {
-      livePill.className = 'lg-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-300/80 dark:border-slate-600/80 text-[10px] font-semibold whitespace-nowrap';
-      livePill.replaceChildren(
-        Object.assign(document.createElement('span'), { className: 'w-1.5 h-1.5 rounded-full bg-slate-400' }),
-        Object.assign(document.createElement('span'), { textContent: 'Chưa bật cam' })
-      );
-    }
-    const box = cardEl.querySelector('.h-44');
-    if (box) {
-      box.classList.remove('h-44');
-      box.classList.add('h-32');
+    const row = cardEl.parentElement;
+    cardEl.classList.add('hidden');
+    if (row) {
+      const col1 = row.querySelector('.md\\:col-span-4');
+      const col3 = row.querySelector('.md\\:col-span-3');
+      if (col1) { col1.classList.remove('md:col-span-4'); col1.classList.add('md:col-span-7'); }
+      if (col3) { col3.classList.remove('md:col-span-3'); col3.classList.add('md:col-span-5'); }
     }
   }
 }

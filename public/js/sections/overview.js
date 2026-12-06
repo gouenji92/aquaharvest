@@ -212,17 +212,125 @@ function buildVideoStage() {
   }, videoEl, placeholder);
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // Pane 2: Bản đồ GIS Live (di chuyển #real-map-overview vào khung trung tâm khi chọn)
+  const mapSlot = el('div', {
+    id: 'overview-stage-map-slot',
+    class: 'hidden relative w-full h-full min-h-[360px] lg:min-h-[500px] flex-col'
+  });
+
+  // Pane 3: Camera mũi tàu (thay thế khối trống cũ ở cuối trang Overview)
+  const camSlot = el('div', {
+    id: 'overview-stage-cam-slot',
+    class: 'hidden relative w-full h-full min-h-[360px] lg:min-h-[500px] flex-col items-center justify-center gap-3 p-6 text-center bg-gradient-to-br from-slate-900/90 via-slate-900/80 to-teal-950/85'
+  },
+    el('div', { class: 'w-14 h-14 rounded-2xl bg-teal-500/15 border border-teal-400/35 flex items-center justify-center text-teal-300 shadow-inner' },
+      icon('videocam', 28)),
+    el('div', { class: 'flex flex-col items-center gap-1' },
+      el('div', { class: 'font-headline font-bold text-sm text-white tracking-tight' }, 'Camera Giám Sát Mũi Tàu (AI YOLO)'),
+      el('span', { class: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/80 border border-slate-600/70 text-[10px] font-mono text-slate-300' },
+        el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-400' }), 'CAM-01 · Chưa bật luồng trực tiếp')),
+    el('p', { class: 'text-xs text-slate-400 max-w-sm leading-relaxed' }, 'Mở phân hệ Camera AI để kích hoạt luồng nhận diện lục bình & rác nhựa theo thời gian thực (WebRTC / Roboflow).'),
+    el('button', {
+      type: 'button',
+      onclick: () => typeof window !== 'undefined' && window.switchTab && window.switchTab('tab-camera'),
+      class: 'lg-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer'
+    }, 'Mở Tab Camera AI →'));
+
+  stage.append(mapSlot, camSlot);
+
+  let mapHomeParent = null;
+  let mapHomeNext = null;
+  let movedMapBox = null;
+
+  const invalidateMap = () => {
+    if (typeof window === 'undefined') return;
+    const fire = () => {
+      if (typeof window.ahInvalidateMaps === 'function') window.ahInvalidateMaps();
+      window.dispatchEvent(new Event('resize'));
+    };
+    requestAnimationFrame(() => { fire(); setTimeout(fire, 90); });
+  };
+
+  const restoreMapToHome = () => {
+    if (!movedMapBox || !mapHomeParent) return;
+    movedMapBox.classList.remove('h-full', 'min-h-[360px]', 'lg:min-h-[500px]', 'flex-1');
+    movedMapBox.classList.add('h-52');
+    if (mapHomeNext && mapHomeNext.parentElement === mapHomeParent) {
+      mapHomeParent.insertBefore(movedMapBox, mapHomeNext);
+    } else {
+      mapHomeParent.append(movedMapBox);
+    }
+    movedMapBox = null;
+    invalidateMap();
+  };
+
+  const moveMapToStage = () => {
+    if (typeof document === 'undefined') return;
+    const mapEl = document.getElementById('real-map-overview');
+    const mapBox = mapEl && mapEl.parentElement;
+    if (!mapBox || mapBox.parentElement === mapSlot) { invalidateMap(); return; }
+    mapHomeParent = mapBox.parentElement;
+    mapHomeNext = mapBox.nextSibling;
+    movedMapBox = mapBox;
+    mapBox.classList.remove('h-52');
+    mapBox.classList.add('h-full', 'min-h-[360px]', 'lg:min-h-[500px]', 'flex-1');
+    mapSlot.append(mapBox);
+    invalidateMap();
+  };
+
+  const videoBadge = el('span', { class: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap' },
+    el('span', { class: 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' }), 'AUTOPLAY');
+
+  const videoControls = el('div', { class: 'flex items-center gap-1.5 shrink-0' }, videoBadge, muteBtn);
+
+  const MODE_DEFS = [
+    ['video', 'Video 3D'],
+    ['map', 'Bản đồ GIS Live'],
+    ['camera', 'Camera mũi tàu']
+  ];
+  const modeBtns = MODE_DEFS.map(([mode, label]) => el('button', {
+    type: 'button',
+    'data-stage-mode': mode,
+    'aria-pressed': String(mode === 'video'),
+    class: `lg-stage-tab ${mode === 'video' ? 'lg-stage-tab-active' : ''}`
+  }, label));
+
+  const setStageMode = (mode) => {
+    modeBtns.forEach((b) => {
+      const active = b.dataset.stageMode === mode;
+      b.setAttribute('aria-pressed', String(active));
+      b.classList.toggle('lg-stage-tab-active', active);
+    });
+    const isVideo = mode === 'video';
+    const isMap = mode === 'map';
+    const isCam = mode === 'camera';
+
+    if (!isMap) restoreMapToHome();
+    videoEl.classList.toggle('hidden', !isVideo || placeholder.classList.contains('flex'));
+    placeholder.classList.toggle('hidden', !isVideo || !placeholder.classList.contains('flex'));
+    videoControls.classList.toggle('hidden', !isVideo);
+
+    mapSlot.classList.toggle('hidden', !isMap);
+    mapSlot.classList.toggle('flex', isMap);
+    camSlot.classList.toggle('hidden', !isCam);
+    camSlot.classList.toggle('flex', isCam);
+
+    if (isMap) moveMapToStage();
+    if (isVideo) tryPlay();
+  };
+
+  modeBtns.forEach((b) => b.addEventListener('click', () => setStageMode(b.dataset.stageMode)));
+
   return el('section', {
     class: `${CARD} border-t-4 border-t-teal-500 flex-1 min-w-0 flex flex-col gap-2.5`
   },
     el('div', { class: 'flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant dark:border-dark-border pb-2' },
       el('div', { class: 'flex items-center gap-2 min-w-0' },
         badge('videocam', 'teal', 'w-7 h-7', 16),
-        el('h2', { class: 'font-headline font-bold text-xs uppercase tracking-wide text-teal-700 dark:text-teal-300 truncate' }, 'Khung Video Trung Tâm')),
-      el('div', { class: 'flex items-center gap-1.5 shrink-0' },
-        el('span', { class: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300' },
-          el('span', { class: 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' }), 'AUTOPLAY · LOCKED'),
-        muteBtn)),
+        el('h2', { class: 'font-headline font-bold text-xs uppercase tracking-wide text-teal-700 dark:text-teal-300 truncate' }, 'Sân Khấu Trực Quan Trung Tâm')),
+      el('div', { class: 'flex flex-wrap items-center gap-2' },
+        el('div', { class: 'lg-stage-tabs', role: 'group', 'aria-label': 'Chế độ hiển thị khung trung tâm' }, ...modeBtns),
+        videoControls)),
     stage);
 }
 

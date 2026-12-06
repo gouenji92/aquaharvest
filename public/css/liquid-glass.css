@@ -750,7 +750,374 @@ html.dark .leaflet-container,
 }
 
 /* --------------------------------------------------------------------------
-   14. Accessibility: Reduced Motion & Reduced Transparency Fallbacks
+   14. SCADA ISA-101 UX Components (v3)
+   Telemetry Strip · Source Pill · Stage Tabs · Nav Groups · Toasts · Confirm
+   -------------------------------------------------------------------------- */
+
+/* 14.1 Persistent Ultra-Slim Telemetry Strip (~36px, sticky below topbar) */
+.lg-telemetry-strip,
+html .lg-app .lg-telemetry-strip {
+  position: sticky;
+  top: var(--lg-topbar-h, 56px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.25rem 0.85rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--lg-chrome) !important;
+  -webkit-backdrop-filter: var(--lg-blur-chrome) !important;
+  backdrop-filter: var(--lg-blur-chrome) !important;
+  border-bottom: 1px solid var(--lg-border) !important;
+  box-shadow: inset 0 1px 0 var(--lg-specular-inner), 0 4px 16px -8px rgba(0, 8, 22, 0.28) !important;
+  color: var(--lg-ink);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-telemetry-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.lg-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--lg-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-strip-item:first-child {
+  padding-left: 0;
+}
+
+.lg-strip-item:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.lg-strip-label {
+  color: var(--lg-ink-muted);
+  font-weight: 600;
+}
+
+.lg-strip-val {
+  color: var(--lg-ink);
+  font-weight: 700;
+}
+
+.lg-strip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--lg-ok);
+  flex-shrink: 0;
+}
+
+.lg-strip-item[data-state="ok"] .lg-strip-dot { background-color: var(--lg-ok); }
+.lg-strip-item[data-state="warn"] .lg-strip-dot { background-color: var(--lg-warn); }
+.lg-strip-item[data-state="warn"] .lg-strip-val { color: var(--lg-warn); }
+.lg-strip-item[data-state="crit"] .lg-strip-dot { background-color: var(--lg-crit); }
+.lg-strip-item[data-state="crit"] .lg-strip-val { color: var(--lg-crit); }
+.lg-strip-item[data-state="cyan"] .lg-strip-dot { background-color: var(--lg-cyan); }
+.lg-strip-item[data-state="cyan"] .lg-strip-val { color: var(--lg-cyan); }
+
+/* 14.2 Header Telemetry Source Pill (SIM MODE / ESP32 LIVE / MẤT TÍN HIỆU) */
+.lg-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 26px;
+  padding: 0.18rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--lg-border-strong);
+  background: var(--lg-surface-subtle);
+  -webkit-backdrop-filter: var(--lg-blur-subtle);
+  backdrop-filter: var(--lg-blur-subtle);
+  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-source-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.lg-source-sim {
+  background: var(--lg-warn-bg) !important;
+  border-color: var(--lg-warn-border) !important;
+  color: var(--lg-warn);
+}
+
+.lg-source-live {
+  background: var(--lg-ok-bg) !important;
+  border-color: var(--lg-ok-border) !important;
+  color: var(--lg-ok);
+}
+
+.lg-source-live::before {
+  animation: lgSourcePulse 1.8s ease-in-out infinite;
+}
+
+.lg-source-stale {
+  background: var(--lg-crit-bg) !important;
+  border-color: var(--lg-crit-border) !important;
+  color: var(--lg-crit);
+}
+
+@keyframes lgSourcePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.82); }
+}
+
+/* 14.3 Overview 3-Mode Center Stage Segmented Switcher */
+.lg-stage-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: var(--lg-surface-subtle) !important;
+  -webkit-backdrop-filter: var(--lg-blur-subtle) !important;
+  backdrop-filter: var(--lg-blur-subtle) !important;
+  border: 1px solid var(--lg-border) !important;
+  box-shadow: var(--lg-shadow-subtle) !important;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lg-stage-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.lg-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0.35rem 0.78rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lg-ink-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--lg-dur) var(--lg-ease),
+              opacity var(--lg-dur) var(--lg-ease),
+              box-shadow var(--lg-dur) var(--lg-ease);
+}
+
+.lg-stage-tab:hover {
+  color: var(--lg-ink);
+  opacity: 0.96;
+}
+
+.lg-stage-tab-active,
+.lg-stage-tab[aria-selected="true"],
+.lg-stage-tab[aria-pressed="true"] {
+  background: var(--lg-surface-elevated) !important;
+  border-color: var(--lg-cyan-border) !important;
+  color: var(--lg-cyan) !important;
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 12px -4px rgba(0, 140, 178, 0.28) !important;
+}
+
+/* 14.4 Sidebar 2-Group Navigation Section Divider Label */
+.lg-nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0 0.25rem;
+  padding: 0.45rem 0.65rem 0.15rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lg-ink-subtle);
+  border-top: 1px solid var(--lg-border);
+  user-select: none;
+}
+
+.lg-nav-group-label:first-child {
+  margin-top: 0;
+  padding-top: 0.2rem;
+  border-top: 0;
+}
+
+/* 14.5 Bottom-Right Floating Command ACK Toast Stack */
+.lg-toast-stack {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  max-width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.lg-toast {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  background: var(--lg-surface-elevated) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--lg-border-strong) !important;
+  border-left: 3.5px solid var(--lg-cyan) !important;
+  box-shadow: var(--lg-shadow-hover) !important;
+  color: var(--lg-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  animation: lgToastIn 200ms var(--lg-ease) both;
+  transition: transform var(--lg-dur) var(--lg-ease),
+              opacity var(--lg-dur) var(--lg-ease);
+}
+
+.lg-toast-ok {
+  border-left-color: var(--lg-ok) !important;
+}
+
+.lg-toast-warn {
+  border-left-color: var(--lg-warn) !important;
+}
+
+.lg-toast-crit {
+  border-left-color: var(--lg-crit) !important;
+}
+
+.lg-toast-info {
+  border-left-color: var(--lg-cyan) !important;
+}
+
+@keyframes lgToastIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 14.6 Centered Liquid Glass Hazardous-Command Confirmation Modal */
+.lg-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 10, 21, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.lg-confirm-backdrop[hidden],
+.lg-confirm-backdrop.hidden {
+  display: none !important;
+}
+
+.lg-confirm-modal {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 1.35rem 1.45rem;
+  border-radius: 18px;
+  background: var(--lg-surface-elevated) !important;
+  -webkit-backdrop-filter: var(--lg-blur-chrome) !important;
+  backdrop-filter: var(--lg-blur-chrome) !important;
+  border: 1px solid var(--lg-border-strong) !important;
+  box-shadow: var(--lg-shadow-hover) !important;
+  color: var(--lg-ink);
+  animation: lgModalIn 180ms var(--lg-ease) both;
+}
+
+.lg-confirm-modal h3,
+.lg-confirm-title {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--lg-ink);
+}
+
+.lg-confirm-modal p,
+.lg-confirm-message {
+  margin: 0 0 1.15rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--lg-ink-muted);
+}
+
+.lg-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.lg-confirm-cancel {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--lg-radius-ctl);
+  border: 1px solid var(--lg-border-strong);
+  background: var(--lg-surface-subtle);
+  color: var(--lg-ink);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--lg-dur) var(--lg-ease), opacity var(--lg-dur) var(--lg-ease);
+}
+
+.lg-confirm-cancel:hover {
+  opacity: 0.92;
+}
+
+.lg-confirm-danger {
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: var(--lg-radius-ctl);
+  border: 1px solid rgba(254, 202, 202, 0.72);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 20px -6px rgba(153, 27, 27, 0.60);
+  transition: transform var(--lg-dur) var(--lg-ease), box-shadow var(--lg-dur) var(--lg-ease);
+}
+
+.lg-confirm-danger:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 12px 24px -6px rgba(185, 28, 28, 0.72);
+}
+
+@keyframes lgModalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   15. Accessibility: Reduced Motion & Reduced Transparency Fallbacks
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .lg-app *,
@@ -762,7 +1129,11 @@ html.dark .leaflet-container,
   .lg-btn,
   .lg-btn-primary,
   .lg-btn-estop,
-  .lg-tab {
+  .lg-tab,
+  .lg-stage-tab,
+  .lg-source-live::before,
+  .lg-toast,
+  .lg-confirm-modal {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
