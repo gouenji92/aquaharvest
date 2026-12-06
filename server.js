@@ -138,17 +138,39 @@ app.get('/verify/:batchCode?', (req, res) => {
 });
 
 // ------------------------------------------------------------------------------
-// WAYPOINTS & KINEMATICS FOR KÊNH NHIÊU LỘC - THỊ NGHÈ
-// ------------------------------------------------------------------------------
-const NHIEU_LOC_WAYPOINTS = [
-  { lat: 10.79185, lng: 106.68255, name: 'Cầu Công Lý' },
-  { lat: 10.79395, lng: 106.68690, name: 'Khúc uốn Nhiêu Lộc 1' },
-  { lat: 10.79495, lng: 106.69155, name: 'Cầu Kiệu' },
-  { lat: 10.79245, lng: 106.69685, name: 'Cầu Hoàng Hoa Thám' },
-  { lat: 10.78975, lng: 106.70160, name: 'Cầu Bùi Hữu Nghĩa' },
-  { lat: 10.78855, lng: 106.70565, name: 'Cầu Thị Nghè' }
+// WAYPOINTS & KINEMATICS FOR KÊNH NHIÊU LỘC - THỊ NGHÈ (48 đỉnh tim lòng kênh OSM, sai số <= 5m)
+const CANAL_COORDS = [
+  [10.79175, 106.68215, 'Cầu Công Lý'], [10.79224, 106.68302], [10.79240, 106.68369], [10.79242, 106.68437],
+  [10.79223, 106.68571], [10.79238, 106.68605], [10.79273, 106.68632], [10.79303, 106.68639],
+  [10.79330, 106.68630], [10.79415, 106.68528], [10.79475, 106.68499], [10.79633, 106.68485],
+  [10.79658, 106.68496], [10.79684, 106.68520], [10.79695, 106.68542], [10.79697, 106.68571],
+  [10.79671, 106.68614], [10.79518, 106.68687], [10.79500, 106.68702], [10.79486, 106.68731, 'Cầu Trần Khánh Dư'],
+  [10.79488, 106.68769], [10.79556, 106.68909], [10.79579, 106.69055], [10.79578, 106.69092, 'Cầu Kiệu'],
+  [10.79559, 106.69148], [10.79486, 106.69263], [10.79482, 106.69287], [10.79499, 106.69390],
+  [10.79490, 106.69425], [10.79476, 106.69441], [10.79451, 106.69452], [10.79398, 106.69451],
+  [10.79371, 106.69459], [10.79351, 106.69479], [10.79344, 106.69498], [10.79365, 106.69684, 'Cầu Hoàng Hoa Thám'],
+  [10.79350, 106.69952], [10.79287, 106.70292], [10.79209, 106.70563], [10.79168, 106.70635, 'Cầu Bùi Hữu Nghĩa'],
+  [10.79128, 106.70674], [10.79087, 106.70698], [10.78896, 106.70763], [10.78837, 106.70806],
+  [10.78773, 106.70874], [10.78751, 106.70921], [10.78746, 106.70965], [10.78775, 106.71159, 'Cầu Thị Nghè']
 ];
+const NHIEU_LOC_WAYPOINTS = CANAL_COORDS.map(([lat, lng, name], i) => ({
+  lat, lng, name: name || `Lòng kênh #${i + 1}`
+}));
 let currentWaypointIdx = 0;
+let waypointDir = 1;
+let rtbWaypointIdx = null;
+
+function nearestCanalIndex(lat, lng) {
+  let bestIdx = 0;
+  let bestD2 = Infinity;
+  for (let i = 0; i < NHIEU_LOC_WAYPOINTS.length; i++) {
+    const dy = (NHIEU_LOC_WAYPOINTS[i].lat - lat) * 111320;
+    const dx = (NHIEU_LOC_WAYPOINTS[i].lng - lng) * 109350;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+  }
+  return bestIdx;
+}
 
 // Thiết bị thật/ESP32 gửi telemetry qua /api/telemetry/ingest hoặc MQTT -> chỉ dùng dữ liệu từ ESP32 khi runtimeMode === 'HARDWARE'
 let runtimeMode = process.env.HARDWARE_ONLY === '0' ? 'SIM' : 'HARDWARE';
@@ -360,8 +382,8 @@ function generateInitialShiftTelemetry() {
     const wpA = NHIEU_LOC_WAYPOINTS[wpIndex];
     const wpB = NHIEU_LOC_WAYPOINTS[wpIndex + 1];
 
-    const lat = wpA.lat + (wpB.lat - wpA.lat) * subProgress + (Math.sin(i * 0.4) * 0.00015);
-    const lng = wpA.lng + (wpB.lng - wpA.lng) * subProgress + (Math.cos(i * 0.4) * 0.00015);
+    const lat = wpA.lat + (wpB.lat - wpA.lat) * subProgress + (Math.sin(i * 0.4) * 0.000015);
+    const lng = wpA.lng + (wpB.lng - wpA.lng) * subProgress + (Math.cos(i * 0.4) * 0.000015);
     const heading = 65.0 + Math.sin(i * 0.3) * 20.0;
     const speed = 0.80 + Math.sin(i * 0.5) * 0.12;
 
@@ -1944,6 +1966,8 @@ app.post('/api/simulation/scenario', (req, res) => {
       dbStore.navigation.is_inside_geofence = true;
       dbStore.navigation.nav_mode = 'AUTO';
       currentWaypointIdx = 0;
+      waypointDir = 1;
+      rtbWaypointIdx = null;
       dbStore.navigation.latitude = NHIEU_LOC_WAYPOINTS[0].lat;
       dbStore.navigation.longitude = NHIEU_LOC_WAYPOINTS[0].lng;
       dbStore.navigation.heading_deg = 65.0;
@@ -2256,9 +2280,12 @@ setInterval(() => {
     const dx = dLng * 109350; // meters east
     const distMeters = Math.hypot(dx, dy);
 
-    // Check if reached waypoint (< 5 meters) -> switch to next waypoint
-    if (distMeters < 5.0) {
-      currentWaypointIdx = (currentWaypointIdx + 1) % NHIEU_LOC_WAYPOINTS.length;
+    // Chạm đỉnh lòng kênh (< 6m) -> bám tiếp đỉnh kế theo chiều xuôi/ngược dọc sông (không cắt ngang bờ)
+    rtbWaypointIdx = null;
+    if (distMeters < 6.0) {
+      if (currentWaypointIdx >= NHIEU_LOC_WAYPOINTS.length - 1) waypointDir = -1;
+      else if (currentWaypointIdx <= 0) waypointDir = 1;
+      currentWaypointIdx = Math.max(0, Math.min(NHIEU_LOC_WAYPOINTS.length - 1, currentWaypointIdx + waypointDir));
     } else {
       // Calculate true bearing (0° North, 90° East)
       const targetBearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
@@ -2287,18 +2314,28 @@ setInterval(() => {
       dbStore.navigation.drift_speed_ms = Number((0.08 + Math.random() * 0.05).toFixed(2));
     }
   } else if (!skipSim && dbStore.navigation.nav_mode === 'RETURN_TO_BASE') {
-    // Return to Base: Cầu Công Lý Dock (WP 0)
-    const baseWp = NHIEU_LOC_WAYPOINTS[0];
-    const dLat = baseWp.lat - dbStore.navigation.latitude;
-    const dLng = baseWp.lng - dbStore.navigation.longitude;
+    // Return to Base: bám ngược từng đỉnh tim lòng Kênh Nhiêu Lộc về Cầu Công Lý Dock (WP 0), không cắt qua bờ
+    if (rtbWaypointIdx === null) {
+      rtbWaypointIdx = nearestCanalIndex(dbStore.navigation.latitude, dbStore.navigation.longitude);
+    }
+    const targetWp = NHIEU_LOC_WAYPOINTS[rtbWaypointIdx];
+    const dLat = targetWp.lat - dbStore.navigation.latitude;
+    const dLng = targetWp.lng - dbStore.navigation.longitude;
     const dy = dLat * 111320;
     const dx = dLng * 109350;
     const distMeters = Math.hypot(dx, dy);
 
-    if (distMeters < 5.0) {
-      dbStore.navigation.speed_kmh = 0.0;
-      dbStore.power.motor_left_pwm = 0;
-      dbStore.power.motor_right_pwm = 0;
+    if (distMeters < 6.0) {
+      if (rtbWaypointIdx > 0) {
+        rtbWaypointIdx -= 1;
+        currentWaypointIdx = rtbWaypointIdx;
+      } else {
+        dbStore.navigation.latitude = targetWp.lat;
+        dbStore.navigation.longitude = targetWp.lng;
+        dbStore.navigation.speed_kmh = 0.0;
+        dbStore.power.motor_left_pwm = 0;
+        dbStore.power.motor_right_pwm = 0;
+      }
     } else {
       const baseBearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
       dbStore.navigation.heading_deg = Number(baseBearing.toFixed(1));
@@ -2308,6 +2345,8 @@ setInterval(() => {
       dbStore.navigation.longitude = Number((dbStore.navigation.longitude + (stepMeters * Math.sin(rad)) / 109350).toFixed(6));
       dbStore.navigation.speed_kmh = 1.05;
     }
+  } else {
+    rtbWaypointIdx = null;
   }
 
   // 2. CONVEYOR HARVESTING MASS & CLEANED AREA ACCUMULATION

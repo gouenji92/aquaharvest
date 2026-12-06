@@ -926,17 +926,12 @@ export function buildBoat3DStage() {
       const isEstop = nav.nav_mode === 'EMERGENCY_HALT';
       const stall = (p.conveyor_current_a || 0) > 12;
 
-      const speed = isEstop ? 0 : Math.abs(nav.speed_kmh || 0);
       const lPwmLive = isEstop ? 0 : (driveState.fwd || driveState.turn ? (driveState.fwd * 185 - driveState.turn * 125) : (p.motor_left_pwm || (a.motor ? 120 : 0)));
       const rPwmLive = isEstop ? 0 : (driveState.fwd || driveState.turn ? (driveState.fwd * 185 + driveState.turn * 125) : (p.motor_right_pwm || (a.motor ? 120 : 0)));
-      const thrustFwd = (lPwmLive + rPwmLive) / 370; // -1 .. +1
-      const thrustTurn = (rPwmLive - lPwmLive) / 250; // xoay mũi trái/phải
 
-      // Tàu nghiêng & xoay theo lệnh lái thực tế
-      rig.root.position.y = Math.sin(t * 2.0) * 0.045;
-      rig.root.rotation.y += thrustTurn * dt * 1.15;
-      rig.root.rotation.z = Math.sin(t * 1.4) * 0.02 + thrustFwd * 0.04;
-      rig.root.rotation.x = Math.cos(t * 1.7) * 0.018 + thrustTurn * 0.06;
+      // Thân tàu đứng yên cố định (không giả lập lênh đênh), chỉ đồng bộ các động cơ/cơ cấu
+      rig.root.position.set(0, 0, 0);
+      rig.root.rotation.set(0, 0, 0);
 
       // 1. Dao cắt xoay thực tế
       if (a.cutter && !isEstop) {

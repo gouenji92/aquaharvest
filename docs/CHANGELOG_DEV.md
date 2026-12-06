@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T22:47:00+07:00] — Quỹ đạo RTB bám tim lòng sông (48 đỉnh OSM) & cố định thân tàu 3D đứng yên
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `server.js` (`CANAL_COORDS`, `NHIEU_LOC_WAYPOINTS`, `nearestCanalIndex`, ticker `runAutoNav` và `RETURN_TO_BASE`); `public/js/sections/boat-3d.js` (cố định `rig.root.position/rotation = 0`)
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Navigation GIS Kênh Nhiêu Lộc - Thị Nghè & Sân khấu 3D SCADA
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T22:47:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 20 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Đồng bộ nguồn tọa độ 48 đỉnh tim lòng Kênh Nhiêu Lộc giữa `server.js` và `real-map.js`, không cần tính toán định tuyến ngoài.
+  - **Nghiệp vụ & An toàn:** Ngăn lỗi quỹ đạo `RETURN_TO_BASE` (và vòng lặp `AUTO`) bay thẳng cắt ngang bờ đường Trường Sa / khu dân cư; tàu luôn lùi tuần tự từng khúc uốn dưới lòng sông về Cầu Công Lý Dock.
+  - **Giao diện & Độ ổn định:** Thân tàu 3D đứng yên hoàn toàn (bỏ hiệu ứng lênh đênh/lắc), chỉ các động cơ/cơ cấu (chân vịt, dao cắt, băng tải, tay robot, buồng ép, cửa xả, đèn hiệu) chạy đồng bộ trực tiếp với điều khiển.
+
 ## [2026-12-06T22:41:00+07:00] — Sân khấu 3D: gộp 6 trạng thái cơ cấu vào 1 bảng duy nhất & gỡ lưới dưới thuyền
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoat3DStage`: gộp 6 chip HUD vào `statusTable` dạng bảng 6 cột, gỡ `GridHelper` và `scene.fog`)
