@@ -3,6 +3,7 @@ import { el, bind } from '../control/ui.js';
 import { ACTUATORS, maintenanceWarnings } from '../control/views.js';
 import { CARD, THEMES, badge, icon, chip, led, bar } from './kit.js';
 import { actuatorArt, battery, tank, weatherArt, gauge } from './art.js';
+import { buildBoat3DStage } from './boat-3d.js';
 
 const EDGE_L = {
   teal: 'border-l-teal-500',
@@ -206,10 +207,14 @@ function buildVideoStage() {
     placeholder.classList.add('flex');
   });
 
+  // Pane 0 (mặc định): Mô hình 3D Live tương tác (Three.js Digital Twin)
+  const boat3d = buildBoat3DStage();
+
   const stage = el('div', {
     id: 'overview-video-stage',
     class: 'relative flex-1 w-full min-h-[360px] lg:min-h-[500px] rounded-lg overflow-hidden bg-[#0B0F19] border border-outline-variant/60 dark:border-dark-border flex items-center justify-center select-none'
-  }, videoEl, placeholder);
+  }, boat3d.el, videoEl, placeholder);
+  videoEl.classList.add('hidden');
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Pane 2: Bản đồ GIS Live (di chuyển #real-map-overview vào khung trung tâm khi chọn)
@@ -288,18 +293,19 @@ function buildVideoStage() {
   const videoBadge = el('span', { class: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap' },
     el('span', { class: 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' }), 'AUTOPLAY');
 
-  const videoControls = el('div', { class: 'flex items-center gap-1.5 shrink-0' }, videoBadge, muteBtn);
+  const videoControls = el('div', { class: 'hidden flex items-center gap-1.5 shrink-0' }, videoBadge, muteBtn);
 
   const MODE_DEFS = [
-    ['video', 'Video 3D'],
+    ['3d', 'Mô hình 3D Live'],
     ['map', 'Bản đồ GIS Live'],
+    ['video', 'Video 3D'],
     ['camera', 'Camera mũi tàu']
   ];
   const modeBtns = MODE_DEFS.map(([mode, label]) => el('button', {
     type: 'button',
     'data-stage-mode': mode,
-    'aria-pressed': String(mode === 'video'),
-    class: `lg-stage-tab ${mode === 'video' ? 'lg-stage-tab-active' : ''}`
+    'aria-pressed': String(mode === '3d'),
+    class: `lg-stage-tab ${mode === '3d' ? 'lg-stage-tab-active' : ''}`
   }, label));
 
   const setStageMode = (mode) => {
@@ -308,11 +314,14 @@ function buildVideoStage() {
       b.setAttribute('aria-pressed', String(active));
       b.classList.toggle('lg-stage-tab-active', active);
     });
+    const is3d = mode === '3d';
     const isVideo = mode === 'video';
     const isMap = mode === 'map';
     const isCam = mode === 'camera';
 
     if (!isMap) restoreMapToHome();
+    boat3d.el.classList.toggle('hidden', !is3d);
+    boat3d.setVisible(is3d);
     videoEl.classList.toggle('hidden', !isVideo || placeholder.classList.contains('flex'));
     placeholder.classList.toggle('hidden', !isVideo || !placeholder.classList.contains('flex'));
     videoControls.classList.toggle('hidden', !isVideo);

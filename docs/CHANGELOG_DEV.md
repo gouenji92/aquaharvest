@@ -2,6 +2,21 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:36:30+07:00] — Dựng mô hình Digital Twin 3D tàu AquaHarvest thời gian thực (Three.js)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/boat-3d.js` (mới): tái thiết kế mô hình 3D catamaran chuẩn theo video `promo.mp4` (2 phao xanh, khung giàn nhôm, mái pin mặt trời, radar/camera mũi, 2 trụ dao cắt xoay, băng tải thanh gạt + phễu V + lục bình trôi, cặp cánh tay robot trắng-cam + thùng nhựa trong suốt, buồng ép đỏ lên/xuống, khoang chứa lưới dâng theo `% tải`, cửa xả đuôi mở nghiêng, 2 chân vịt xoay theo PWM và đèn beacon cảnh báo E-Stop/RTB) kèm điều khiển xoay 360°/zoom + 4 góc nhìn nhanh + HUD cơ cấu realtime.
+    - `public/js/sections/overview.js`: tích hợp `Mô hình 3D Live` làm tab mặc định đầu tiên ở khung trung tâm (cạnh `Bản đồ GIS Live`, `Video 3D`, `Camera mũi tàu`).
+  - **Skills Applied:** `ponytail`, `ui-styling`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Digital Twin 3D Realtime Visualization.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:36:30+07:00`
+  - Trạng thái kiểm tra: `node --check`, `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 16/16 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Nạp Three.js ESM từ CDN, tự dừng `requestAnimationFrame` khi ẩn tab hoặc chuyển chế độ, dọn dẹp WebGL khi đóng trang; không tăng kích thước bundle server.
+  - **Nghiệp vụ & An toàn:** Liên kết trực tiếp với 5 cơ cấu, PWM chân vịt, khoang chứa và trạng thái E-Stop/Stall/RTB trên cả 2 mode Giả lập và Thiết bị thật (ESP32).
+  - **Giao diện & Độ ổn định:** Trực quan hóa sống động chuẩn Industrial SCADA Digital Twin, xoay 360° mượt mà.
+
 ## [2026-12-06T19:25:00+07:00] — Bổ sung công tắc chuyển 2 chế độ vận hành trực tiếp (Giả lập SIM ↔ Thiết bị thật HARDWARE)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `server.js` (chuyển `HARDWARE_ONLY` thành `runtimeMode` động kèm `isHardwareOnly()`, thêm `GET /api/system/mode` & `POST /api/system/mode` broadcast `SYSTEM_MODE_CHANGED` qua `/ws/operations` + gửi ngay `broadcastTelemetry()`, đính kèm `system_mode` & `hardware_live` trong `/healthz`, `/api/telemetry/latest` và gói WS), `public/index.html` & `index.html` (đồng bộ SHA-256 `91CD8A91...`: thêm nút chuyển 2 chế độ `#system-mode-switch` `Giả lập` ↔ `Thiết bị thật` trên header, `switchSystemMode()`/`applySystemModeUI()`/`loadInitialSystemMode()`, cập nhật `#header-source-pill` & `#strip-mode` theo trạng thái `SIM` / `ESP32 LIVE` / `CHỜ ESP32`, chặn bộ giả lập cục bộ khi đang ở `HARDWARE`), `public/js/control/data-hub.js` & `public/js/control/views.js` (đồng bộ `state.systemMode`/`state.hardwareLive` qua sự kiện `aquaharvest:mode-change` và WS, khóa tuyệt đối `startMock()`/`mockTelemetry()` trong chế độ `HARDWARE`, hiển thị rõ `ESP32 trực tiếp` / `Chờ tín hiệu ESP32` / `Chế độ giả lập`).
