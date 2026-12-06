@@ -157,7 +157,8 @@ Sau MỖI lần sửa code (trước khi kết thúc lượt trả lời), BẮT
 
 - Không commit các file chứa secret `.env`, cache `node_modules/`, `*.log`, file nhị phân tạm thời.
 - Conventional Commits: `<type>(<scope>): <mô tả>` (ví dụ: `fix(safety): enforce conveyor stall cutoff at 12A`, `feat(ui): add 5-axis radar sensor calibration chart`).
-- Luôn kiểm tra `node tests/safety_test.js` đạt 5/5 PASS trước khi yêu cầu tạo commit.
+- Luôn kiểm tra `node tests/safety_test.js` đạt 5/5 PASS trước khi tạo commit.
+- **Tự động Push & Deploy (bắt buộc sau mỗi lần sửa pass 5/5):** Tự động `git commit` (Conventional Commits) + `git push origin main` (để Render `https://aqua-vlu.onrender.com` tự đồng bộ); nếu có thay đổi trong `public/`, tự động chạy `firebase deploy --only hosting --project aquaharvest-scada-8610 --non-interactive` để phát hành ngay lên `https://aqua-vlu.web.app` mà không cần người dùng nhắc.
 
 ---
 
@@ -173,3 +174,4 @@ Sau MỖI lần sửa code (trước khi kết thúc lượt trả lời), BẮT
 2. Chạy `node tests/safety_test.js` đạt **5/5 PASS (100%)** với độ trễ E-Stop $< 100\text{ms}$.
 3. Cả hai file `public/index.html` và `index.html` được đồng bộ nội dung như nhau.
 4. Ghi nhận đầy đủ nhật ký kỹ thuật vào [`docs/CHANGELOG_DEV.md`](file:///c:/Users/Admin/Downloads/Bot/docs/CHANGELOG_DEV.md).
+5. Tự động `git commit` + `git push origin main` (và chạy `firebase deploy --only hosting --project aquaharvest-scada-8610 --non-interactive` nếu sửa `public/`).

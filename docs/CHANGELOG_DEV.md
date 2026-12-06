@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:12:30+07:00] — Bổ sung quy tắc tự động Commit, Push & Deploy vào AGENTS.md
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `AGENTS.md` (mục 8 & 9 DoD): bổ sung quy tắc tự động `git commit` + `git push origin main` (Render auto-sync) và `firebase deploy --only hosting --project aquaharvest-scada-8610 --non-interactive` (khi sửa `public/`) sau mỗi lần pass kiểm thử an toàn 5/5.
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** Quy trình Git & Definition of Done (AGENTS.md).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:12:30+07:00`
+  - Trạng thái kiểm tra: Chỉ cập nhật quy tắc dự án & changelog, tự động commit và push lên `origin/main`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Quy tắc có hiệu lực lâu dài cho mọi phiên làm việc tiếp theo trong repo này.
+  - **Nghiệp vụ & An toàn:** Vẫn giữ nguyên cổng kiểm định bắt buộc `node tests/safety_test.js` 5/5 PASS trước khi commit/push/deploy.
+  - **Giao diện & Độ ổn định:** Đảm bảo `https://aqua-vlu.web.app` và `https://aqua-vlu.onrender.com` luôn đồng bộ bản mới nhất.
+
 ## [2026-12-06T18:07:30+07:00] — Nâng cấp giao diện SCADA toàn diện sang hệ thống thiết kế Liquid Glass
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/css/liquid-glass.css` (mới — 469 dòng hệ thống token & optical glass cho cả Dark/Light mode), `public/index.html` & `index.html` (đồng bộ SHA-256 `1AD4295F...`, áp dụng `.lg-app`, `.lg-topbar`, `.lg-sidebar`, `.lg-card`, `.lg-kpi`, `.lg-pill`, `.lg-btn`, `.lg-btn-estop`, `.lg-terminal`, `.lg-table`, `.lg-tab`), `public/control.html` (Dark Mode Liquid Glass cho console 6 vùng điều khiển), `public/verify.html` (Light Mode frosted glass cho chứng chỉ truy xuất QR QCVN 01-189:2019).
