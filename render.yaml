@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: aquaharvest-scada-api
+    name: aquaharvest
     runtime: node
     region: singapore
     plan: free

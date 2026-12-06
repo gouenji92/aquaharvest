@@ -5,7 +5,7 @@
   if (typeof window === 'undefined') return;
 
   const STORAGE_KEY = 'aquaharvest_api_base';
-  const DEFAULT_RENDER_API_BASE = 'https://aquaharvest-scada-api.onrender.com';
+  const DEFAULT_RENDER_API_BASE = 'https://aquaharvest.onrender.com';
   const normalize = (u) => String(u || '').trim().replace(/\/+$/, '');
 
   try {

@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T17:44:30+07:00] — Đổi tên dịch vụ Render và URL API mặc định sang aquaharvest.onrender.com
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `render.yaml` (`name: aquaharvest`), `public/js/api-config.js` (`DEFAULT_RENDER_API_BASE = 'https://aquaharvest.onrender.com'`).
+  - **Skills Applied:** `ponytail`, `firebase-hosting-basics`.
+  - **Spec Reference:** Deployment Architecture (Firebase Hosting ↔ Render Backend URL).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T17:44:30+07:00`
+  - Trạng thái kiểm tra: Đẩy commit lên `origin/main` và redeploy Firebase Hosting `aquaharvest-scada-8610`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Thay đổi đúng 2 dòng cấu hình, không đụng tới logic SCADA hay 5 chốt an toàn phần cứng.
+  - **Nghiệp vụ & An toàn:** Đồng bộ endpoint Backend cho cả REST API, WebSocket và tải báo cáo.
+  - **Giao diện & Độ ổn định:** Firebase Hosting trỏ thẳng sang `https://aquaharvest.onrender.com`.
+
 ## [2026-12-06T17:33:00+07:00] — Triển khai Frontend lên Firebase Hosting & chuẩn bị Render Blueprint cho Backend SCADA
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:**
