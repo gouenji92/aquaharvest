@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:41:30+07:00] — Tinh chỉnh hình khối, tỷ lệ & bóng đổ mô hình 3D tàu khớp thiết kế video
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`: thay phao hộp bằng `ExtrudeGeometry` bo tròn ngập nửa nước, khung giàn ống vuông + lan can mũi nối liền băng tải 36°, buồng ép kính trong suốt + trục piston đỏ, lồng chứa lưới mắt cáo texture thật nhô ra đuôi tàu, cánh tay robot 2 khớp cam đặt sát mép băng tải, bật bóng đổ mềm `PCFSoftShadowMap` và thêm góc nhìn `Mặt ngang`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Digital Twin 3D (chính xác theo mặt cắt ngang & góc 3/4 `promo.mp4`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:41:30+07:00`
+  - Trạng thái kiểm tra: `node --check`, `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 16/16 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa 1 file `boat-3d.js`, giữ nguyên toàn bộ kết nối telemetry realtime và 5 chốt an toàn.
+  - **Nghiệp vụ & An toàn:** Thể hiện rõ ràng trực quan từng cơ cấu (dao cắt, băng tải, ép, cửa xả, chân vịt, khoang chứa, đèn E-Stop).
+  - **Giao diện & Độ ổn định:** Bóng đổ thật, vật liệu nhôm/kính/lưới mắt cáo sắc nét, hỗ trợ góc nhìn `3/4` · `Mặt ngang` · `Mũi tàu` · `Từ trên`.
+
 ## [2026-12-06T19:36:30+07:00] — Dựng mô hình Digital Twin 3D tàu AquaHarvest thời gian thực (Three.js)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:**
