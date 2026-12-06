@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T23:18:00+07:00] — Thêm khung Lệnh điều khiển AI realtime (hướng lái, PWM L/R, thu gom & nhật ký lệnh)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`aiCmdCard`, `updateAiCmdPanel`, `bottomRow` chia `ctrlCard` 7/12 + `aiCmdCard` 5/12)
+  - **Skills Applied:** `ui-styling`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — Tab Tổng quan & AI Vision Autopilot (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T23:18:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 24 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Cập nhật trực tiếp từ kết quả `runCamAIDetect` (không gọi thêm API hay tạo vòng lặp phụ), giữ tối đa 3 dòng nhật ký gần nhất.
+  - **Nghiệp vụ & An toàn:** Hiển thị minh bạch mọi lệnh AI phát ra (hướng lái, PWM trái/phải, bật/tắt băng tải + dao cắt) và cảnh báo rõ khi lệnh AI bị chặn bởi khóa an toàn (E-Stop, RTB, đầy khoang, pin yếu, kẹt băng tải).
+  - **Giao diện & Độ ổn định:** Bố cục 2×2 cân đối (hàng trên Tàu 3D 5/12 + Camera mũi tàu 7/12; hàng dưới Điều khiển 7/12 + Lệnh điều khiển AI 5/12), `tabular-nums`, chuẩn Industrial Marine Dark.
+
 ## [2026-12-06T23:08:00+07:00] — Phóng to khung Camera mũi tàu (7/12, cao 340px) & thu gọn thanh Điều khiển
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`boatCard` `md:col-span-5`, `camCard` `md:col-span-7`, chiều cao `h-[300px] lg:h-[340px]`; thu gọn `ctrlCard` thành thanh 1 hàng `sm:grid-cols-6`, D-Pad `w-7 h-6`)

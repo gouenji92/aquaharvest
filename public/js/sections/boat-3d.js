@@ -524,6 +524,42 @@ export function buildBoat3DStage() {
     )
   );
 
+  const aiCmdDot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
+  const aiCmdDir = el('span', { class: 'font-mono text-[10px] font-bold text-slate-200 truncate' }, 'CHỜ CAM THẬT');
+  const aiCmdPwm = el('span', { class: 'font-mono text-[10px] font-bold text-cyan-300 tabular-nums' }, '0 / 0');
+  const aiCmdHarvest = el('span', { class: 'font-mono text-[10px] font-bold text-slate-400 truncate' }, 'DỪNG');
+  const aiCmdMeta = el('span', { class: 'font-mono text-[10px] font-bold text-slate-300 tabular-nums truncate' }, '0 mục tiêu');
+  const aiLogList = el('div', { class: 'flex flex-col gap-0.5 font-mono text-[9.5px] text-slate-400 leading-tight' },
+    el('div', { class: 'text-slate-500' }, 'Bật "Cam thật" trên khung Camera mũi tàu để AI nhận diện & xuất lệnh tự động.')
+  );
+  const aiLogRows = [];
+
+  const updateAiCmdPanel = ({ active = false, dir, left = 0, right = 0, harvestText, harvestTone = 'off', meta, logLine }) => {
+    aiCmdDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 ' + (
+      harvestTone === 'crit' ? 'bg-red-500 animate-pulse' :
+      active ? 'bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse' : 'bg-slate-500'
+    );
+    if (dir !== undefined) aiCmdDir.textContent = dir;
+    aiCmdPwm.textContent = `${left} / ${right}`;
+    if (harvestText !== undefined) {
+      aiCmdHarvest.textContent = harvestText;
+      aiCmdHarvest.className = 'font-mono text-[10px] font-bold truncate ' + (
+        harvestTone === 'on' ? 'text-emerald-400' :
+        harvestTone === 'crit' ? 'text-red-400' :
+        harvestTone === 'warn' ? 'text-amber-300' : 'text-slate-400'
+      );
+    }
+    if (meta !== undefined) aiCmdMeta.textContent = meta;
+    if (logLine) {
+      const ts = new Date().toTimeString().slice(0, 8);
+      aiLogRows.unshift(`${ts} · ${logLine}`);
+      if (aiLogRows.length > 3) aiLogRows.pop();
+      aiLogList.replaceChildren(...aiLogRows.map((line, i) => el('div', {
+        class: i === 0 ? 'text-cyan-200 truncate' : 'text-slate-500 truncate'
+      }, line)));
+    }
+  };
+
   const stopCamAI = () => {
     if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
     aiInFlight = false;
@@ -532,6 +568,7 @@ export function buildBoat3DStage() {
     if (ctx) ctx.clearRect(0, 0, aiOverlay.width, aiOverlay.height);
     aiOverlay.classList.add('hidden');
     aiHudBar.classList.add('hidden');
+    updateAiCmdPanel({ active: false, dir: 'CHỜ CAM THẬT', left: 0, right: 0, harvestText: 'DỪNG', harvestTone: 'off', meta: '0 mục tiêu' });
   };
 
   const runCamAIDetect = async () => {
@@ -590,9 +627,31 @@ export function buildBoat3DStage() {
             body: JSON.stringify({ device_id: devId, action: actCut, source: 'ai' })
           }).catch(() => {});
         }
+        updateAiCmdPanel({
+          active: true,
+          dir: steer.dir,
+          left: steer.left,
+          right: steer.right,
+          harvestText: steer.conveyor ? 'BẬT BĂNG TẢI + DAO' : 'TẠM DỪNG',
+          harvestTone: steer.conveyor ? 'on' : 'off',
+          meta: `${preds.length} mục tiêu · ${ms}ms`,
+          logLine: `${steer.dir} · PWM ${steer.left}/${steer.right} · ${steer.conveyor ? 'VỚT' : 'CHỜ'}`
+        });
+      } else {
+        updateAiCmdPanel({
+          active: false,
+          dir: blocked ? 'KHÓA AN TOÀN' : `${steer.dir} (CHỈ XEM)`,
+          left: 0,
+          right: 0,
+          harvestText: blocked ? 'BỊ KHÓA' : 'TẮT TỰ LÁI',
+          harvestTone: blocked ? 'crit' : 'warn',
+          meta: `${preds.length} mục tiêu · ${ms}ms`,
+          logLine: blocked ? `Chặn lệnh AI (${nav.nav_mode || 'AN TOÀN'})` : undefined
+        });
       }
     } catch (err) {
       aiStatusText.textContent = `AI: ${err.message || 'Đang kết nối...'}`;
+      updateAiCmdPanel({ active: false, dir: 'LỖI AI', left: 0, right: 0, harvestText: 'DỪNG', harvestTone: 'crit', meta: err.message || 'Lỗi kết nối' });
     } finally {
       aiInFlight = false;
     }
@@ -788,9 +847,9 @@ export function buildBoat3DStage() {
     class: 'w-full grid grid-cols-3 sm:grid-cols-6 rounded-lg overflow-hidden bg-slate-900/75 border border-slate-800 divide-x divide-y sm:divide-y-0 divide-slate-800'
   }, hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip);
 
-  // Khung 3: Thanh nút điều khiển & trạng thái thu gọn tối đa, nhường chỗ cho Camera mũi tàu và Tàu 3D
+  // Khung 3: Thanh nút điều khiển & trạng thái thu gọn tối đa (7/12 hàng dưới)
   const ctrlCard = el('div', {
-    class: 'w-full flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'md:col-span-7 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
     el('div', { class: 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-950/90 border-b border-slate-800/90' },
       el('div', { class: 'flex items-center gap-2' },
@@ -805,11 +864,40 @@ export function buildBoat3DStage() {
     )
   );
 
+  // Khung 4: Riêng khung thể hiện lệnh điều khiển của AI (5/12 hàng dưới)
+  const makeAiCell = (lbl, valEl) => el('div', { class: 'flex flex-col gap-0.5 px-2 py-1 min-w-0' },
+    el('span', { class: 'text-[8px] font-medium uppercase tracking-wider text-slate-400 leading-none' }, lbl),
+    valEl
+  );
+  const aiCmdCard = el('div', {
+    id: 'boat3d-ai-cmd-panel',
+    class: 'md:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+  },
+    el('div', { class: 'flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-950/90 border-b border-slate-800/90' },
+      el('span', { class: 'inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 whitespace-nowrap' },
+        aiCmdDot, 'Lệnh điều khiển AI'),
+      el('span', { class: 'text-[9px] font-mono text-slate-400 whitespace-nowrap' }, 'Vision Autopilot')
+    ),
+    el('div', { class: 'flex-1 flex flex-col justify-between gap-1.5 p-2' },
+      el('div', { class: 'grid grid-cols-2 sm:grid-cols-4 rounded-lg bg-slate-900/75 border border-slate-800 divide-x divide-y sm:divide-y-0 divide-slate-800' },
+        makeAiCell('Hướng lái', aiCmdDir),
+        makeAiCell('PWM L / R', aiCmdPwm),
+        makeAiCell('Thu gom', aiCmdHarvest),
+        makeAiCell('Nhận diện', aiCmdMeta)
+      ),
+      el('div', { class: 'px-2 py-1 rounded-md bg-slate-950/80 border border-slate-800/80' }, aiLogList)
+    )
+  );
+
   const topRow = el('div', {
     class: 'w-full grid grid-cols-1 md:grid-cols-12 gap-3'
   }, boatCard, camCard);
 
-  wrap.append(topRow, ctrlCard);
+  const bottomRow = el('div', {
+    class: 'w-full grid grid-cols-1 md:grid-cols-12 gap-3'
+  }, ctrlCard, aiCmdCard);
+
+  wrap.append(topRow, bottomRow);
 
   if (typeof window === 'undefined') return { el: wrap, setVisible: () => {} };
 
