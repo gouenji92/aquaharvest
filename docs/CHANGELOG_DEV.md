@@ -2,6 +2,675 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T17:33:00+07:00] — Triển khai Frontend lên Firebase Hosting & chuẩn bị Render Blueprint cho Backend SCADA
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firebase.json`, `.firebaserc` (mới): cấu hình Firebase Hosting cho thư mục `public/`, rewrite `/verify/**` sang `/verify.html`, và deploy lên project mới `aquaharvest-scada-8610` (`https://aquaharvest-scada-8610.web.app`).
+    - `render.yaml` (mới): Blueprint triển khai Node.js Web Service (`aquaharvest-scada-api`, region `singapore`, healthCheckPath `/healthz`, sẵn `ALLOWED_ORIGINS` & `PUBLIC_BASE_URL` khớp Firebase Hosting).
+    - `server.js`: thêm CORS middleware đọc `ALLOWED_ORIGINS`, endpoint `GET /healthz`, và bind tường minh `0.0.0.0`.
+    - `public/js/api-config.js` (mới), `public/index.html`, `index.html`, `public/control.html`, `public/js/sections/cam-ai.js`: cầu nối tự động chuyển hướng `/api/*`, `/ws/*` và link tải báo cáo sang Backend Render khi chạy trên Firebase Hosting (giữ nguyên same-origin ở localhost; hỗ trợ ghi đè nhanh qua `?api=https://...`).
+    - `.env.example`: bổ sung mẫu biến `ALLOWED_ORIGINS` và `HARDWARE_ONLY`.
+  - **Skills Applied:** `firebase-hosting-basics`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Deployment Architecture (Firebase Hosting Static Frontend + Render Node.js SCADA Hub).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T17:33:00+07:00`
+  - Trạng thái kiểm tra: `firebase deploy --only hosting` thành công (25 files); `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 61 ms); `/healthz` + CORS `200 OK`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tách tài nguyên tĩnh (CDN Firebase Hosting, gồm `promo.mp4` 93.88MB) khỏi Node.js WebSocket server trên Render; chỉ thêm 1 script cầu nối nhỏ không phải sửa rải rác các lệnh `fetch`.
+  - **Nghiệp vụ & An toàn:** Bảo toàn 100% 5 logic an toàn phần cứng (E-Stop < 100ms, khóa đảo chiều băng tải, khóa sinh học Compost QCVN 01-189:2019, cổng xác thực QR `/verify/:batchCode`).
+  - **Giao diện & Độ ổn định:** Giao diện SCADA hoạt động ở chế độ Simulator Fallback mượt mà kể cả khi Backend Render đang cold-start; đồng bộ 100% giữa `public/index.html` và `index.html`.
+
+## [2026-12-03T23:19:00+07:00] — Chừa sẵn vị trí chèn video 95MB & tối ưu streaming + Git ignore
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/videos/.gitkeep` (mới): giữ sẵn thư mục chờ chép tệp `public/videos/promo.mp4` (~95MB).
+    - `.gitignore`: bỏ qua `public/videos/*.mp4|webm|mov|m4v` để tránh lỗi giới hạn kích thước tệp khi `git push`.
+    - `public/js/sections/overview.js`: thêm `preload="metadata"` cho `#overview-center-video` để phát streaming nhanh qua HTTP Range (`206 Partial Content`) mà không cần tải trọn 95MB.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Khung Video Trung Tâm (`public/videos/promo.mp4`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T23:19:00+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/overview.js` OK; `tests/safety_test.js` PASS 5/5 (22ms).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không đẩy tệp 95MB vào lịch sử Git; trình duyệt tự stream từng phần của video nên không bị đơ trang.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên khóa tua/dừng quảng cáo và 5 logic an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Sẵn sàng chỉ cần thả tệp `promo.mp4` vào là phát ngay.
+
+## [2026-12-03T23:16:15+07:00] — Chuyển khung Video trung tâm sang chế độ quảng cáo tự phát lặp & khóa tua gán cứng
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/overview.js`: gán cứng `HARDCODED_VIDEO_SRC = '/videos/promo.mp4'`; cấu hình `#overview-center-video` chạy `autoplay`, `loop`, `muted`, `playsinline`, ẩn thanh điều khiển (`controls = false`), chặn chuột phải/PiP/tải xuống (`pointer-events-none`, `disablePictureInPicture`) và chặn tua/dừng qua listener `timeupdate` + `seeking` + `pause`; giữ duy nhất nút bật/tắt tiếng và tạo sẵn thư mục `public/videos/`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Khung Video Trung Tâm (`#overview-video-stage`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T23:16:15+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/overview.js` OK; `node tests/safety_test.js` PASS 5/5.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Rút gọn `buildVideoStage()` (bỏ toàn bộ logic `FileReader`/`ObjectURL`/drag-drop không cần thiết), giảm code và tránh rò rỉ bộ nhớ trình duyệt.
+  - **Nghiệp vụ & An toàn:** Không ảnh hưởng 5 logic an toàn phần cứng hay các thẻ telemetry ở cột dọc bên phải.
+  - **Giao diện & Độ ổn định:** Video tự phát lặp liên tục như màn hình quảng cáo, không thể tua hoặc tạm dừng; có màn hình hướng dẫn gọn nếu chưa chép tệp `public/videos/promo.mp4`.
+
+## [2026-12-03T20:42:30+07:00] — Nâng cấp kiến trúc quản lý đa tàu (Multi-Vessel Fleet Management)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `services/fleetStore.js` (mới): quản lý trạng thái `power / navigation / water` độc lập cho nhiều tàu (`BOAT_01..BOAT_N`), ánh xạ trực tiếp `BOAT_01` với `dbStore` để tương thích ngược 100%, chuẩn hóa mã tàu/prefix MQTT (`BOAT_02` ↔ `boat02`), tự động cấp tọa độ khởi tạo dọc tim kênh.
+    - `services/mqttClient.js`: chuyển subscription sang wildcard đa tàu (`+/telemetry/power`, `+/telemetry/nav`, `+/telemetry/water`, `+/ai/detections`, `+/alerts/critical`, `+/commands/*`, `compost/+/*`).
+    - `server.js`: thêm `GET /api/fleet`, `POST /api/devices`, `DELETE /api/devices/:id`, `GET /api/telemetry/latest?device_id=...`; nâng cấp `/api/commands/thrust`, `/api/commands/actuator` (hỗ trợ E-Stop theo `device_id` hoặc `ALL` toàn đội), `/api/telemetry/ingest`, MQTT router và WebSocket `/ws/dashboard` gửi kèm `device_id` + `fleet`.
+    - `public/js/control/data-hub.js`: bổ sung `state.activeBoatId`, `state.fleet`, `selectBoat()`, `registerBoat()`, `removeBoat()`, `refreshFleet()`; lọc telemetry theo tàu đang chọn và gắn `device_id` vào lệnh điều khiển/E-Stop.
+    - `public/js/sections/fleet-ui.js` (mới): giao diện chọn/thêm/xóa tàu trực tiếp ở thanh bên trái (`#fleet-switcher-root`), hiển thị mã tàu, % pin, khu vực và prefix MQTT.
+    - `public/js/sections/real-map.js` & `public/js/sections/index.js`: hiển thị marker của tất cả tàu trong đội trên bản đồ vệ tinh (click marker tàu khác để chuyển điều khiển nhanh).
+    - `public/index.html` & `index.html` (đồng bộ 100%): gắn `#fleet-switcher-root` vào sidebar và truyền `device_id` đang chọn trong `triggerEmergencyStopUI()`.
+  - **Skills Applied:** `writing-plans`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Kiến trúc SCADA Multi-Vessel Fleet (Backend + MQTT Wildcard + Frontend Hub + Leaflet Map).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T20:42:30+07:00`
+  - Trạng thái kiểm tra: syntax check 7/7 file OK; unit test `fleetStore` PASS; live API smoke test (`GET /api/fleet`, `POST/DELETE /api/devices`, E-Stop `ALL`) PASS; `node tests/safety_test.js` PASS 5/5.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tách gọn logic đa tàu vào `services/fleetStore.js` và `public/js/sections/fleet-ui.js`, không phá vỡ bất kỳ firmware `boat01/*` hay kiểm thử an toàn hiện có.
+  - **Nghiệp vụ & An toàn:** Hỗ trợ mở rộng không giới hạn số lượng tàu (`BOAT_02`, `BOAT_03`...), tự động nhận diện ESP32 mới khi publish lên `boatXX/telemetry/*`, hỗ trợ E-Stop riêng từng tàu hoặc toàn đội (`ALL`) dưới 100ms.
+  - **Giao diện & Độ ổn định:** Chuyển tàu mượt mà trên sidebar hoặc click trực tiếp trên bản đồ vệ tinh.
+
+## [2026-12-03T20:37:35+07:00] — Bám sát tim lòng kênh Nhiêu Lộc - Thị Nghè cho tuyến đường & các node bản đồ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/real-map.js`: bổ sung `CANAL_CENTERLINE` (48 tọa độ tim lòng kênh chuẩn từ OpenStreetMap `waterway=canal`, sai số $\le 5\text{m}$ dọc theo từng khúc cua từ Cầu Công Lý đến Cầu Thị Nghè), đưa toàn bộ 6 mốc `DEFAULT_WP`, 4 vùng `HEAT_ZONES` và tọa độ mặc định của tàu ASV (`10.79175, 106.68215`) nằm gọn giữa lòng kênh.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Bản đồ Leaflet vệ tinh dùng chung (`real-map-overview`, `real-map-rtk`, `real-map-heatmap`, `real-map-prelim`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T20:36:15+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/real-map.js` OK; `node tests/safety_test.js` PASS 5/5.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ cập nhật 1 file `public/js/sections/real-map.js`, tự động áp dụng đồng bộ cho cả 4 bản đồ trên dashboard.
+  - **Nghiệp vụ & An toàn:** Loại bỏ hoàn toàn hiện tượng đường nối cắt ngang khu dân cư và node nằm trên bờ trên nền ảnh vệ tinh Esri Satellite.
+  - **Giao diện & Độ ổn định:** Tuyến hành lang kênh (`weight: 8`, `lineJoin: 'round'`) ôm sát khúc uốn chữ U/S mượt mà ở mọi mức zoom.
+
+## [2026-12-03T20:30:10+07:00] — Bỏ 3 badge trạng thái header & chuyển bản đồ Tổng quan sang vệ tinh
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/index.html` & `index.html` (đồng bộ 100%): gỡ 3 badge trên header (`WS: LIVE`, `MQTT: 12ms`, `GNSS: 18 (RTK)`) và thêm kiểm tra null cho `#ws-status-dot`, `#ws-status-text` trong `wsDashboard.onopen` / `onerror`.
+    - `public/js/sections/index.js`: đổi `defaultLayer` của `real-map-overview` từ `'osm'` sang `'sat'` (bản đồ vệ tinh).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Header SCADA Mission Control & thẻ Vị trí hiện tại của tàu (`#real-map-overview`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T20:30:10+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/index.js` OK; `node tests/safety_test.js` PASS 5/5.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Thay đổi tối giản đúng 2 file nguồn + đồng bộ `index.html`, không làm phát sinh lỗi null reference khi WebSocket kết nối/ngắt.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên nút E-Stop sticky góc phải trên và toàn bộ 5 logic an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Header gọn hơn, bản đồ vị trí tàu ở Tab Tổng quan hiển thị trực quan bằng ảnh vệ tinh.
+
+## [2026-12-03T20:17:30+07:00] — Thu gọn 6 thẻ Tab Tổng quan thành 1 cột dọc bên phải & mở khung Video trung tâm
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/overview.js`: tái bố cục `#sec-overview-grid` từ lưới 3 cột thành bố cục 2 vùng (`flex-col lg:flex-row`):
+      - **Trung tâm (`flex-1 min-w-0`):** Thêm `buildVideoStage()` (`#overview-video-stage`, `#overview-center-video`) hỗ trợ chọn tệp video (`.mp4`, `.webm`, `.mov`), kéo thả trực tiếp và xóa/dọn `ObjectURL` an toàn.
+      - **Cột dọc bên phải (`lg:w-72 xl:w-80 shrink-0`):** Thu gọn và gom 6 thẻ phân hệ (`Điều khiển`, `Bảo dưỡng`, `Cảm biến`, `Sơ bộ`, `Thời tiết`, `Chế phẩm`) vào 1 panel dọc duy nhất với nút mở tab nhanh (`→`), giữ nguyên toàn bộ `data-b`, `data-tone`, `data-pct`, `data-run` và `data-ov-sky-art`.
+  - **Skills Applied:** `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Dashboard SCADA Tab Tổng quan (`#page-tab-overview` / `#sec-overview-grid`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-03T20:17:30+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/overview.js` OK; `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 56ms).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa 1 file `public/js/sections/overview.js`, giữ nguyên thứ tự DOM của `#page-tab-overview` nên không ảnh hưởng `sync-legacy.js` hay `public/index.html` / `index.html`.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên toàn bộ ràng buộc dữ liệu telemetry 1Hz, nút E-Stop sticky góc phải trên và 5 mạch an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Tương thích Dark/Light mode (`#0B0F19`), responsive (xếp dọc trên tablet/mobile, 2 cột trên desktop), dọn `URL.revokeObjectURL` tránh rò rỉ bộ nhớ khi đổi/xóa video.
+
+## [2026-11-28T19:36:00+07:00] — Tạo tài liệu bàn giao kỹ thuật Firmware ESP32 (`docs/FIRMWARE_HANDOVER.md`)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `docs/FIRMWARE_HANDOVER.md` (mới): tài liệu bàn giao kỹ thuật chi tiết cho đội Firmware gồm kiến trúc Mermaid, cấu trúc thư mục `firmware/` & quy luật sketch Arduino, cơ chế Uplink/Downlink MQTT + REST Fallback, bảng ICD 28 thông số + ngưỡng validate lấy trực tiếp từ `services/telemetryValidator.js`, chuẩn gói lệnh động cơ & ánh xạ driver thật, 5 quy luật an toàn phần cứng, quy ước lập trình/đồng bộ IP/bảo mật Git, bảng phím tắt Serial, troubleshooting và checklist bàn giao.
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** Tài liệu bàn giao phân hệ Firmware ESP32 — đồng bộ với `firmware/oke/oke.ino`, `firmware/esp32_scada_test/`, `services/mqttClient.js`, `services/telemetryValidator.js`, `services/geofenceGuard.js`.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-28T19:36:00+07:00`
+  - Trạng thái kiểm tra: đối chiếu trực tiếp toàn bộ topic, ngưỡng validate và lệnh điều khiển từ mã nguồn thật (không chỉnh sửa mã nguồn chạy).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gom trọn bộ đặc tả firmware vào 1 tài liệu chuẩn duy nhất, người nhận bàn giao có thể nắm toàn bộ cấu trúc và quy ước mà không phải dò lại từng file.
+  - **Nghiệp vụ & An toàn:** Chuẩn hóa rõ ràng quy luật Whitelist cảm biến và 5 mạch an toàn phần cứng bất di bất dịch khi chuyển từ giả lập sang phần cứng thật.
+  - **Giao diện & Độ ổn định:** Không ảnh hưởng đến runtime SCADA hay firmware đang chạy.
+
+## [2026-11-28T19:29:00+07:00] — Chuyển cấu hình Wi-Fi & MQTT sang Hotspot `iPhone` (`172.20.10.2`, 2.4 GHz)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/oke/oke.ino`: sửa `WIFI_SSID` thành `"iPhone"` (khớp chính xác chữ hoa/thường), `MQTT_HOST = "172.20.10.2"`, `SERVER_BASE_URL = "http://172.20.10.2:3000"`.
+    - `.env` (gitignored): cập nhật `MQTT_BROKER_URL=mqtt://172.20.10.2:1883`.
+    - `mosquitto.local.conf`: bind `listener 1883 172.20.10.2` và `listener 9001 172.20.10.2`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Đồng bộ mạng LAN Hotspot `iPhone` (2.4 GHz, kênh 6) giữa laptop và ESP32.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-28T19:29:00+07:00`
+  - Trạng thái kiểm tra: `172.20.10.2:1883` LISTENING, `server.js` `ESTABLISHED` tới `172.20.10.2:1883`, `GET http://172.20.10.2:3000/api/devices` HTTP 200.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không chạm vào logic backend/UI SCADA; giữ nguyên 5 mạch an toàn phần cứng.
+  - **Nghiệp vụ & An toàn:** Đưa laptop và ESP32 về chung 1 mạng nội bộ 2.4 GHz không bị Captive Portal hay Client Isolation của Wi-Fi quán chặn.
+  - **Giao diện & Độ ổn định:** Sửa lỗi phân biệt hoa/thường tên Wi-Fi (`Iphone` → `iPhone`) giúp ESP32 bắt sóng và đẩy telemetry ngay.
+
+## [2026-11-28T19:24:00+07:00] — Chuyển cấu hình MQTT LAN sang IP mới `192.168.2.42` (Hotspot iPhone)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `.env` (gitignored): cập nhật `MQTT_BROKER_URL=mqtt://192.168.2.42:1883` khớp IP `Wi-Fi 2` hiện tại.
+    - `mosquitto.local.conf`: bind trực tiếp `listener 1883 192.168.2.42` và `listener 9001 192.168.2.42` để chạy song song không xung đột với Windows Service `mosquitto` đang giữ `127.0.0.1:1883`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Cấu hình mạng LAN Mosquitto MQTT Broker + SCADA Server cho ESP32 (`firmware/oke/oke.ino`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-28T19:24:00+07:00`
+  - Trạng thái kiểm tra: `192.168.2.42:1883` LISTENING, `0.0.0.0:3000` LISTENING, `server.js` kết nối MQTT `ESTABLISHED` tới `192.168.2.42:1883`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không chạm vào mã nguồn ứng dụng hay UI; giữ nguyên 5 mạch an toàn phần cứng.
+  - **Nghiệp vụ & An toàn:** Mở thông hoàn toàn 2 chiều MQTT (`192.168.2.42:1883`) và REST (`192.168.2.42:3000`) cho ESP32 trên mạng Hotspot `Iphone`.
+  - **Giao diện & Độ ổn định:** Hết lỗi `SYN_SENT` vào IP cũ `192.168.1.4:1883`.
+
+## [2026-11-28T19:12:00+07:00] — Đồng bộ bộ giả lập 28 cảm biến SCADA vào `firmware/oke/oke.ino`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/oke/oke.ino`: tích hợp trọn bộ giả lập 28 trường cảm biến (6 mốc cầu Kênh Nhiêu Lộc – Thị Nghè, chu kỳ 2 giây/gói, MQTT 3 topic `boat01/telemetry/{power,nav,water}` + tự dự phòng REST `POST /api/telemetry/ingest`), nhận lệnh SCADA `boat01/commands/#` & `boat01/alerts/critical`, giữ nguyên cấu hình Wi-Fi `TriGa`, điều khiển LED `esp32c3/led/set`, chớp LED 120 ms khi gửi thành công và phím tắt Serial `s/j/b/B/l/g/r/h`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Firmware ESP32 Simulator — đồng bộ ICD MQTT/REST giữa ESP32 và SCADA Server.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-28T19:12:00+07:00`
+  - Trạng thái kiểm tra: `arduino-cli compile --fqbn esp32:esp32:esp32 firmware/oke` PASS (`OKE_EXIT=0`, 72% Flash / 14% RAM).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gộp gọn trong 1 file sketch độc lập (`firmware/oke/oke.ino`) không kéo theo bộ test suite dư thừa; giữ `mqtt.setBufferSize(1024)` và `WiFi.setSleep(false)`.
+  - **Nghiệp vụ & An toàn:** Đáp ứng đầy đủ 5 logic an toàn (E-Stop, kẹt băng tải 13.5A, đầy khoang 81/96 kg, pin yếu 19.5%, vượt Geofence) khi test trực tiếp trên ESP32 thật.
+  - **Giao diện & Độ ổn định:** Đẩy đủ 28 trường số liệu lên Web SCADA mỗi 2 giây qua MQTT hoặc tự chuyển sang REST nếu Mosquitto chưa chạy.
+
+## [2026-11-28T19:03:00+07:00] — Tách sketch `oke.ino` độc lập & sửa lỗi biên dịch ESP32 + `MQTT_HOST`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - Di chuyển `firmware/esp32_scada_test/oke.ino` $\rightarrow$ `firmware/oke/oke.ino` và kèm thư viện cục bộ `firmware/oke/src/PubSubClient/` để Arduino không gộp chung với `esp32_scada_test.ino` & `secrets.h`.
+    - `firmware/oke/oke.ino`: sửa `MQTT_HOST` từ `"192.168.1.4:3000"` thành `"192.168.1.4"` (chỉ IP broker Mosquitto, port `1883` tách riêng) và thêm kiểm tra `if (mqtt.connected())` trong `setLed()`.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Firmware ESP32 MQTT — chuẩn thư mục sketch Arduino độc lập.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-28T19:03:00+07:00`
+  - Trạng thái kiểm tra: `arduino-cli compile --fqbn esp32:esp32:esp32` PASS cả 2 sketch (`firmware/oke`: 68% Flash / 14% RAM, `OKE_EXIT=0`; `firmware/esp32_scada_test`: 72% Flash / 14% RAM, `SCADA_EXIT=0`).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không chạm vào backend/UI SCADA; mỗi sketch firmware nằm đúng 1 thư mục độc lập theo quy ước Arduino.
+  - **Nghiệp vụ & An toàn:** Loại bỏ xung đột macro `WIFI_SSID`/`MQTT_HOST` và lỗi định nghĩa trùng `setup()`/`loop()`, đồng thời ngăn lỗi kết nối MQTT `rc=-2` do dính `:3000` vào host.
+  - **Giao diện & Độ ổn định:** Không ảnh hưởng đến 5 mạch an toàn phần cứng trên `server.js` và `esp32_scada_test`.
+
+## [2026-11-27T19:25:00+07:00] — Thêm tính năng nhập file Video (`.mp4`/`.webm`/`.mov`) để nhận diện AI trực tiếp trên video
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): thêm nút **`Nhập Video`** (`#btn-cam-ai-video`) + `<input type="file" id="cam-ai-file" accept="video/*">` ngay trên thanh điều khiển Tab `Camera tàu`.
+    - `public/js/sections/cam-ai.js`: thêm chế độ `mode = 'video'` (`startVideoFile`), phát video cục bộ có thanh tua/tạm dừng (`controls`, `loop`), tự động chụp khung hình mỗi `750 ms` (và chụp ngay khi tua `seeked`) gửi `POST /api/ai/detect` để vẽ bounding box + cập nhật HUD lái & danh sách đối tượng trực tiếp lên video; tự giải phóng `URL.revokeObjectURL` khi dừng.
+  - **Skills Applied:** `ui-ux-pro-max`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab `Camera tàu` — hỗ trợ đồng thời Webcam trực tiếp và nhập file Video để kiểm thử nhận diện lục bình & tự lái AI.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-27T19:25:00+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/cam-ai.js` PASS; đồng bộ SHA-256 `public/index.html` = `index.html`; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Phát video 100% cục bộ bằng Blob URL (không tốn băng thông upload cả file video lên server), chỉ gửi từng khung hình JPEG gọn nhẹ 640 px để Roboflow suy luận.
+  - **Nghiệp vụ & An toàn:** Dùng chung toàn bộ HUD hướng lái, PWM Trái/Phải, `Tự lái AI` và nút `Phóng to` với luồng Camera thật.
+  - **Giao diện & Độ ổn định:** Tự tạm dừng gọi API khi người dùng pause video, tua tới đâu nhận diện ngay tới đó.
+
+## [2026-11-27T19:11:00+07:00] — Tạo file `run.bat` khởi động toàn bộ hệ thống SCADA + MQTT + Roboflow AI bằng 1 click
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `run.bat` (mới ở thư mục gốc — tự kiểm tra & bật Mosquitto MQTT nếu chưa chạy, khởi động `node server.js` tích hợp sẵn Roboflow Serverless AI `obj-detection-a8pdx/2` & Web Camera AI, chờ port 3000 sẵn sàng rồi tự mở `http://localhost:3000`; hỗ trợ thêm `run.bat --pilot` nếu muốn mở kèm cửa sổ Python OpenCV rời).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** 1-click launcher khởi động toàn bộ hệ thống trên Windows.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-27T19:11:00+07:00`
+  - Trạng thái kiểm tra: chạy kiểm thử cú pháp & khởi động thực tế `run.bat` trên Windows.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không mở trùng cửa sổ server nếu port 3000 đã chạy; không chiếm webcam bằng tiến trình Python rời trừ khi truyền `--pilot` để Tab `Camera tàu` trên web dùng webcam mượt mà.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên toàn bộ 5 mạch an toàn phần cứng trên `server.js` và khóa API Roboflow trong `.env`.
+  - **Giao diện & Độ ổn định:** 1 click mở thẳng `http://localhost:3000`.
+
+## [2026-11-23T23:13:00+07:00] — Thêm Tab riêng `Camera tàu` quan sát trực tiếp, nhận diện AI & nút `Tự lái AI`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): thêm mục điều hướng `Camera tàu` (`#nav-tab-camera`, `#mob-nav-tab-camera`, huy hiệu SVG màu hồng-đỏ đồng bộ) và trang riêng `#page-tab-camera` gồm khung camera lớn (`h-[440px]`), nút `Bật Camera AI`, `Tự lái AI: TẮT/BẬT`, `Phóng to`, `BBOX: BẬT/TẮT`, cùng bảng HUD bên phải (số đối tượng, độ tin cậy, hướng lái, PWM Trái/Phải, danh sách đối tượng đang nhận diện).
+    - `public/js/sections/cam-ai.js`: nâng cấp `computeSteering()` tính `left`/`right` PWM + bật/tắt băng tải, thêm `updateHud()` và `sendAutoPilot()` gửi lệnh thật qua `POST /api/commands/thrust` & `/api/commands/actuator` khi bật `Tự lái AI`.
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab quan sát Camera tàu & tự lái thị giác (5 mạch an toàn trên `server.js` vẫn có quyền ngắt cao nhất).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-23T23:13:00+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/cam-ai.js` PASS; đồng bộ SHA-256 `public/index.html` = `index.html`; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không trùng lặp ID DOM giữa các tab; tách riêng không gian quan sát camera rộng rãi mà không làm rối Tab Điều khiển.
+  - **Nghiệp vụ & An toàn:** Mặc định ở chế độ `Chỉ quan sát`; khi bật `Tự lái AI`, lệnh lái vẫn đi qua toàn bộ 5 khóa an toàn (E-Stop, đầy khoang, pin yếu, kẹt băng tải, Geofence).
+  - **Giao diện & Độ ổn định:** Đầy đủ bảng HUD điều hướng thị giác + danh sách đối tượng realtime bên cạnh khung cam.
+
+## [2026-11-23T22:47:00+07:00] — Tự động fallback Camera DirectShow MJPEG (`/api/ai/cam-stream`) khi Chrome báo `NotReadableError`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `ai/cam_stream.py` (mới): đọc trực tiếp `Chicony USB2.0 Camera` bằng `cv2.VideoCapture(0, cv2.CAP_DSHOW)` (640×480, ~15 FPS) và xuất MJPEG ra stdout.
+    - `server.js`: thêm `GET /api/ai/cam-stream` và `POST /api/ai/cam-stop` (tự động dọn tiến trình camera khi đóng kết nối).
+    - `public/js/sections/cam-ai.js` + `public/index.html` + `index.html`: khi `getUserMedia` trên Chrome/Windows gặp `NotReadableError`, tự chuyển mượt sang `<img id="cam-ai-mjpeg" src="/api/ai/cam-stream">` ngay trong cùng khung Camera AI (hỗ trợ đầy đủ vẽ bounding box Roboflow + Phóng to/Thu nhỏ).
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Camera AI trực tiếp trên web — khắc phục lỗi tương thích Media Foundation của Chrome với webcam USB trên Windows.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-23T22:47:00+07:00`
+  - Trạng thái kiểm tra: `GET /api/ai/cam-stream` trả về HTTP 200 kèm khung ảnh JPEG thật từ `Chicony USB2.0 Camera`; `POST /api/ai/cam-stop` giải phóng cam sạch; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ khởi tạo tiến trình `cam_stream.py` khi bấm `Bật Camera AI` (và khi `getUserMedia` thất bại), tự ngắt ngay khi bấm `Tắt Camera` hoặc đóng tab.
+  - **Nghiệp vụ & An toàn:** Webcam hiện hình ngay lập tức trên web và vẽ khung nhận diện Roboflow `obj-detection-a8pdx/2` realtime.
+  - **Giao diện & Độ ổn định:** Giữ nguyên toàn bộ nút `Phóng to`, `Thu nhỏ`, `BBOX: BẬT/TẮT`.
+
+## [2026-11-23T22:43:00+07:00] — Thêm nút Phóng to Camera AI, sửa lỗi bật webcam trên trình duyệt và xóa 2 ảnh 404 cũ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/cam-ai.js`: hiện `<video>`/`<canvas>` **trước** khi gọi `video.play()` (tránh khung đen trên Chrome/Edge), bỏ ràng buộc `facingMode: 'environment'` dễ lỗi trên webcam laptop (fallback `{ video: true }`), hiển thị rõ lỗi quyền/thiết bị, thêm chức năng **Phóng to / Thu nhỏ** (`#btn-cam-ai-expand`, hỗ trợ phím `ESC`).
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): thêm nút **`Phóng to`** cạnh `Bật Camera AI`, xóa 2 ảnh `lh3.googleusercontent.com/aida-public/...` đã hết hạn (nguyên nhân lỗi `404 Not Found`) ở Tab Tổng quan và Tab Điều khiển, thay bằng nền SVG gọn + nút chuyển nhanh sang Camera AI.
+  - **Skills Applied:** `systematic-debugging`, `ui-ux-pro-max`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Camera AI trực tiếp trên web — 0 lỗi 404, hỗ trợ phóng to toàn màn hình web.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-23T22:43:00+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/cam-ai.js` PASS; `node tests/safety_test.js` PASS **5/5** (E-Stop: **21 ms**); xác nhận `0` link ảnh `lh3.googleusercontent.com` còn sót.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Loại bỏ hoàn toàn request ảnh 404; phóng to camera bằng CSS layout trực tiếp không cần tạo thêm DOM hay luồng video thứ 2.
+  - **Nghiệp vụ & An toàn:** Webcam laptop bật được ngay lần đầu, hiển thị khung nhận diện lớn rõ nét khi bấm `Phóng to`.
+  - **Giao diện & Độ ổn định:** Bấm `Thu nhỏ` hoặc phím `ESC` để thoát chế độ phóng to mượt mà.
+
+## [2026-11-23T22:38:00+07:00] — Tích hợp Camera trực tiếp & nhận diện bounding box Roboflow ngay trên Web SCADA
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/cam-ai.js` (mới): bật webcam trực tiếp trên trình duyệt (`getUserMedia`), chụp khung hình mỗi `850 ms` gửi `POST /api/ai/detect` (Roboflow `obj-detection-a8pdx/2` qua backend header auth), vẽ trực tiếp bounding box + `%` tin cậy + vạch tâm + hướng lái lên `<canvas>` đè trên `<video>`, dọn track camera sạch sẽ khi tắt hoặc đóng trang.
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%) + `public/js/sections/index.js`: gắn nút **`Bật Camera AI`**, `<video id="cam-ai-video">` và `<canvas id="cam-ai-canvas">` ngay trong khung `Camera AI Mũi Tàu` (Tab Điều khiển).
+    - `server.js`: nâng giới hạn `express.json({ limit: '5mb' })` để nhận khung ảnh JPEG base64 từ webcam không bị lỗi 413.
+  - **Skills Applied:** `ui-ux-pro-max`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Điều khiển — Camera AI trực tiếp trên web, giữ kín API key ở backend.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-23T22:38:00+07:00`
+  - Trạng thái kiểm tra: `POST /api/ai/detect` (base64 thật) PASS; `node --check public/js/sections/cam-ai.js` PASS; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không cần mở cửa sổ Python OpenCV rời; toàn bộ cam + AI chạy gọn ngay trong trình duyệt qua 1 file `cam-ai.js` (~135 dòng).
+  - **Nghiệp vụ & An toàn:** API key Roboflow không bao giờ lộ ra trình duyệt; dừng camera tự giải phóng thiết bị ghi hình.
+  - **Giao diện & Độ ổn định:** Tôn trọng nút `BBOX: BẬT/TẮT`, hiển thị rõ độ trễ ms và hướng lái ngay trên khung camera.
+
+## [2026-11-21T10:58:00+07:00] — Tích hợp Roboflow Serverless Model `obj-detection-a8pdx/2` (header auth) và chạy suy luận thực tế thành công
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `.env` (gitignore) + `.env.example` (chỉ placeholder): lưu `ROBOFLOW_API_KEY` cục bộ (không commit, không lộ ra client) và `ROBOFLOW_MODEL_ID=obj-detection-a8pdx/2`.
+    - `ai/roboflow_yolo11_pilot.py`: nâng cấp dùng `inference-sdk` (`InferenceHTTPClient` trỏ `https://serverless.roboflow.com` với `InferenceConfiguration(api_key_transport="header")`), mặc định model `obj-detection-a8pdx/2`, chuẩn hóa class về SCADA (`hyacinth` / `plastic_waste` / `obstacle`), tính PWM lái và đẩy MQTT `boat01/ai/detections` (+ tùy chọn `--pilot`).
+    - `server.js`: thêm `POST /api/ai/detect` gọi Roboflow Serverless từ backend qua header `Authorization: Bearer`, cập nhật thẳng `dbStore.detections` và phát sự kiện WebSocket `AI_DETECTIONS_UPDATED`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tích hợp nhận diện thị giác AI Roboflow vào SCADA & bảo mật khóa API bằng header auth.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-21T10:58:00+07:00`
+  - Trạng thái kiểm tra: cài `inference-sdk` + hạ `numpy<2` tương thích OpenCV; chạy suy luận thật trên ảnh lục bình → **PASS** (`WaterHyacinth`, độ tin cậy **89.9%**, `L=126 / R=113`, `THANG (VOT)`); `node tests/safety_test.js` PASS **5/5** (E-Stop: **70 ms**).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không lộ API key trên URL hay frontend; 1 script Python hỗ trợ đủ ảnh cục bộ, URL, video và webcam.
+  - **Nghiệp vụ & An toàn:** Kết nối trực tiếp đầu ra Roboflow vào `dbStore.detections` / MQTT, giữ nguyên 5 mạch an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Sẵn sàng chạy realtime cho phà tự hành.
+
+## [2026-11-20T20:03:00+07:00] — Tích hợp script lái thị giác YOLO11 qua Roboflow (`water-hyacinth-detection-boyfr/1`)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `ai/roboflow_yolo11_pilot.py` (mới — gọi trực tiếp model YOLO11n `water-hyacinth-detection-boyfr/1` qua HTTPS, hỗ trợ webcam/video/ảnh tĩnh, vẽ bounding box + tâm lái, tính PWM trái/phải bám cụm lục bình lớn/gần nhất, đẩy MQTT `boat01/ai/detections` và tùy chọn `--pilot` đẩy `boat01/commands/thrust`).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tích hợp thị giác YOLO11 nối MQTT SCADA (đọc `ROBOFLOW_API_KEY` từ `.env` hoặc biến môi trường, không hardcode key).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T20:03:00+07:00`
+  - Trạng thái kiểm tra: `python -m py_compile` PASS; self-check logic lái trái/phải/dừng PASS; đã xác nhận môi trường có sẵn `cv2`, `paho.mqtt.client`, `requests`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không cần cài thêm `inference-sdk` nặng, chỉ dùng stdlib `urllib` + `cv2` + `paho-mqtt` có sẵn.
+  - **Nghiệp vụ & An toàn:** Mặc định chỉ gửi detection (chế độ quan sát); phải truyền rõ cờ `--pilot` mới đẩy PWM lái, và 5 mạch an toàn trên `server.js` / ESP32 vẫn giữ quyền ngắt cao nhất.
+  - **Giao diện & Độ ổn định:** Chạy thử ngay được trên webcam, video sông hoặc ảnh tĩnh.
+
+## [2026-11-20T19:37:00+07:00] — Chắc chắn hiện icon mặt trăng ngay từ lúc khởi tạo khi ban đêm (kèm dự phòng theo giờ hệ thống)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/weather.js`, `public/js/sections/overview.js`, `public/js/control/views.js` (thêm `isNightNow()` kiểm tra đồng thời `wx.isDay === 0 || wx.sunLabel === 'Ban đêm'` và giờ hiện tại `18:00–05:59` để vẽ ngay mặt trăng + nền chàm ngay từ lần mount đầu tiên); `public/index.html` + `index.html` (nâng `?v=4` cho `sections/index.js`).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Thời tiết & thẻ tóm tắt Tổng quan.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T19:37:00+07:00`
+  - Trạng thái kiểm tra: `node --check` 0 lỗi cú pháp; `control_views_test.js` **16/16 PASS**; `safety_test.js` **5/5 PASS** (E-Stop: **31 ms**).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không còn nháy icon mặt trời lúc mới mở trang ban đêm hay khi trình duyệt giữ cache bản JS cũ.
+  - **Nghiệp vụ & An toàn:** Hiển thị ngày/đêm chuẩn 100% theo dữ liệu thực và đồng hồ máy.
+  - **Giao diện & Độ ổn định:** Giữ 21/21 test PASS.
+
+## [2026-11-20T19:29:00+07:00] — Tự động đổi icon mặt trăng + nền đêm + nhãn "Bầu trời đêm" khi `isDay === 0`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/art.js`: thêm SVG động `WX.moon` (mặt trăng lưỡi liềm + sao lấp lánh).
+    - `public/js/control/data-hub.js` + `public/js/control/views.js`: lưu `isDay` vào `state.weather` và tính `wx.sky.label` (`Bầu trời đêm` khi `isDay === 0`, `Nắng / Bầu trời` khi ban ngày).
+    - `public/js/sections/weather.js` + `public/js/sections/overview.js`: tự động chuyển icon `sun` → `moon` và đổi nền ô từ vàng nắng sang chàm đêm (`indigo`) khi ban đêm (`isDay === 0`).
+  - **Skills Applied:** `ui-ux-pro-max`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Thời tiết & thẻ tóm tắt Thời tiết trên Tab Tổng quan.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T19:29:00+07:00`
+  - Trạng thái kiểm tra: `node tests/control_views_test.js` PASS **16/16**; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Sửa nhỏ 4 file JS, tái sử dụng `weatherArt('moon')` từ `art.js`.
+  - **Nghiệp vụ & An toàn:** Khớp đúng thực tế ngày/đêm theo dữ liệu `is_day` của Open-Meteo ECMWF.
+  - **Giao diện & Độ ổn định:** Hết cảnh ban đêm hiện mặt trời vàng chói và chữ "Nắng".
+
+## [2026-11-20T18:52:00+07:00] — ESP32 bắn trọn bộ 28/28 thông số cảm biến + quỹ đạo bám 6 cầu Kênh Nhiêu Lộc – Thị Nghè
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/esp32_scada_test/sensor_sim.ino`: mở rộng mô phỏng vật lý trên ESP32 lên trọn bộ **28 thông số** (11 `power` gồm `cutter_rpm`, `press_bar`; 8 `navigation` gồm `drift_speed_ms` + chạy bám tuần hoàn 6 tọa độ cầu thật Kênh Nhiêu Lộc – Thị Nghè; 9 `water` gồm `co_ppm`, `flow_m3h`), giữ nhịp 2 s/lần + chớp LED xanh GPIO2 120 ms + fallback REST.
+    - `services/telemetryValidator.js`: mở rộng whitelist thêm 4 trường cảm biến `power.cutter_rpm`, `power.press_bar`, `water.co_ppm`, `water.flow_m3h` (giữ nguyên khóa từ chối các trường điều khiển).
+    - `public/js/control/data-hub.js`, `public/js/control/views.js`, `public/js/sections/sensor.js`, `public/js/sections/control.js`: đọc trực tiếp `co_ppm`, `flow_m3h`, `cutter_rpm`, `press_bar` từ gói ESP32 thay cho giá trị giả lập cục bộ trên trình duyệt; khi ESP32 tắt hiển thị `--`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Đồng bộ 100% thông số hiển thị trên SCADA từ nguồn ESP32 thật.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T18:52:00+07:00`
+  - Trạng thái kiểm tra: `arduino-cli compile --fqbn esp32:esp32:esp32` PASS (0 lỗi, Flash 72%, RAM 14%); `node tests/safety_test.js` PASS **5/5**; `control_views_test.js` **16/16 PASS**; `geofence_test.js` **4/4 PASS**; `telemetry_validator_test.js` **9/9 PASS**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Loại bỏ hoàn toàn phần tự sinh số liệu giả trên trình duyệt khi ESP32 đang online; toàn bộ 28 chỉ số đi qua 1 luồng MQTT/REST duy nhất từ ESP32.
+  - **Nghiệp vụ & An toàn:** Tàu di chuyển bám đúng hành lang kênh thật trên bản đồ Leaflet, mọi chỉ số từ pin/solar/cơ cấu đến nước/khí đều phản ánh trực tiếp từ phần cứng ESP32.
+  - **Giao diện & Độ ổn định:** Giữ 34/34 test PASS.
+
+## [2026-11-20T18:48:00+07:00] — Vá 5 lỗi hiển thị trên `http://localhost:3000` (z-index bản đồ, cắt chữ cảm biến, header bị ép, Dark Mode Leaflet)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): thêm `isolate z-0` cho các khung bản đồ thực (ngăn Leaflet & overlay nổi đè lên `<header class="z-50">` khi cuộn); đẩy thanh tóm tắt Heatmap lên `bottom-6` tránh đè dòng bản quyền `Leaflet | Esri Satellite`; chỉ hiện 2 Eco Badge ở màn `2xl` giúp `<h1>` không bị ép xuống 4–5 dòng ở 1440 px.
+    - `public/js/sections/sensor.js`: đổi lưới cảm biến ngang từ `xl:grid-cols-6` (bị cắt chữ `Nhiệ...`, `p...`, `Độ ...`) sang `sm:grid-cols-2 lg:grid-cols-3` kèm `whitespace-nowrap` cho chip trạng thái.
+    - `public/js/sections/art.js`: thêm CSS Dark Mode cho nút zoom `+`/`-` và thanh attribution của Leaflet.
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Kiểm định trực quan trình duyệt 1440×900 (Light & Dark Mode).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T18:48:00+07:00`
+  - Trạng thái kiểm tra: đồng bộ SHA-256 `public/index.html` = `index.html`; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ sửa CSS & class grid, không thêm thư viện hay logic nặng.
+  - **Nghiệp vụ & An toàn:** Nút `E-STOP` trên header không bao giờ bị bản đồ đè khi cuộn; toàn bộ tên cảm biến hiển thị đủ rõ ràng.
+  - **Giao diện & Độ ổn định:** Header gọn 1 hàng, Dark Mode Leaflet đồng bộ hoàn toàn.
+
+## [2026-11-20T18:46:00+07:00] — Thêm cảnh báo hướng dẫn mở qua `http://localhost:3000` khi mở nhầm `index.html` bằng `file://`
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html` + `index.html` (đồng bộ SHA-256 100%): thêm thanh `#file-proto-banner` chỉ hiện khi `location.protocol === 'file:'` để hướng dẫn mở đúng `http://localhost:3000` (tránh trình duyệt chặn ES module `/js/sections/index.js`).
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** UX hướng dẫn vận hành SCADA Hub qua HTTP server.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T18:46:00+07:00`
+  - Trạng thái kiểm tra: đồng bộ SHA-256 `public/index.html` = `index.html`, server `http://localhost:3000` đang chạy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** 5 dòng HTML/JS, ẩn hoàn toàn khi truy cập qua HTTP.
+  - **Nghiệp vụ & An toàn:** Tránh hiểu nhầm vỡ giao diện khi bấm đúp trực tiếp file `index.html`.
+  - **Giao diện & Độ ổn định:** Có sẵn link bấm 1 chạm sang `http://localhost:3000`.
+
+## [2026-11-19T23:36:00+07:00] — Nâng `MQTT_MAX_PACKET_SIZE` lên 1024 và biên dịch xác nhận firmware ESP32 (0 lỗi)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/esp32_scada_test/src/PubSubClient/PubSubClient.h`: nâng `MQTT_MAX_PACKET_SIZE` mặc định từ `256` → `1024` byte (ngăn lỗi `publish()` trả `false` do gói JSON `power` + topic vượt 256 byte).
+    - `firmware/esp32_scada_test/sensor_sim.ino`: thêm kiểm tra `if (mqtt.getBufferSize() < 512) mqtt.setBufferSize(1024);` và log rõ `buf=...` khi lỗi.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Firmware ESP32 MQTT QoS0 + REST fallback.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:36:00+07:00`
+  - Trạng thái kiểm tra: `arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_scada_test` PASS (exit 0 · Flash 956,375 B / 72% · RAM 48,984 B / 14%).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Loại bỏ hoàn toàn khả năng tràn buffer 256 byte mặc định của PubSubClient.
+  - **Nghiệp vụ & An toàn:** Đảm bảo ESP32 gửi trơn tru cả 3 topic MQTT (2 s/lần, chớp LED xanh GPIO2) và có REST fallback tự động.
+  - **Giao diện & Độ ổn định:** Đã xác nhận biên dịch sạch, sẵn sàng nạp lên COM5.
+
+## [2026-11-19T23:32:00+07:00] — Chớp LED xanh GPIO2 (non-blocking 120 ms) mỗi lần ESP32 gửi telemetry thành công
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/esp32_scada_test.ino` + `firmware/esp32_scada_test/sensor_sim.ino` (thêm biến `ledPulseUntil`, kích hoạt chớp sáng LED xanh GPIO2 trong `120 ms` mỗi khi `sent == true`, không dùng `delay()` để giữ phản hồi nút E-Stop `< 100 ms`).
+  - **Skills Applied:** `ponytail`.
+  - **Spec Reference:** Tín hiệu trực quan LED GPIO2 trên mạch ESP32 Dev Module.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:32:00+07:00`
+  - Trạng thái kiểm tra: đối chiếu không xung đột với trạng thái LED `EMERGENCY_HALT` (sáng cố định) và mất kết nối server (nháy 250 ms).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** 3 dòng code non-blocking, không chặn `loop()` hay `mqtt.loop()`.
+  - **Nghiệp vụ & An toàn:** Nhìn trực tiếp mạch ESP32 biết ngay mạch đang gửi telemetry đều đặn mỗi 2 giây; khi E-Stop đèn vẫn ưu tiên sáng cố định.
+  - **Giao diện & Độ ổn định:** Không ảnh hưởng phía web/server.
+
+## [2026-11-19T23:31:00+07:00] — Chỉnh nhịp gửi ESP32 thành 2 giây/lần và đồng bộ ngưỡng số liệu cũ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/esp32_scada_test/sensor_sim.ino`: đặt `SIM_PERIOD_MS = 2000` và `SIM_LOG_MS = 2000` (1 lần gửi mỗi 2 giây).
+    - `public/js/control/data-hub.js` + `tests/control_views_test.js`: nâng `STALE_MS` từ `1500` lên `4500 ms` (và cửa sổ `tickExtras` lên `5000 ms`) để khớp chu kỳ gửi 2 giây mà không bị nhấp nháy cảnh báo số liệu cũ.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Chu kỳ telemetry ESP32 0.5 Hz (2 s/gói).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:31:00+07:00`
+  - Trạng thái kiểm tra: `node tests/control_views_test.js` PASS **16/16**; `node tests/safety_test.js` PASS **5/5**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Giảm 4× lưu lượng WiFi/MQTT trên ESP32, không nháy cảnh báo giả trên dashboard.
+  - **Nghiệp vụ & An toàn:** E-Stop vẫn phản hồi tức thời < 100 ms độc lập với chu kỳ gửi telemetry 2 s.
+  - **Giao diện & Độ ổn định:** Chip trạng thái `ESP32 trực tiếp` giữ ổn định màu xanh khi nhận gói đều 2 s/lần.
+
+## [2026-11-19T23:28:00+07:00] — Hiển thị đồng bộ `--` trên toàn giao diện khi ESP32 không gửi dữ liệu
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/control/views.js`: khi `source === 'WAITING_ESP32'`, đưa toàn bộ 25 khóa chỉ số điện/nước/định vị/khoang về `'--'`, thanh % về `0` và trạng thái về `off` (`Chờ dữ liệu ESP32`).
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): khi nhận `source === 'WAITING_ESP32'` trên `/ws/dashboard`, đặt các ô HUD tọa độ/tốc độ/góc mũi/độ dạt về `'--'`.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Phân biệt trực quan giữa trạng thái chưa có tín hiệu ESP32 (`--`) và trạng thái có dữ liệu thật từ ESP32.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:28:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5**; `node tests/control_views_test.js` PASS **16/16**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không phá vỡ bất kỳ unit test nào của `control_views_test.js`.
+  - **Nghiệp vụ & An toàn:** Nhìn thoáng qua biết ngay ESP32 đang ngắt (`--`) hay đang gửi số liệu thật.
+  - **Giao diện & Độ ổn định:** Thống nhất `--` giữa cả hệ thẻ mới (`sections/`) và HUD bản đồ cũ (`index.html`).
+
+## [2026-11-19T23:27:00+07:00] — Bổ sung đủ 24/24 trường telemetry & dao động random trong firmware ESP32
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `firmware/esp32_scada_test/sensor_sim.ino` (bổ sung `navigation.drift_speed_ms` và thêm dao động nhẹ `noise()` cho `solar_mppt_voltage`, `heading_deg`, `sampling_depth_m`, nâng đủ 24/24 trường khớp `telemetryValidator.js`).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Schema telemetry cảm biến `power` (9) + `navigation` (8) + `water` (7) = 24 trường.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:27:00+07:00`
+  - Trạng thái kiểm tra: đối chiếu ngưỡng hợp lệ với `services/telemetryValidator.js` (24/24 trường nằm trong giới hạn vật lý); `node tests/telemetry_validator_test.js` PASS 9/9.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Thay đổi tối giản 8 dòng trong `sensor_sim.ino`, không tăng kích thước buffer.
+  - **Nghiệp vụ & An toàn:** Dữ liệu giả lập từ ESP32 phủ kín 100% trường cảm biến của SCADA Hub.
+  - **Giao diện & Độ ổn định:** Mọi chỉ số (kể cả độ dạt dòng chảy `drift_speed_ms` trên HUD Hải đồ) cập nhật trực tiếp từ ESP32.
+
+## [2026-11-19T23:24:00+07:00] — Vá lỗi `[SIM] MQTT publish loi` trên ESP32 và chỉ hiển thị trạng thái thực từ ESP32
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `firmware/esp32_scada_test/sensor_sim.ino`: hạ nhịp gửi từ 5 Hz (`200 ms`) xuống 2 Hz (`500 ms`) tránh nghẽn TCP WiFi ESP32; mở rộng buffer JSON từ `256` lên `320` byte; thêm `mqtt.loop(); yield();` giữa 3 topic `power`/`nav`/`water`; khi `mqtt.publish` lỗi sẽ in rõ `mqtt.state()` + kích thước gói, chủ động `mqtt.disconnect()` để nối lại sạch và **tự động fallback ngay sang REST `POST /api/telemetry/ingest`** để không rớt gói.
+    - `server.js`: gắn `source: 'WAITING_ESP32'` cho gói `SNAPSHOT` và `broadcastTelemetry()` khi chưa có dữ liệu từ ESP32 ở chế độ `HARDWARE_ONLY`.
+    - `public/js/control/data-hub.js`, `public/js/control/views.js`: thêm `clearToWaiting()` — khi nhận `source === 'WAITING_ESP32'` hoặc ESP32 ngừng gửi quá 10 giây, xóa toàn bộ số liệu cảm biến về `—`, cơ cấu về `Đã tắt`, hiển thị rõ chip **`Chờ tín hiệu từ ESP32`** / **`Chờ ESP32`** thay vì số giả cứng.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Đường truyền ESP32 (MQTT QoS0 + REST fallback) & tính trung thực hiển thị trạng thái phần cứng.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:24:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5**; `control_views_test.js` **16/16 PASS**; `geofence_test.js` **4/4 PASS**; `telemetry_validator_test.js` **9/9 PASS**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Giảm 60% mật độ gói TCP WiFi trên ESP32 (15 → 6 gói/s), tránh tràn buffer và kẹt socket PubSubClient; web không hiển thị số liệu giả khi chưa có ESP32.
+  - **Nghiệp vụ & An toàn:** Đảm bảo tính trung thực tuyệt đối của SCADA — chỉ hiện dữ liệu thật từ ESP32, mất ESP32 báo rõ `Chờ ESP32`.
+  - **Giao diện & Độ ổn định:** Giữ nguyên toàn bộ 34/34 kiểm thử an toàn và logic hiển thị.
+
+## [2026-11-19T23:17:00+07:00] — Chế độ HARDWARE_ONLY mặc định: dừng hẳn tự sinh số liệu giả khi tắt cảm biến ESP32
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `server.js`: thêm cờ `HARDWARE_ONLY = process.env.HARDWARE_ONLY !== '0'` (bật mặc định); khi ESP32 tắt gửi, server không tự nhảy sang sinh số liệu giả lập (kinematics, pin, solar, pH, DO) và không phát `TELEMETRY_UPDATE` giả. Vẫn giữ nguyên 100% 5 mạch an toàn phần cứng và cho phép bật lại giả lập server bằng `HARDWARE_ONLY=0 node server.js`.
+    - `public/js/control/data-hub.js`: chỉ chạy `tickExtras()` (CO / lưu lượng mô phỏng) khi có telemetry mới từ thiết bị trong vòng 3 giây gần nhất, không tự nhảy số khi cảm biến đã tắt.
+  - **Skills Applied:** `systematic-debugging`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Đường phần cứng ESP32 (`/api/telemetry/ingest` & MQTT) là nguồn dữ liệu duy nhất khi vận hành thật.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:17:00+07:00`
+  - Trạng thái kiểm tra: đo 2 lần cách nhau 2 giây tại `/api/telemetry/water/latest` khi ESP32 tắt → `FROZEN_WHEN_ESP32_OFF=True`; `node tests/safety_test.js` PASS **5/5**; `control_views_test.js` **16/16 PASS**.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Sửa tối giản tại ticker 1 Hz của `server.js` và `data-hub.js`, không thêm dependency hay API mới.
+  - **Nghiệp vụ & An toàn:** Phản ánh trung thực trạng thái phần cứng ESP32 — tắt cảm biến là giao diện dừng cập nhật ngay và báo số liệu cũ, tránh hiểu nhầm số liệu giả là số liệu thật.
+  - **Giao diện & Độ ổn định:** Giảm lưu lượng WebSocket thừa khi thiết bị ngoại tuyến.
+
+## [2026-11-19T23:03:00+07:00] — Mở rộng crawler thời tiết chuyên sâu (ECMWF + AQI + Dự báo 6h & 5 ngày) và nâng cấp Tab Thời tiết
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `server.js` (`GET /api/weather`): mở rộng crawl đồng thời **Open-Meteo ECMWF** (nhiệt độ, cảm giác như, điểm sương, áp suất khí quyển `hPa`, gió giật `km/h`, tầm nhìn xa `km`, bức xạ mặt trời `W/m²`, mã thời tiết WMO tiếng Việt, dự báo 6 giờ tới, dự báo 5 ngày tới kèm bình minh/hoàng hôn/UV max) + **Open-Meteo Air Quality** (`US AQI`, `PM2.5`, `PM10`) + fallback nâng cấp `wttr.in`.
+    - `public/js/control/data-hub.js`, `public/js/control/views.js`: đồng bộ toàn bộ trường mở rộng (`wx.desc`, `wx.feels`, `wx.pressure`, `wx.gust`, `wx.vis`, `wx.solar`, `wx.aqi`, `wx.aqi.sub`, `wx.astro`, `hourly`, `daily`).
+    - `public/js/sections/weather.js`: hiển thị đầy đủ badge địa danh + mô tả WMO + bình minh/hoàng hôn, dải ngang 6 chỉ số hàng hải/Solar/AQI, dải ngang **Dự báo 6 giờ tới** và bảng **Dự báo 5 ngày tới**.
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Thời tiết SCADA — dữ liệu khí tượng thủy văn, chất lượng không khí và dự báo phục vụ điều phối ca vớt lục bình.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:03:00+07:00`
+  - Trạng thái kiểm tra: `GET /api/weather?force=1` trả về 200 (`Open-Meteo (ECMWF)`, `Phường Phú Nhuận, TP.HCM`, 27.6°C, cảm giác 34.1°C, 1014.6 hPa, tầm nhìn 24.1 km, AQI 78, 6 mốc giờ, 5 ngày); `node tests/safety_test.js` PASS **5/5** (E-Stop: **45 ms** < 100 ms); `control_views_test.js` **16/16 PASS**; kiểm chứng trình duyệt `http://localhost:3000/?v=6#tab-weather`: **0 lỗi console**, hiển thị đủ 6 chỉ số mở rộng, 6 thẻ dự báo giờ và 5 dòng dự báo ngày.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gọi song song Open-Meteo Forecast, Air Quality và Nominatim bằng `Promise.all` với timeout bảo vệ và cache 5 phút theo tọa độ làm tròn.
+  - **Nghiệp vụ & An toàn:** Bổ sung bức xạ Solar (`W/m²`), gió giật, tầm nhìn xa, AQI và dự báo 6 giờ tới giúp người vận hành chủ động tránh mưa dông và tối ưu sạc pin mặt trời 400W.
+  - **Giao diện & Độ ổn định:** Bố cục thẻ ngang đồng nhất với các phân khu còn lại, tự động cập nhật mượt khi chuyển vị trí GPS.
+
+## [2026-11-19T22:57:00+07:00] — Bỏ la bàn, cảm biến dạng ngang, tích hợp bản đồ thực Leaflet & API thời tiết định vị chuẩn
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/real-map.js` (mới): module bản đồ thực dùng chung Leaflet 1.9.4 (OpenStreetMap + ảnh vệ tinh Esri World Imagery, nút chuyển đổi lớp bản đồ, vẽ hành lang Kênh Nhiêu Lộc – Thị Nghè, vết dọn sạch, marker tàu ASV xoay theo hướng mũi và vùng nhiệt mật độ lục bình, tự `invalidateSize()` khi chuyển tab).
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%): nạp Leaflet 1.9.4 CDN; xóa hoàn toàn thẻ `Định vị GNSS & La bàn số` và mở rộng `Hải Đồ GIS` full-width (`md:col-span-12`, `h-72`); thay toàn bộ bản đồ SVG giả lập & ảnh nền sai ở `Vị trí hiện tại của tàu`, `Hải Đồ GIS`, `Bản Đồ Nhiệt Sinh Khối AI` bằng bản đồ thực Leaflet (`#real-map-overview`, `#real-map-rtk`, `#real-map-heatmap`).
+    - `public/js/sections/prelim.js`: thay SVG quỹ đạo bằng bản đồ thực Leaflet (`#real-map-prelim`).
+    - `public/js/sections/sensor.js`: chuyển `Cảm biến nước & khí` và `Cảm biến vận hành & định vị` từ danh sách dọc sang 2 dải thẻ **ngang 6 cột** (`xl:grid-cols-6`).
+    - `server.js`: thêm endpoint `GET /api/weather?lat=...&lng=...` lấy dữ liệu thời tiết thực từ **Open-Meteo (ECMWF)** kèm fallback **wttr.in (WMO)**, định vị tên địa danh qua **OSM Nominatim** và cache 5 phút.
+    - `public/js/control/data-hub.js`, `public/js/control/views.js`, `public/js/sections/weather.js`, `public/js/sections/index.js`: gọi `/api/weather` theo tọa độ GPS thực của tàu hoặc **GPS vị trí hiện tại của thiết bị** (nút `"Vị trí hiện tại"` + badge tên địa danh).
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** GIS Waterway Navigation, Biomass Heatmap, Horizontal Sensor Strip, Real-time Weather by Location; 5 Safety Logics giữ nguyên.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T22:57:00+07:00`
+  - Trạng thái kiểm tra: `GET /api/weather` trả về 200 (`Open-Meteo (ECMWF)` · `Phường Phú Nhuận, Thành phố Hồ Chí Minh`); `node tests/safety_test.js` PASS **5/5**; `control_views_test.js` 16/16 PASS; `geofence_test.js` 4/4 PASS; `telemetry_validator_test.js` 9/9 PASS; trình duyệt 1440×900: **0 lỗi console**, cả 4 bản đồ Leaflet tải tile thật, bỏ hoàn toàn la bàn, cảm biến 6 ô ngang 1 hàng, 0 ảnh Unsplash cũ.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gom toàn bộ 4 bản đồ thực vào 1 module `real-map.js` (~135 dòng) tái sử dụng chung; backend cache thời tiết 5 phút & địa danh theo tọa độ làm tròn tránh vượt giới hạn API.
+  - **Nghiệp vụ & An toàn:** Người vận hành quan sát trực tiếp vị trí tàu, tuyến kênh và vùng lục bình trên ảnh vệ tinh / bản đồ đường phố thật TP.HCM và xem thời tiết chính xác theo vị trí hiện tại.
+  - **Giao diện & Độ ổn định:** Xóa bỏ hoàn toàn ảnh nền sai ở Bản đồ nhiệt AI, mở rộng không gian Hải đồ GIS, bố cục cảm biến ngang dễ quét trong 1 tầm mắt.
+
+## [2026-11-19T22:43:00+07:00] — Đồng bộ font tiếng Việt, vá lỗi vỡ icon `propeller` và thu gọn ~60% nội dung thừa trên các tab
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/index.html` + `index.html` (đồng bộ SHA-256 100%) + `public/verify.html`: đổi `fontFamily.headline` từ `Space Grotesk` sang `Plus Jakarta Sans` để 100% tiêu đề & nội dung tiếng Việt dùng chung 1 font chữ, chỉ giữ `JetBrains Mono` cho số liệu/tọa độ; thay 4 icon `propeller` không tồn tại (gây vỡ chữ tràn `+0 PWM`) bằng `mode_fan`.
+    - `public/js/sections/art.js`: bổ sung SVG icon `propeller` và CSS cho khung mở rộng `.ah-more-panel`.
+    - `public/js/sections/sync-legacy.js`: thêm `unifyLegacyFonts()` (gỡ `font-mono` khỏi `<tbody>` chứa chữ tiếng Việt), `fixBrokenIcons()` và `collapseRedundantBlocks()` gom toàn bộ các bảng/khối cũ trùng lặp vào `<details class="ah-more-panel">` đóng mặc định ở cuối 5 tab (`Tổng quan`: 4 mục, `Điều khiển`: 3 mục, `Cảm biến`: 3 mục, `Chế phẩm`: 1 mục, `Bảo dưỡng`: 7 mục), giữ nguyên 100% DOM ID để không ảnh hưởng telemetry.
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Dashboard SCADA 7 tab — gọn, nhất quán typography tiếng Việt, giữ nguyên 5 mạch an toàn phần cứng.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T22:43:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (E-Stop: **20 ms** < 100 ms); kiểm chứng trình duyệt thực tế `http://localhost:3000/?v=4` (1440×900, Light + Dark): **0 lỗi console**, `Tổng quan` chỉ hiện 6 thẻ mới + hàng Bản đồ/Camera/Trạng thái + khung thu gọn (4 mục), `Điều khiển` chỉ hiện Công tắc cơ cấu + Hải đồ GIS/GNSS + Camera AI/Động cơ + khung thu gọn (3 mục), **0 chữ `propeller` vỡ**, `+0 PWM` nằm gọn trong thẻ.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không xóa DOM ID cũ nên script telemetry & 5 logic an toàn giữ nguyên 100%; toàn bộ tinh gọn nằm gọn trong `sync-legacy.js` + 5 thay đổi nhỏ trong HTML.
+  - **Nghiệp vụ & An toàn:** Giảm tải nhận thức cho người vận hành SCADA — các khối điều khiển cốt lõi, bản đồ GIS, camera AI và công tắc cơ cấu nổi bật ngay trên 1–1.5 màn hình.
+  - **Giao diện & Độ ổn định:** Font tiếng Việt đồng nhất (`Plus Jakarta Sans` + `JetBrains Mono` cho số), không còn lỗi tràn thẻ ở cụm chân vịt.
+
+## [2026-11-19T22:38:00+07:00] — Đồng bộ giao diện cũ–mới, nâng cấp màu sắc, SVG icon trực quan và vá lỗi hiển thị công tắc / cache
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:**
+    - `public/js/sections/art.js`: bổ sung thư viện `svgIcon()` nội tuyến (35+ SVG icon sắc nét không lệ thuộc font), hiệu ứng `.ah-card` hover, chuyển tab mượt `.tab-content` (tôn trọng `prefers-reduced-motion`) và CSS cố định trạng thái ON/OFF cho `[role="switch"]`.
+    - `public/js/sections/kit.js`: tích hợp `svgIcon()` trong `icon()` (fallback tự động Material Symbols), thêm `.ah-card` và hover border cho `metricTile`.
+    - `public/js/sections/sync-legacy.js` (mới) + `public/js/sections/index.js`: tự động đồng bộ toàn bộ thẻ HTML cũ ở 6 tab (`Tổng quan`, `Điều khiển`, `Cảm biến`, `Chế phẩm`, `Bảo dưỡng`, `Cài đặt`) sang đúng hệ màu `THEMES` (`border-t-4`, gradient wash, huy hiệu SVG gradient, tiêu đề có màu) + nâng cấp 8 ô Táp-Lô SCADA và icon bảng Ma Trận.
+    - `public/index.html` + `index.html` (đồng bộ 100% SHA-256): header kính mờ `backdrop-blur-md` + logo SVG tàu AIoT & lá sinh khối; 7 nút sidebar & mobile nav đồng bộ huy hiệu SVG gradient; sửa lỗi tương phản thanh tab mobile ở Light mode; giữ `justify-between` cho `nav-tab-maint` trong `switchTab()`; thay toàn bộ emoji (`✓`, `🌿`, `🗑️`) bằng SVG; sửa tiêu đề "Tất Cả 5 Phân Hệ".
+    - `public/verify.html`: nâng cấp trang truy xuất nguồn gốc QR đồng bộ nhận diện SVG (khiên chứng thực, timeline tàu/nhiệt/lab, thanh tỷ lệ kim loại nặng QCVN 01-189:2019).
+    - `server.js`: thêm `Cache-Control: no-cache` cho `.html` và `.js` trong `express.static` để trình duyệt luôn kiểm tra ETag bản mới, tránh cache cũ làm lệch module ES.
+  - **Skills Applied:** `ui-ux-pro-max`, `ui-styling`, `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** SCADA Mission Control 7 tab (Light/Dark Mode, WCAG AA, zero emoji), Public QR Verify Page, 5 Safety Logics giữ nguyên.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T22:38:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **23 ms** < 100 ms); `control_views_test.js` 16/16 PASS; `geofence_test.js` 4/4 PASS; `telemetry_validator_test.js` 9/9 PASS; kiểm chứng trình duyệt thực tế `http://localhost:3000` (Light + Dark + Tab Điều khiển) và `/verify/COMP-202611-001`: **0 lỗi console**, 5/5 công tắc cơ cấu hiển thị rõ ON/OFF, toàn bộ thẻ cũ–mới đồng bộ viền màu & SVG icon.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Dùng 1 module `sync-legacy.js` (~85 dòng) tái sử dụng trực tiếp `THEMES`/`badge`/`svgIcon` từ `kit.js`/`art.js` thay vì sửa tay hàng trăm dòng HTML cũ — giảm tối đa diff, giữ nguyên toàn bộ `id`/selector telemetry.
+  - **Nghiệp vụ & An toàn:** Không làm thay đổi bất kỳ mạch bảo vệ nào (E-Stop 23 ms, khóa đảo chiều băng tải, Loadcell, Geofence, khóa sinh học Compost QCVN 01-189); khắc phục lỗi hiển thị công tắc ON/OFF giúp người vận hành phân biệt tức thời cơ cấu đang chạy hay đã tắt.
+  - **Giao diện & Độ ổn định:** Thống nhất 100% ngôn ngữ màu sắc + SVG giữa các phân khu cũ và mới ở cả Light/Dark mode và trang QR công cộng; sửa triệt để lỗi cache ES module cũ.
+
+## [2026-11-20T00:40:00+07:00] — Sửa header tràn ngang trên tablet (1024 px)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html` + `index.html` (đồng bộ): header đổi mốc xếp hàng ngang `lg` → `xl` (dòng 127, 130), cụm nút header bỏ `shrink-0` dưới `xl` (dòng 155); `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `ui-ux-pro-max` (layout-responsive, no horizontal scroll), `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Yêu cầu kỹ thuật "Responsive desktop + tablet"; Safety #1 E-Stop luôn hiển thị.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T00:40:00+07:00`
+  - Trạng thái kiểm tra: tràn ngang 0 px ở 768 / 1024 / 1280 / 1440 px (trước: 117 px ở 1024); E-Stop chính hiển thị trong màn hình ở 1024–1440, E-Stop rút gọn hiển thị ở 768; 0 lỗi console; `node tests/safety_test.js` PASS 5/5.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ đổi 3 chuỗi class Tailwind, không thêm CSS/JS.
+  - **Nghiệp vụ & An toàn:** Nút E-Stop không còn bị đẩy ra ngoài màn hình tablet.
+  - **Giao diện & Độ ổn định:** Tablet: header 2 tầng (tiêu đề trên, cụm trạng thái + E-Stop dưới). Ở 1280 px tiêu đề xuống 3 dòng do nằm chung hàng với cụm nút.
+
+## [2026-11-20T00:25:00+07:00] — Làm sinh động 6 phân khu: SVG minh hoạ động, icon gradient, màu nhấn theo phân khu
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/art.js` (mới — SVG cơ cấu: chân vịt quay, băng tải chạy, dao cắt xoay, piston ép, cửa mở; đồng hồ bán nguyệt `gauge`, pin `battery`, bình khoang `tank` có sóng + vạch 80/95; thời tiết: mặt trời quay, mưa rơi, gió, giọt ẩm; `syncArt`), `public/js/sections/kit.js` (`THEMES`, `badge`, `card(title,'icon:theme')`, `metricTile` thêm icon), `index.js` (nạp CSS art + `syncArt`), `overview.js`, `control.js` (thẻ cơ cấu có hình động + viền phát sáng khi chạy), `maint.js` (đồng hồ dòng, pin E dư), `sensor.js` (icon màu từng cảm biến), `prelim.js` (sơ đồ kênh có bờ xanh, mặt nước gradient, cờ đầu/cuối, tàu có quầng; bình khoang), `weather.js` (ô nền màu + icon động), `compost.js` (thẻ tổng hợp có đồng hồ mẻ đạt chuẩn), `public/js/control/views.js` (`cp.ready.pct`), `tests/control_views_test.js` (+1 test → 16), `docs/CHANGELOG_DEV.md`. Không đổi `public/index.html`.
+  - **Skills Applied:** `ui-ux-pro-max`, `test-driven-development` (RED 15/16 → GREEN 16/16), `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Dashboard 6 phân khu; Safety #1–#5 (không đổi logic).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-20T00:25:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5; `control_views_test` 16/16; `node --check` mọi module; trình duyệt 1440×900 sáng + tối: 6 tab có hình, 0 lỗi console.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** SVG dựng bằng `createElementNS`, không ảnh/thư viện ngoài; CSS chuyển động chèn 1 lần.
+  - **Nghiệp vụ & An toàn:** Hình cơ cấu chỉ chuyển động khi cơ cấu thực sự BẬT (theo state), nên hình phản ánh đúng trạng thái; màu xanh/vàng/đỏ vẫn chỉ dùng cho trạng thái, màu nhấn phân khu chỉ trang trí đầu thẻ/huy hiệu.
+  - **Giao diện & Độ ổn định:** `prefers-reduced-motion` tắt mọi chuyển động; SVG `aria-hidden` (số liệu vẫn có chữ); hỗ trợ light/dark.
+
+## [2026-11-19T23:59:00+07:00] — Dashboard gốc chia thành 6 phân khu theo đặc tả + Tổng quan (giữ phong cách cầu kì, đủ thông số)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html` + `index.html` (điều hướng 7 mục `tab-overview|control|maint|sensor|prelim|weather|compost`, nút bánh răng `btn-open-settings` → Cài đặt; nội dung gốc chuyển nguyên khối: Năng lượng + Cảnh báo/Chẩn đoán → Bảo dưỡng, Môi trường → Cảm biến, Mẻ ủ → Chế phẩm; 10 vùng `sec-*`; thanh tab mobile sửa id sai; deep link `#tab-…`), `public/js/sections/{index,kit,overview,control,maint,sensor,prelim,weather,compost}.js` (mới), `public/js/control/views.js` (thêm khoá: `pw.runtime`, `pw.cur`, `pw.solar`, PWM, cửa, la bàn, EC, nhiệt độ pin, RTK, UV/mây, hướng gió, khuyến nghị thời tiết, chi phí/kg… + `compass()`, `weatherAdvice()`), `public/js/control/ui.js` (`el()` bỏ qua con null), `tests/control_views_test.js` (+3 test → 15), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `subagent-driven-development` (3 task + review từng task, 2 vòng sửa, review tổng thể opus, 1 lượt sửa + re-review), `ui-ux-pro-max`, `frontend-design`, `test-driven-development`, `verification-before-completion`.
+  - **Spec Reference:** Đặc tả 6 tab của người dùng (ĐK 5 cơ cấu + Cửa tách cụm; Bảo dưỡng Dòng/Áp/E dư/Cảnh báo + Bảo trì→kế hoạch; Cảm biến 2 cột × 6; Sơ bộ kg/m³/Thời gian/Quỹ đạo + khoang SL/Nguyên liệu/Đầy; Thời tiết Web; Chế phẩm SL/Báo cáo Tuần–Tháng/Chi phí/Đầu ra); Safety #1–#5.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:59:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 23 ms); `control_views_test` 15/15; geofence 4/4; validator 9/9; `cmp public/index.html index.html` giống hệt. Trình duyệt 1440×900: 10 vùng mới có nội dung, quỹ đạo SVG 280 px, 0 lỗi console. Còn tồn: ở 1024 px header tràn ngang 117 px (84 px có sẵn từ bản gốc + 33 px nút bánh răng).
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không xoá thông số gốc nào; phần mới là 9 ES module (34–146 dòng) dùng lại `data-hub`/`views`/`ui` đã có test.
+  - **Nghiệp vụ & An toàn:** E-Stop gốc giữ nguyên; khi offline nút E-Stop gốc cũng đưa bảng công tắc mới về HALT; công tắc đi qua `interlockReason`; QR khoá theo `biosafetyReason`; mốc khoang 80/95%, kẹt 12 A. Giá trị chưa có nguồn (dao cắt, ép, cửa, CO, lưu lượng, báo cáo, chi phí) ghi "mô phỏng"; mỗi khối mới có chip nguồn dữ liệu.
+  - **Giao diện & Độ ổn định:** Giữ token Tailwind/Material Symbols của bản gốc, light + dark; trang mở thêm 2 WebSocket (data-hub) song song script gốc. Cache tĩnh 1 giờ → Ctrl+F5 sau cập nhật.
+
+## [2026-11-19T22:10:00+07:00] — Module sections: Tổng quan, Điều khiển, Bảo dưỡng
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/{index,kit,overview,control,maint}.js` (mới), `public/js/control/views.js` (thêm khoá pw.runtime, pw.cur, pw.solar, pw.pwm.l/r, act.door.text, cp.batches), `public/js/control/ui.js` (el bỏ qua con null), `tests/control_views_test.js`
+  - **Skills Applied:** `test-driven-development`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard (6 tab)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T22:10:00+07:00`
+  - Trạng thái kiểm tra: `node tests/control_views_test.js` 13/13; `node tests/safety_test.js` PASS 5/5
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** chỉ thêm module mới + khoá view, tái dùng data-hub/views/ui.
+  - **Nghiệp vụ & An toàn:** công tắc cơ cấu đi qua `setActuator`/`interlockReason` (không đổi khoá liên động); số mô phỏng ghi rõ.
+  - **Giao diện & Độ ổn định:** Tailwind data-state variants, Dark/Light, lỗi một section không làm hỏng section khác.
+
+## [2026-11-19T23:05:00+07:00] — Khôi phục giao diện SCADA gốc làm trang chủ (huỷ bản tối giản)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html` + `index.html` (khôi phục nguyên byte bản gốc, gồm nhãn nguồn ESP32/Hz đã thêm hôm nay), `public/control.html` (bản 6 tab, link về `/`), xoá `public/scada-full.html` (đã trở lại làm `index.html`), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `ui-ux-pro-max`, `frontend-design`, `ponytail`.
+  - **Spec Reference:** Người dùng yêu cầu giao diện cầu kì, đẹp như bản ban đầu — không tối giản.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T23:05:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 21 ms); `control_views_test` 12/12; `cmp public/index.html index.html` giống hệt; `/` trả bản gốc, `/control.html` 200; trình duyệt 1440×900: 0 lỗi console.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không sinh code mới; chỉ hoán đổi file.
+  - **Nghiệp vụ & An toàn:** 5 logic an toàn của bản gốc giữ nguyên.
+  - **Giao diện & Độ ổn định:** Trang chủ trở lại Marine Console đầy đủ (hải đồ, camera, ma trận phân hệ, biểu đồ). Trình duyệt cần Ctrl+F5 do cache 1 giờ.
+
+## [2026-11-19T22:40:00+07:00] — Tái thiết kế dashboard chính: tối giản 6 tab, ít thông số (bản cũ giữ ở `/scada-full.html`)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html` + `index.html` (đồng bộ byte; nay là trang 6 tab tối giản), `public/scada-full.html` (mới — bản SCADA cũ nguyên byte), `public/control.html` (chuyển hướng về `/`), `public/js/control/tabs.js`, `public/js/control/views.js`, `public/js/control/data-hub.js` (`SERVER_ACTUATOR_IDS`, comment), `tests/control_views_test.js` (+1 test nhãn "(mô phỏng)"), `.gitignore` (`.superpowers/`), `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `subagent-driven-development` (2 task implementer + review spec/chất lượng mỗi task, review tổng thể opus, 1 lượt sửa + re-review), `ui-ux-pro-max`, `test-driven-development`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Đặc tả 6 tab của người dùng; Safety #1–#5; WCAG 1.4.1.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T22:40:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 18–19 ms); `control_views_test` 12/12 (test mới RED trước); `cmp public/index.html index.html` giống hệt; `/`, `/scada-full.html`, `/control.html` HTTP 200; trình duyệt 1440×900: trang mới, 7 tab, `#estop` fixed, không cuộn ngang, 0 lỗi console.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Trang chủ từ ~320 KB (dashboard cũ) còn 1 file HTML ~250 dòng + 6 module; bỏ mọi khoá hiển thị không dùng.
+  - **Nghiệp vụ & An toàn:** Chỉ giữ trường trong đặc tả (Tổng quan ≤ 2 số/khung; bỏ mô tả cơ cấu, dòng tổng, EC, nhiệt độ pin, solar, UV, hướng gió, cột phụ ở bảng kế hoạch/chi phí/đầu ra). Khoá liên động, E-Stop, khoá sinh học QR giữ nguyên. Cơ cấu chưa có API (dao cắt, ép, cửa) và mọi cơ cấu khi Offline hiện "(mô phỏng)"; CO, lưu lượng ghi "(mô phỏng)"; geofence có chữ cho trình đọc màn hình.
+  - **Giao diện & Độ ổn định:** Giữ nền `#0B0F19`, token màu, `tabular-nums`. Lưu ý: `express.static` cache 1 giờ — trình duyệt đã mở dashboard cũ cần Ctrl+F5 một lần.
+
+## [2026-11-19T21:45:00+07:00] — Trang Điều khiển 6 tab + Tổng quan (`/control.html`) cho tàu thu gom & chế phẩm hữu cơ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/control.html` (mới — khung, token màu, E-Stop cố định), `public/js/control/data-hub.js` (WS live + REST + Open-Meteo + mô phỏng Offline, `interlockReason`, `setActuator`, `emergencyStop`), `public/js/control/views.js` (hàm thuần `computeView`, `maintenanceWarnings`, `buildPlan`, `biosafetyReason`), `public/js/control/tabs.js` (7 màn), `public/js/control/ui.js`, `public/js/control/app.js`, `public/js/control/package.json`, `tests/control_views_test.js` (mới), `docs/CHANGELOG_DEV.md`. Không sửa `public/index.html` / `index.html` (vẫn đồng bộ).
+  - **Skills Applied:** `ui-ux-pro-max`, `frontend-design`, `dataviz` (validator màu cột `#9478EC` PASS trên nền `#121826`), `test-driven-development`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Đặc tả 6 tab (ĐK, Bảo dưỡng, Cảm biến, Sơ bộ, Thời tiết, Chế phẩm hữu cơ); Safety #1–#5.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T21:45:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 19 ms); `control_views_test` 11/11; geofence 4/4; validator 9/9. Trình duyệt 1440×900 và 1024×768: không cuộn ngang, 0 lỗi console; chuỗi lệnh thật: khôi phục → bật/tắt băng tải qua server → cửa bị khoá khi băng tải chạy → E-Stop 4 ms (server PWM 0, băng tải dừng) → motor bị khoá → khôi phục AUTO; xuất tem QR `/verify/COMP-202611-001`; thời tiết Open-Meteo live.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** ES module tách lớp dữ liệu / tính toán / giao diện; binder chỉ cập nhật tab đang mở; không thêm dependency npm (Lucide 0.469.0 qua CDN, Google Fonts Barlow).
+  - **Nghiệp vụ & An toàn:** Khoá liên động khi BẬT: E-Stop khoá mọi cơ cấu; khoang ≥ 95% hoặc đang về trạm khoá băng tải; ngoài geofence khoá motor; cửa chỉ mở khi băng tải dừng; tắt luôn được phép. Xuất QR khoá theo 14 ngày ưa nhiệt + QCVN 01-189:2019. Trường chưa có nguồn (dao cắt, ép, cửa, CO, lưu lượng, chi phí, báo cáo) gắn nhãn `Mô phỏng`. Mất server → chế độ mô phỏng, không trắng màn hình.
+  - **Giao diện & Độ ổn định:** Nền `#0B0F19`, `tabular-nums`, chữ phụ `#9AA6BD` ≥ 4.5:1, focus ring tím `#B79CFF`, vùng chạm ≥ 44 px, `prefers-reduced-motion`, deep link `#tab`. Lưu ý: `express.static` cache 1 giờ — sau khi cập nhật file cần Ctrl+F5.
+
+## [2026-11-19T11:40:00+07:00] — Chuyển luồng cảm biến ESP32 sang MQTT (ICD) + STATE_SYNC xuống tàu + chỉ báo số liệu cũ
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `server.js` (`applyDeviceTelemetry` dùng chung REST/MQTT; MQTT `boat01/telemetry/*` qua `validateTelemetry`, gói sai bị loại + log; `syncBoatState` publish `boat01/commands/actuator` `STATE_SYNC` khi đổi + nhịp 1 Hz từ ticker, E-Stop, đảo chiều, lệnh actuator, kịch bản; `scheduleTelemetryBroadcast` gom 3 topic trong 50 ms; `HARDWARE_LIVE_MS` 3 s → 10 s), `public/index.html` + `index.html` (đồng bộ; Hz đếm theo cửa sổ 3 s, khử trùng theo `power.recorded_at`; nhãn vàng `chờ dữ liệu` > 1.5 s, `text-amber-700` đạt AA), `firmware/esp32_scada_test/esp32_scada_test.ino` (`mqttMaintain` tự kết nối lại 2 s, `mqttLive`, `onMqtt` xử lý `STATE_SYNC`, `netClient.setNoDelay`, chỉ poll REST khi không có MQTT, payload tầng B bỏ trường điều khiển), `firmware/esp32_scada_test/sensor_sim.ino` (publish 3 topic khi MQTT sống, fallback REST; `simApplyState`), `firmware/esp32_scada_test/HUONG_DAN_TEST.md`, `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `verification-before-completion`, `ui-ux-pro-max` (tương phản nhãn), `ponytail`.
+  - **Spec Reference:** ICD MQTT 9 topic (`boat01/telemetry/*`, `boat01/commands/actuator`); Dashboard `/ws/dashboard`; Safety #2–#4.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T11:40:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 33 ms, chạy trong lúc ESP32 đang stream); geofence 4/4; validator 9/9. Emulator MQTT (PC): 6/7 → sau chỉnh 7/7 tiêu chí chức năng (reject pH 15 & `conveyor_power_state`, stall/geofence/E-Stop → STATE_SYNC 1–3 ms). Board thật: tầng A 31/31, tầng B 6/6 (E-Stop 27 ms), stream 30 s nguồn ESP32 100 %, dashboard `ESP32 LIVE · 5.0–6.0 Hz`, 17 giá trị khác nhau / 10 s; tắt stream → vàng `chờ dữ liệu` rồi `SIMULATOR` sau 10 s.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Một hàm áp telemetry cho 2 đường; WS gom khung; ESP32 không còn HTTP poll khi có MQTT.
+  - **Nghiệp vụ & An toàn:** Trước đây MQTT telemetry `Object.assign` thô không validate (thiết bị có thể ghi `nav_mode`/PWM) và server cắt băng tải do stall/đầy khoang/pin yếu mà không báo xuống tàu → nay validate + STATE_SYNC. Giới hạn còn lại: WiFi 2.4 GHz mất ~1.7 % gói → TCP khựng 1.5–3.5 s (cả publish MQTT có thể chặn vòng lặp ESP32 khi bộ đệm đầy); dashboard báo vàng thay vì hiển thị số giả lập.
+  - **Giao diện & Độ ổn định:** Nhãn `tabular-nums`, màu vàng `amber-700` ≥ 4.5:1 nền sáng / `amber-400` nền tối; không đổi layout.
+
+## [2026-11-19T10:30:00+07:00] — Telemetry realtime ESP32 → server → dashboard (5 Hz, đẩy WebSocket ngay khi ingest)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `server.js` (`broadcastTelemetry` có trường `source`, gọi ngay trong `POST /api/telemetry/ingest`; ticker chỉ broadcast khi không có thiết bị), `public/index.html` + `index.html` (đồng bộ; `updateTelemetrySource`, nhãn `#telemetry-source-label` hiện nguồn + Hz đo thực), `firmware/esp32_scada_test/sensor_sim.ino` (`SIM_PERIOD_MS` 1000 → 200, log Serial 1 dòng/giây), `firmware/esp32_scada_test/HUONG_DAN_TEST.md`, `docs/CHANGELOG_DEV.md`.
+  - **Skills Applied:** `systematic-debugging`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Dashboard WebSocket `/ws/dashboard` `TELEMETRY_UPDATE`; telemetry ingest REST.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-11-19T10:30:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (E-Stop 19 ms); geofence 4/4; validator 9/9. Board thật: WS probe 30 s → 4.6 Hz, nguồn ESP32 100%, server→WS ≤ 1 ms; trình duyệt nhận 28 gói/10 s với 20 giá trị khác nhau, nhãn `ESP32 LIVE · 5.1 Hz`. Phía ESP32: 2 request chậm ~1.6 s / 30 s, 0 timeout.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không lặp gói: khi ESP32 live, ticker không broadcast; 1 hàm broadcast dùng chung.
+  - **Nghiệp vụ & An toàn:** Logic an toàn ticker 1 Hz giữ nguyên; geofence vẫn cắt PWM ngay trong ingest. Sự cố gặp khi test: ESP32 giữ IP cũ `192.168.1.6` trùng card Wi-Fi của PC (PC cắm cả Ethernet) → timeout `-11` hàng loạt, tần số tụt 2.7 Hz; reset board nhận IP mới `.5` → hết. Giới hạn còn lại: mỗi gói WiFi mất làm HTTP chặn ~1.5 s (RTO TCP ESP-IDF).
+  - **Giao diện & Độ ổn định:** Nhãn trạng thái dùng `tabular-nums`, không đổi layout; Simulator Mode vẫn hoạt động khi không có thiết bị.
+
 ## [2026-11-18T19:20:00+07:00] — Sửa lệch kết nối keep-alive HTTP trên ESP32 (timeout -11) & nghiệm thu luồng cảm biến giả lập
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `firmware/esp32_scada_test/esp32_scada_test.ino` (`httpRequest`: luôn đọc hết body; log request lỗi/chậm > `HTTP_SLOW_MS`), `docs/CHANGELOG_DEV.md`.

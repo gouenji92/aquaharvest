@@ -24,6 +24,7 @@ const db = require('./database/db');
 const mqttService = require('./services/mqttClient');
 const { applyGeofenceGuard } = require('./services/geofenceGuard');
 const { validateTelemetry } = require('./services/telemetryValidator');
+const { createFleetStore } = require('./services/fleetStore');
 
 const app = express();
 const server = http.createServer(app);
@@ -32,12 +33,44 @@ const wssOperations = new WebSocketServer({ noServer: true });
 
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+
+// CORS cho phép Frontend trên Firebase Hosting gọi REST API sang Render Backend
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!ALLOWED_ORIGINS.length) {
+    res.setHeader('Access-Control-Allow-Origin', origin || '*');
+  } else if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Device-Key');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+// Render Health Check Endpoint
+app.get('/healthz', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime_s: Math.round(process.uptime()),
+    hardware_live: isHardwareLive(),
+    timestamp: new Date().toISOString()
+  });
+});
 // Static assets with HTTP caching & ETag optimization
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   etag: true,
-  lastModified: true
+  lastModified: true,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.endsWith('.js')) res.setHeader('Cache-Control', 'no-cache');
+  }
 }));
 
 // In-Memory QR Code Cache (Memoization to avoid redundant CPU-heavy encoding)
@@ -73,8 +106,9 @@ const NHIEU_LOC_WAYPOINTS = [
 ];
 let currentWaypointIdx = 0;
 
-// Thiết bị thật/ESP32 gửi telemetry qua /api/telemetry/ingest -> ticker ngừng tự sinh số liệu cảm biến
-const HARDWARE_LIVE_MS = 3000;
+// Thiết bị thật/ESP32 gửi telemetry qua /api/telemetry/ingest hoặc MQTT -> chỉ dùng dữ liệu từ ESP32 (không tự sinh số giả lập trừ khi đặt HARDWARE_ONLY=0)
+const HARDWARE_ONLY = process.env.HARDWARE_ONLY !== '0';
+const HARDWARE_LIVE_MS = 10000;  // WiFi mất gói làm TCP khựng 1.5-3.5 s: không nhảy sang số giả lập trong lúc đó
 let hardwareLiveUntil = 0;
 const isHardwareLive = () => Date.now() < hardwareLiveUntil;
 
@@ -308,14 +342,55 @@ function generateInitialShiftTelemetry() {
   return records;
 }
 dbStore.telemetry_history = generateInitialShiftTelemetry();
+const fleetStore = createFleetStore(dbStore, { hardwareLiveMs: HARDWARE_LIVE_MS });
 
 // ------------------------------------------------------------------------------
-// 12 RESTFUL API ENDPOINTS (GATE 1 ICD)
+// 12 RESTFUL API ENDPOINTS (GATE 1 ICD) + MULTI-VESSEL FLEET ENDPOINTS
 // ------------------------------------------------------------------------------
 
 // 1. GET /api/devices
 app.get('/api/devices', (req, res) => {
   res.json({ success: true, count: dbStore.devices.length, data: dbStore.devices });
+});
+
+// 1b. GET /api/fleet — Danh sách đội tàu kèm telemetry tóm tắt realtime
+app.get('/api/fleet', (req, res) => {
+  const list = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  res.json({ success: true, count: list.length, active_default: 'BOAT_01', data: list });
+});
+
+// 1c. POST /api/devices — Đăng ký thêm tàu mới vào đội tàu
+app.post('/api/devices', (req, res) => {
+  const { device_id, device_name, area, bin_max_capacity_kg, latitude, longitude } = req.body || {};
+  const id = fleetStore.normalizeBoatId(device_id || `BOAT_${String(fleetStore.getAllVesselIds().length + 1).padStart(2, '0')}`);
+  if (!id || !/^[A-Z0-9_]{3,24}$/.test(id)) {
+    return res.status(400).json({ success: false, message: 'Mã tàu không hợp lệ (3-24 ký tự chữ/số, vd: BOAT_02).' });
+  }
+  if (fleetStore.getVessel(id)) {
+    return res.status(409).json({ success: false, message: `Tàu ${id} đã tồn tại trong hệ thống.` });
+  }
+  fleetStore.ensureVessel(id, {
+    device_name: (device_name && String(device_name).trim()) || `Tàu Thu Gom Tự Hành ${id}`,
+    area: (area && String(area).trim()) || undefined,
+    bin_max_capacity_kg: Number.isFinite(Number(bin_max_capacity_kg)) ? Number(bin_max_capacity_kg) : 100,
+    latitude: Number.isFinite(Number(latitude)) ? Number(latitude) : undefined,
+    longitude: Number.isFinite(Number(longitude)) ? Number(longitude) : undefined
+  });
+  const fleet = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  broadcastOperations({ event: 'FLEET_UPDATED', action: 'ADDED', device_id: id, fleet });
+  broadcastTelemetry(id);
+  const created = dbStore.devices.find((d) => d.device_id === id);
+  res.status(201).json({ success: true, data: created, fleet });
+});
+
+// 1d. DELETE /api/devices/:id — Xóa tàu khỏi đội (bảo vệ BOAT_01)
+app.delete('/api/devices/:id', (req, res) => {
+  const result = fleetStore.removeVessel(req.params.id);
+  if (!result.ok) return res.status(400).json({ success: false, message: result.message });
+  const fleet = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  broadcastOperations({ event: 'FLEET_UPDATED', action: 'REMOVED', device_id: result.device_id, fleet });
+  broadcastTelemetry('BOAT_01');
+  res.json({ success: true, device_id: result.device_id, fleet });
 });
 
 // 2. GET /api/devices/:id
@@ -361,19 +436,37 @@ app.post('/api/trips/end', (req, res) => {
   res.json({ success: true, data: active });
 });
 
-// 6. GET /api/telemetry/power/latest
+// 6. GET /api/telemetry/power/latest (hỗ trợ ?device_id=BOAT_02)
 app.get('/api/telemetry/power/latest', (req, res) => {
-  res.json({ success: true, data: dbStore.power });
+  const v = fleetStore.getVessel(req.query.device_id) || fleetStore.getVessel('BOAT_01');
+  res.json({ success: true, device_id: v.device_id, data: v.power });
 });
 
 // 7. GET /api/telemetry/navigation/latest
 app.get('/api/telemetry/navigation/latest', (req, res) => {
-  res.json({ success: true, data: dbStore.navigation });
+  const v = fleetStore.getVessel(req.query.device_id) || fleetStore.getVessel('BOAT_01');
+  res.json({ success: true, device_id: v.device_id, data: v.navigation });
 });
 
 // 8. GET /api/telemetry/water/latest
 app.get('/api/telemetry/water/latest', (req, res) => {
-  res.json({ success: true, data: dbStore.water });
+  const v = fleetStore.getVessel(req.query.device_id) || fleetStore.getVessel('BOAT_01');
+  res.json({ success: true, device_id: v.device_id, data: v.water });
+});
+
+// 8b. GET /api/telemetry/latest — Trả gói đầy đủ theo từng tàu
+app.get('/api/telemetry/latest', (req, res) => {
+  const v = fleetStore.getVessel(req.query.device_id);
+  if (!v) return res.status(404).json({ success: false, message: 'Không tìm thấy tàu.' });
+  const live = fleetStore.isVesselLive(v.device_id);
+  res.json({
+    success: true,
+    device_id: v.device_id,
+    source: live ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
+    power: v.power,
+    navigation: v.navigation,
+    water: v.water
+  });
 });
 
 // POST /api/telemetry/ingest — telemetry cảm biến từ thiết bị (ESP32/MCU) qua REST
@@ -386,14 +479,8 @@ app.post('/api/telemetry/ingest', (req, res) => {
   const result = validateTelemetry(req.body);
   if (!result.ok) return res.status(400).json({ success: false, errors: result.errors });
 
-  const { power, navigation, water } = result.data;
-  if (power) Object.assign(dbStore.power, power);
-  if (water) Object.assign(dbStore.water, water);
-  if (navigation) {
-    Object.assign(dbStore.navigation, navigation);
-    enforceGeofence();
-  }
-  hardwareLiveUntil = Date.now() + HARDWARE_LIVE_MS;
+  const rawId = (req.body && (req.body.device_id || (req.body.power && req.body.power.device_id) || (req.body.navigation && req.body.navigation.device_id))) || 'BOAT_01';
+  applyDeviceTelemetry(result.data, rawId);
 
   res.json({
     success: true,
@@ -411,99 +498,211 @@ app.get('/api/ai/detections', (req, res) => {
   res.json({ success: true, count: dbStore.detections.length, data: dbStore.detections });
 });
 
-// 10. POST /api/commands/thrust (Differential motor PWM)
+// 9b. POST /api/ai/detect — Gọi Roboflow Serverless Cloud API từ backend (Authorization: Bearer header, không lộ key ra client)
+app.post('/api/ai/detect', async (req, res) => {
+  const apiKey = (process.env.ROBOFLOW_API_KEY || '').trim();
+  const modelId = (req.body && req.body.model_id) || process.env.ROBOFLOW_MODEL_ID || 'obj-detection-a8pdx/2';
+  const imageUrl = req.body && typeof req.body.image_url === 'string' ? req.body.image_url.trim() : '';
+  const imageBase64 = req.body && typeof req.body.image_base64 === 'string' ? req.body.image_base64.trim() : '';
+
+  if (!apiKey) return res.status(503).json({ success: false, message: 'Chưa cấu hình ROBOFLOW_API_KEY trong .env' });
+  if (!imageUrl && !imageBase64) return res.status(400).json({ success: false, message: 'Cần truyền image_url hoặc image_base64' });
+
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    const endpoint = imageUrl
+      ? `https://serverless.roboflow.com/${modelId}?image=${encodeURIComponent(imageUrl)}`
+      : `https://serverless.roboflow.com/${modelId}`;
+    const rfRes = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: imageUrl ? undefined : imageBase64,
+      signal: ctrl.signal
+    });
+    clearTimeout(t);
+    if (!rfRes.ok) {
+      const txt = await rfRes.text().catch(() => '');
+      return res.status(rfRes.status).json({ success: false, message: `Roboflow HTTP ${rfRes.status}: ${txt.slice(0, 200)}` });
+    }
+    const rfData = await rfRes.json();
+    const preds = Array.isArray(rfData.predictions) ? rfData.predictions : [];
+    const nowIso = new Date().toISOString();
+    const mapped = preds.map((p, idx) => {
+      const raw = String(p.class || '').toLowerCase();
+      const cls = /hyacinth|weed|plant|beo/.test(raw) ? 'hyacinth'
+        : /plastic|trash|bottle|bag|waste|garbage|metal|clothes/.test(raw) ? 'plastic_waste'
+        : (p.class || 'obstacle');
+      return {
+        detection_id: Date.now() + idx,
+        device_id: 'BOAT_01',
+        detected_at: nowIso,
+        class_label: cls,
+        raw_class: p.class || '',
+        confidence_score: Number((p.confidence || 0).toFixed(3)),
+        bbox: [p.x, p.y, p.width, p.height]
+      };
+    });
+    dbStore.detections = mapped;
+    broadcastOperations({ event: 'AI_DETECTIONS_UPDATED', model_id: modelId, count: mapped.length, detections: mapped });
+    return res.json({ success: true, model_id: modelId, count: mapped.length, data: mapped, raw: rfData });
+  } catch (err) {
+    return res.status(502).json({ success: false, message: `Lỗi gọi Roboflow API: ${err.message}` });
+  }
+});
+
+// 9c. GET /api/ai/cam-stream — Dự phòng stream MJPEG trực tiếp từ webcam (CAP_DSHOW) khi Chrome báo NotReadableError
+const { spawn } = require('child_process');
+let activeCamProc = null;
+
+function stopActiveCamProc() {
+  if (activeCamProc && !activeCamProc.killed) {
+    try { activeCamProc.kill(); } catch {}
+  }
+  activeCamProc = null;
+}
+
+app.get('/api/ai/cam-stream', (req, res) => {
+  stopActiveCamProc();
+  res.writeHead(200, {
+    'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Connection: 'close'
+  });
+  const proc = spawn('python', [path.join(__dirname, 'ai', 'cam_stream.py'), '0'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  activeCamProc = proc;
+  proc.stdout.pipe(res);
+  const cleanup = () => {
+    if (activeCamProc === proc) activeCamProc = null;
+    try { proc.kill(); } catch {}
+  };
+  req.on('close', cleanup);
+  proc.on('exit', () => { if (!res.writableEnded) res.end(); });
+});
+
+app.post('/api/ai/cam-stop', (req, res) => {
+  stopActiveCamProc();
+  res.json({ success: true });
+});
+
+// 10. POST /api/commands/thrust (Differential motor PWM — hỗ trợ đa tàu qua device_id)
 app.post('/api/commands/thrust', (req, res) => {
-  const { left_pwm, right_pwm } = req.body;
-  
+  const { left_pwm, right_pwm, device_id } = req.body || {};
+  const v = fleetStore.getVessel(device_id) || fleetStore.getVessel('BOAT_01');
+  const prefix = fleetStore.topicPrefixFor(v.device_id);
+
   // Mandatory Safety Check 1: E-Stop check
-  if (dbStore.navigation.nav_mode === 'EMERGENCY_HALT') {
+  if (v.navigation.nav_mode === 'EMERGENCY_HALT') {
     return res.status(423).json({
       success: false,
-      message: 'LOCKED: Hệ thống đang bị khóa bởi E-Stop. Không thể nhận lệnh đẩy.'
+      device_id: v.device_id,
+      message: `LOCKED: Tàu ${v.device_id} đang bị khóa bởi E-Stop. Không thể nhận lệnh đẩy.`
     });
   }
 
-  dbStore.power.motor_left_pwm = Math.max(-255, Math.min(255, Number(left_pwm) || 0));
-  dbStore.power.motor_right_pwm = Math.max(-255, Math.min(255, Number(right_pwm) || 0));
+  v.power.motor_left_pwm = Math.max(-255, Math.min(255, Number(left_pwm) || 0));
+  v.power.motor_right_pwm = Math.max(-255, Math.min(255, Number(right_pwm) || 0));
 
-  mqttService.publish('boat01/commands/thrust', {
-    left_pwm: dbStore.power.motor_left_pwm,
-    right_pwm: dbStore.power.motor_right_pwm
+  mqttService.publish(`${prefix}/commands/thrust`, {
+    device_id: v.device_id,
+    left_pwm: v.power.motor_left_pwm,
+    right_pwm: v.power.motor_right_pwm
   });
 
   broadcastOperations({
     event: 'COMMAND_THRUST_ACK',
-    data: { left_pwm: dbStore.power.motor_left_pwm, right_pwm: dbStore.power.motor_right_pwm }
+    device_id: v.device_id,
+    data: { left_pwm: v.power.motor_left_pwm, right_pwm: v.power.motor_right_pwm }
   });
 
-  res.json({ success: true, data: { left_pwm: dbStore.power.motor_left_pwm, right_pwm: dbStore.power.motor_right_pwm } });
+  res.json({ success: true, device_id: v.device_id, data: { left_pwm: v.power.motor_left_pwm, right_pwm: v.power.motor_right_pwm } });
 });
 
-// 11. POST /api/commands/actuator (Conveyor & E-Stop triggers)
+// 11. POST /api/commands/actuator (Conveyor & E-Stop — hỗ trợ theo tàu hoặc ALL toàn đội)
 app.post('/api/commands/actuator', (req, res) => {
-  const { action, estop, reverse } = req.body;
+  const { action, estop, reverse, device_id, all } = req.body || {};
+  const isFleetAll = all === true || String(device_id || '').toUpperCase() === 'ALL';
+  const v = fleetStore.getVessel(isFleetAll ? 'BOAT_01' : device_id) || fleetStore.getVessel('BOAT_01');
 
-  // 1. MANDATORY SAFETY 1: E-STOP < 100ms
+  // 1. MANDATORY SAFETY 1: E-STOP < 100ms (hỗ trợ 1 tàu hoặc toàn đội tàu)
   if (estop === true) {
-    dbStore.power.motor_left_pwm = 0;
-    dbStore.power.motor_right_pwm = 0;
-    dbStore.power.conveyor_power_state = false;
-    dbStore.power.conveyor_current_a = 0.0;
-    dbStore.navigation.nav_mode = 'EMERGENCY_HALT';
+    const targetIds = isFleetAll ? fleetStore.getAllVesselIds() : [v.device_id];
+    for (const id of targetIds) {
+      const vessel = fleetStore.getVessel(id);
+      if (!vessel) continue;
+      vessel.power.motor_left_pwm = 0;
+      vessel.power.motor_right_pwm = 0;
+      vessel.power.conveyor_power_state = false;
+      vessel.power.conveyor_current_a = 0.0;
+      vessel.navigation.nav_mode = 'EMERGENCY_HALT';
 
-    mqttService.publish('boat01/alerts/critical', {
-      type: 'E_STOP',
-      pwm: 0,
-      conveyor: 'STOP'
-    });
+      mqttService.publish(`${fleetStore.topicPrefixFor(id)}/alerts/critical`, {
+        device_id: id,
+        type: 'E_STOP',
+        pwm: 0,
+        conveyor: 'STOP'
+      });
+      syncBoatState(true, id);
+    }
 
     const alert = {
       alert_id: Date.now(),
       triggered_at: new Date().toISOString(),
-      device_id: 'BOAT_01',
+      device_id: isFleetAll ? 'ALL' : v.device_id,
       alert_code: 'E_STOP',
       severity: 'CRITICAL',
-      message: 'KHẨN CẤP: Nút E-Stop đã kích hoạt! Toàn bộ PWM = 0, băng tải dừng.',
+      message: isFleetAll
+        ? `KHẨN CẤP TOÀN ĐỘI (${targetIds.length} tàu): E-Stop đã kích hoạt! Toàn bộ PWM = 0, băng tải dừng.`
+        : `KHẨN CẤP (${v.device_id}): Nút E-Stop đã kích hoạt! Toàn bộ PWM = 0, băng tải dừng.`,
       is_active: true
     };
     pushAlert(alert);
-    broadcastOperations({ event: 'EMERGENCY_STOP_TRIGGERED', alert });
+    broadcastOperations({ event: 'EMERGENCY_STOP_TRIGGERED', device_id: alert.device_id, targets: targetIds, alert });
+    broadcastTelemetry(v.device_id);
 
-    return res.json({ success: true, message: 'EMERGENCY STOP EXECUTED (<100ms)', state: dbStore.power });
+    return res.json({ success: true, device_id: alert.device_id, targets: targetIds, message: 'EMERGENCY STOP EXECUTED (<100ms)', state: v.power });
   }
 
   // 2. MANDATORY SAFETY 2: REVERSE CONVEYOR LOCK
   if (reverse === true) {
-    if (dbStore.navigation.nav_mode !== 'MANUAL' && dbStore.navigation.nav_mode !== 'EMERGENCY_HALT') {
+    if (v.navigation.nav_mode !== 'MANUAL' && v.navigation.nav_mode !== 'EMERGENCY_HALT') {
       return res.status(403).json({
         success: false,
+        device_id: v.device_id,
         message: 'Khóa an toàn: Chế độ đảo chiều băng tải chỉ được phép trong chế độ Bảo Trì/Thủ Công hoặc sau sự cố.'
       });
     }
-    dbStore.power.conveyor_power_state = true;
-    dbStore.power.conveyor_current_a = 7.5;
-    return res.json({ success: true, message: 'Conveyor running in REVERSE mode (Unclogging).' });
+    v.power.conveyor_power_state = true;
+    v.power.conveyor_current_a = 7.5;
+    syncBoatState(false, v.device_id);
+    return res.json({ success: true, device_id: v.device_id, message: 'Conveyor running in REVERSE mode (Unclogging).' });
   }
 
   if (action === 'CONVEYOR_START') {
-    dbStore.power.conveyor_power_state = true;
-    dbStore.power.conveyor_current_a = 6.4;
+    v.power.conveyor_power_state = true;
+    v.power.conveyor_current_a = 6.4;
   } else if (action === 'CONVEYOR_STOP') {
-    dbStore.power.conveyor_power_state = false;
-    dbStore.power.conveyor_current_a = 0.0;
+    v.power.conveyor_power_state = false;
+    v.power.conveyor_current_a = 0.0;
   }
 
-  mqttService.publish('boat01/commands/actuator', {
+  mqttService.publish(`${fleetStore.topicPrefixFor(v.device_id)}/commands/actuator`, {
+    device_id: v.device_id,
     action,
-    conveyor_power_state: dbStore.power.conveyor_power_state
+    conveyor_power_state: v.power.conveyor_power_state
   });
 
   broadcastOperations({
     event: 'COMMAND_ACTUATOR_ACK',
-    data: { conveyor_state: dbStore.power.conveyor_power_state, conveyor_current: dbStore.power.conveyor_current_a }
+    device_id: v.device_id,
+    data: { conveyor_state: v.power.conveyor_power_state, conveyor_current: v.power.conveyor_current_a }
   });
 
-  res.json({ success: true, state: dbStore.power });
+  syncBoatState(false, v.device_id);
+  res.json({ success: true, device_id: v.device_id, state: v.power });
 });
 
 // 12. GET /api/compost/batches & POST /api/compost/export-qr (Real QRCode generation)
@@ -1412,6 +1611,197 @@ app.get('/api/simulation/waypoints', (req, res) => {
   });
 });
 
+// GET /api/weather?lat=...&lng=... — Thời tiết thời gian thực từ Open-Meteo (ECMWF/NOAA) + fallback wttr.in + định vị địa danh OSM Nominatim
+const weatherCache = new Map();
+const WEATHER_CACHE_TTL_MS = 5 * 60 * 1000;
+const locNameCache = new Map();
+
+async function fetchLocationName(lat, lng) {
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  if (locNameCache.has(key)) return locNameCache.get(key);
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=vi`, {
+      headers: { 'User-Agent': 'AquaHarvest-SCADA/1.0' },
+      signal: ctrl.signal
+    });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    const a = j.address || {};
+    const parts = [a.suburb || a.quarter || a.neighbourhood || a.town || a.village, a.city_district || a.county, a.city || a.state].filter(Boolean);
+    const name = parts.slice(0, 2).join(', ') || `${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+    locNameCache.set(key, name);
+    return name;
+  } catch {
+    return `${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+  }
+}
+
+// Giải mã mã thời tiết chuẩn WMO sang tiếng Việt
+function wmoLabel(code) {
+  const map = {
+    0: 'Trời quang đãng', 1: 'Ít mây', 2: 'Mây rải rác', 3: 'Nhiều mây',
+    45: 'Sương mù', 48: 'Sương mù dày', 51: 'Mưa phùn nhẹ', 53: 'Mưa phùn vừa', 55: 'Mưa phùn dày',
+    61: 'Mưa nhỏ', 63: 'Mưa vừa', 65: 'Mưa to', 71: 'Mưa tuyết nhẹ',
+    80: 'Mưa rào nhẹ', 81: 'Mưa rào vừa', 82: 'Mưa rào lớn',
+    95: 'Dông kèm sấm sét', 96: 'Dông mưa đá nhẹ', 99: 'Dông mưa đá lớn'
+  };
+  return map[code] || 'Mây thay đổi';
+}
+
+app.get('/api/weather', async (req, res) => {
+  const rawLat = Number(req.query.lat);
+  const rawLng = Number(req.query.lng);
+  const nav = (dbStore.telemetry && dbStore.telemetry.navigation) || dbStore.latestNavigation || {};
+  const lat = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 ? rawLat : (nav.latitude || 10.7925);
+  const lng = Number.isFinite(rawLng) && rawLng >= -180 && rawLng <= 180 ? rawLng : (nav.longitude || 106.6828);
+  const cacheKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const cached = weatherCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < WEATHER_CACHE_TTL_MS && req.query.force !== '1') {
+    return res.json(cached.payload);
+  }
+
+  const locPromise = fetchLocationName(lat, lng);
+  const aqiPromise = (async () => {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi,pm2_5,pm10`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      const c = (await r.json()).current || {};
+      return { usAqi: c.us_aqi ?? null, pm25: c.pm2_5 ?? null, pm10: c.pm10 ?? null };
+    } catch { return null; }
+  })();
+
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 7500);
+    const curFields = 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,visibility,shortwave_radiation,is_day';
+    const hrFields = 'temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code';
+    const dayFields = 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max';
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=${curFields}&hourly=${hrFields}&daily=${dayFields}&forecast_days=5&timezone=auto`;
+    const r = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+    const j = await r.json();
+    const c = j.current || {};
+
+    // 6 giờ tới tính từ giờ hiện tại
+    const hourly = [];
+    if (j.hourly && Array.isArray(j.hourly.time)) {
+      const nowMs = Date.now();
+      let startIdx = j.hourly.time.findIndex((ts) => Date.parse(ts) >= nowMs - 30 * 60 * 1000);
+      if (startIdx < 0) startIdx = 0;
+      for (let i = startIdx; i < Math.min(startIdx + 6, j.hourly.time.length); i++) {
+        hourly.push({
+          time: j.hourly.time[i].slice(11, 16),
+          tempC: j.hourly.temperature_2m[i],
+          rainProb: j.hourly.precipitation_probability[i] ?? 0,
+          rainMm: j.hourly.precipitation[i] ?? 0,
+          windKmh: j.hourly.wind_speed_10m[i] ?? 0,
+          desc: wmoLabel(j.hourly.weather_code[i])
+        });
+      }
+    }
+
+    // Dự báo 5 ngày tới
+    const daily = [];
+    if (j.daily && Array.isArray(j.daily.time)) {
+      for (let i = 0; i < j.daily.time.length; i++) {
+        daily.push({
+          date: j.daily.time[i],
+          desc: wmoLabel(j.daily.weather_code[i]),
+          minC: j.daily.temperature_2m_min[i],
+          maxC: j.daily.temperature_2m_max[i],
+          rainSum: j.daily.precipitation_sum[i] ?? 0,
+          rainProb: j.daily.precipitation_probability_max[i] ?? 0,
+          windMax: j.daily.wind_speed_10m_max[i] ?? 0,
+          uvMax: j.daily.uv_index_max[i] ?? 0,
+          sunrise: (j.daily.sunrise[i] || '').slice(11, 16),
+          sunset: (j.daily.sunset[i] || '').slice(11, 16)
+        });
+      }
+    }
+
+    const [locationName, aqi] = await Promise.all([locPromise, aqiPromise]);
+    const payload = {
+      success: true,
+      source: 'Open-Meteo (ECMWF)',
+      locationName,
+      lat, lng,
+      current: {
+        tempC: c.temperature_2m, feelsLikeC: c.apparent_temperature,
+        humidity: c.relative_humidity_2m, dewPointC: c.dew_point_2m,
+        rainMm: c.precipitation, windKmh: c.wind_speed_10m, windGustKmh: c.wind_gusts_10m,
+        windDir: c.wind_direction_10m, uv: c.uv_index, cloud: c.cloud_cover,
+        pressureHpa: c.pressure_msl, visibilityKm: Number.isFinite(c.visibility) ? +(c.visibility / 1000).toFixed(1) : null,
+        solarWm2: c.shortwave_radiation ?? 0, weatherDesc: wmoLabel(c.weather_code),
+        isDay: c.is_day,
+        sunrise: daily[0]?.sunrise || '—', sunset: daily[0]?.sunset || '—'
+      },
+      aqi,
+      hourly,
+      daily,
+      fetchedAt: new Date().toISOString()
+    };
+    weatherCache.set(cacheKey, { at: Date.now(), payload });
+    return res.json(payload);
+  } catch (primaryErr) {
+    // Fallback uy tín thứ 2: wttr.in JSON
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 7000);
+      const r = await fetch(`https://wttr.in/${lat.toFixed(4)},${lng.toFixed(4)}?format=j1`, {
+        headers: { 'User-Agent': 'AquaHarvest-SCADA/1.0' },
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(`wttr.in HTTP ${r.status}`);
+      const j = await r.json();
+      const cur = (j.current_condition && j.current_condition[0]) || {};
+      const daily = (j.weather || []).map((d) => ({
+        date: d.date,
+        desc: (d.hourly && d.hourly[4]?.weatherDesc?.[0]?.value) || 'Mây thay đổi',
+        minC: Number(d.mintempC ?? 25), maxC: Number(d.maxtempC ?? 33),
+        rainSum: 0, rainProb: Number(d.hourly?.[4]?.chanceofrain ?? 20),
+        windMax: Number(d.hourly?.[4]?.windspeedKmph ?? 12), uvMax: Number(d.uvIndex ?? 6),
+        sunrise: d.astronomy?.[0]?.sunrise || '05:45', sunset: d.astronomy?.[0]?.sunset || '17:35'
+      }));
+      const [locationName, aqi] = await Promise.all([locPromise, aqiPromise]);
+      const payload = {
+        success: true,
+        source: 'wttr.in (WMO)',
+        locationName,
+        lat, lng,
+        current: {
+          tempC: Number(cur.temp_C ?? 30), feelsLikeC: Number(cur.FeelsLikeC ?? 33),
+          humidity: Number(cur.humidity ?? 75), dewPointC: null,
+          rainMm: Number(cur.precipMM ?? 0), windKmh: Number(cur.windspeedKmph ?? 10),
+          windGustKmh: Number(cur.windspeedKmph ?? 10) + 5, windDir: Number(cur.winddirDegree ?? 135),
+          uv: Number(cur.uvIndex ?? 5), cloud: Number(cur.cloudcover ?? 40),
+          pressureHpa: Number(cur.pressure ?? 1010), visibilityKm: Number(cur.visibility ?? 10),
+          solarWm2: 0, weatherDesc: cur.weatherDesc?.[0]?.value || 'Mây thay đổi',
+          isDay: 1, sunrise: daily[0]?.sunrise || '05:45', sunset: daily[0]?.sunset || '17:35'
+        },
+        aqi,
+        hourly: [],
+        daily,
+        fetchedAt: new Date().toISOString()
+      };
+      weatherCache.set(cacheKey, { at: Date.now(), payload });
+      return res.json(payload);
+    } catch (fallbackErr) {
+      return res.status(502).json({
+        success: false,
+        message: `Không kết nối được nguồn thời tiết (${primaryErr.message}; ${fallbackErr.message})`
+      });
+    }
+  }
+});
+
 // POST /api/simulation/scenario
 app.post('/api/simulation/scenario', (req, res) => {
   const { scenario } = req.body;
@@ -1544,6 +1934,7 @@ app.post('/api/simulation/scenario', (req, res) => {
       navigation: dbStore.navigation
     });
   }
+  syncBoatState();
 
   res.json({
     success: true,
@@ -1585,10 +1976,13 @@ wssDashboard.on('connection', (ws) => {
   ws.on('pong', heartbeat);
   ws.send(JSON.stringify({
     type: 'SNAPSHOT',
+    device_id: 'BOAT_01',
+    source: isHardwareLive() ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
     power: dbStore.power,
     navigation: dbStore.navigation,
     water: dbStore.water,
-    compost: dbStore.compost_monitoring
+    compost: dbStore.compost_monitoring,
+    fleet: fleetStore.getFleetSummary(HARDWARE_ONLY)
   }));
 });
 
@@ -1617,6 +2011,23 @@ function broadcastDashboard(payload) {
   });
 }
 
+// Gói telemetry cho dashboard; hỗ trợ đa tàu (device_id + fleet summary)
+function broadcastTelemetry(deviceId = 'BOAT_01') {
+  const v = fleetStore.getVessel(deviceId) || fleetStore.getVessel('BOAT_01');
+  const live = v.device_id === 'BOAT_01' ? (isHardwareLive() || fleetStore.isVesselLive('BOAT_01')) : fleetStore.isVesselLive(v.device_id);
+  broadcastDashboard({
+    type: 'TELEMETRY_UPDATE',
+    device_id: v.device_id,
+    timestamp: new Date().toISOString(),
+    source: live ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
+    power: v.power,
+    navigation: v.navigation,
+    water: v.water,
+    compost: dbStore.compost_monitoring,
+    fleet: fleetStore.getFleetSummary(HARDWARE_ONLY)
+  });
+}
+
 function broadcastOperations(payload) {
   if (wssOperations.clients.size === 0) return; // Zero-CPU optimization when no clients
   const msg = JSON.stringify(payload);
@@ -1626,26 +2037,73 @@ function broadcastOperations(payload) {
 }
 
 // MANDATORY SAFETY 4: Geofence từ telemetry thiết bị (MQTT hoặc REST ingest)
-function enforceGeofence() {
-  const geofenceAlert = applyGeofenceGuard(dbStore);
+function enforceGeofence(deviceId = 'BOAT_01') {
+  const v = fleetStore.getVessel(deviceId) || fleetStore.getVessel('BOAT_01');
+  const geofenceAlert = applyGeofenceGuard(v);
   if (!geofenceAlert) return;
-  mqttService.publish('boat01/alerts/critical', { type: 'GEOFENCE_BREACH', pwm: 0, conveyor: 'STOP' });
+  geofenceAlert.device_id = v.device_id;
+  mqttService.publish(`${fleetStore.topicPrefixFor(v.device_id)}/alerts/critical`, { device_id: v.device_id, type: 'GEOFENCE_BREACH', pwm: 0, conveyor: 'STOP' });
   pushAlert(geofenceAlert);
-  broadcastOperations({ event: 'SAFETY_GEOFENCE_BREACH', alert: geofenceAlert });
+  broadcastOperations({ event: 'SAFETY_GEOFENCE_BREACH', device_id: v.device_id, alert: geofenceAlert });
 }
 
-// Initialize MQTT Listener
+// Thiết bị -> server: áp telemetry ĐÃ validate (dùng chung REST ingest & MQTT) theo từng device_id
+function applyDeviceTelemetry({ power, navigation, water }, deviceId = 'BOAT_01') {
+  const v = fleetStore.ensureVessel(deviceId || 'BOAT_01') || fleetStore.getVessel('BOAT_01');
+  const nowIso = new Date().toISOString();
+  if (power) Object.assign(v.power, power, { device_id: v.device_id, recorded_at: nowIso });
+  if (water) Object.assign(v.water, water, { device_id: v.device_id, recorded_at: nowIso });
+  if (navigation) {
+    Object.assign(v.navigation, navigation, { device_id: v.device_id, recorded_at: nowIso });
+    enforceGeofence(v.device_id);
+  }
+  fleetStore.markHardwareLive(v.device_id);
+  if (v.device_id === 'BOAT_01') hardwareLiveUntil = Date.now() + HARDWARE_LIVE_MS;
+  scheduleTelemetryBroadcast(v.device_id);
+  syncBoatState(false, v.device_id);
+}
+
+// MQTT gửi power/nav/water thành 3 topic gần như cùng lúc -> gom thành 1 khung WebSocket theo từng tàu
+const TELEMETRY_COALESCE_MS = 50;  // qua WiFi 3 topic có thể cách nhau > 30 ms
+const pendingBroadcasts = new Set();
+function scheduleTelemetryBroadcast(deviceId = 'BOAT_01') {
+  if (pendingBroadcasts.has(deviceId)) return;
+  pendingBroadcasts.add(deviceId);
+  setTimeout(() => { pendingBroadcasts.delete(deviceId); broadcastTelemetry(deviceId); }, TELEMETRY_COALESCE_MS);
+}
+
+// Server -> tàu: trạng thái chấp hành do logic an toàn quyết định (băng tải, chế độ, PWM).
+function syncBoatState(force = false, deviceId = 'BOAT_01') {
+  const v = fleetStore.getVessel(deviceId) || fleetStore.getVessel('BOAT_01');
+  const state = {
+    action: 'STATE_SYNC',
+    device_id: v.device_id,
+    nav_mode: v.navigation.nav_mode,
+    conveyor_power_state: v.power.conveyor_power_state,
+    motor_left_pwm: v.power.motor_left_pwm,
+    motor_right_pwm: v.power.motor_right_pwm
+  };
+  const key = JSON.stringify(state);
+  if (!force && key === v.lastBoatState) return;
+  v.lastBoatState = key;
+  mqttService.publish(`${fleetStore.topicPrefixFor(v.device_id)}/commands/actuator`, state);
+}
+
+// Initialize MQTT Listener (Wildcard đa tàu: boat01/..., boat02/..., boatN/...)
 mqttService.initMqtt((topic, payload) => {
-  if (topic === 'boat01/telemetry/power') {
-    Object.assign(dbStore.power, payload);
-  } else if (topic === 'boat01/telemetry/nav') {
-    Object.assign(dbStore.navigation, payload);
-    enforceGeofence();
-  } else if (topic === 'boat01/telemetry/water') {
-    Object.assign(dbStore.water, payload);
-  } else if (topic === 'boat01/alerts/critical') {
-    pushAlert(payload);
-    broadcastOperations({ event: 'MQTT_ALERT', alert: payload });
+  const parsed = fleetStore.parseMqttTopic(topic);
+  if (!parsed) return;
+  if (parsed.kind === 'telemetry') {
+    const result = validateTelemetry({ [parsed.group]: payload });
+    if (!result.ok) {
+      console.warn(`[MQTT] Rejected ${topic}: ${result.errors.join('; ')}`);
+      return;
+    }
+    applyDeviceTelemetry(result.data, parsed.deviceId);
+  } else if (parsed.kind === 'alert') {
+    const alert = { device_id: parsed.deviceId, ...payload };
+    pushAlert(alert);
+    broadcastOperations({ event: 'MQTT_ALERT', device_id: parsed.deviceId, alert });
   }
 });
 
@@ -1655,9 +2113,11 @@ mqttService.initMqtt((topic, payload) => {
 setInterval(() => {
   // Thiết bị đang gửi telemetry thật -> không tự sinh số liệu cảm biến, chỉ chạy logic an toàn
   const hwLive = isHardwareLive();
+  // Chế độ chỉ nhận dữ liệu từ ESP32: khi ESP32 tắt gửi -> dừng sinh số giả & dừng broadcast
+  const skipSim = hwLive || HARDWARE_ONLY;
 
   // 1. DIGITAL TWIN KINEMATICS & AUTONOMOUS NAVIGATION
-  if (!hwLive && dbStore.navigation.nav_mode === 'AUTO') {
+  if (!skipSim && dbStore.navigation.nav_mode === 'AUTO') {
     const targetWp = NHIEU_LOC_WAYPOINTS[currentWaypointIdx];
     const dLat = targetWp.lat - dbStore.navigation.latitude;
     const dLng = targetWp.lng - dbStore.navigation.longitude;
@@ -1695,7 +2155,7 @@ setInterval(() => {
       dbStore.navigation.speed_kmh = Number((0.85 + Math.random() * 0.15).toFixed(2));
       dbStore.navigation.drift_speed_ms = Number((0.08 + Math.random() * 0.05).toFixed(2));
     }
-  } else if (!hwLive && dbStore.navigation.nav_mode === 'RETURN_TO_BASE') {
+  } else if (!skipSim && dbStore.navigation.nav_mode === 'RETURN_TO_BASE') {
     // Return to Base: Cầu Công Lý Dock (WP 0)
     const baseWp = NHIEU_LOC_WAYPOINTS[0];
     const dLat = baseWp.lat - dbStore.navigation.latitude;
@@ -1721,7 +2181,7 @@ setInterval(() => {
 
   // 2. CONVEYOR HARVESTING MASS & CLEANED AREA ACCUMULATION
   if (dbStore.power.conveyor_power_state === true) {
-    if (!hwLive) dbStore.power.bin_load_mass_kg = Number((dbStore.power.bin_load_mass_kg + 0.25).toFixed(2));
+    if (!skipSim) dbStore.power.bin_load_mass_kg = Number((dbStore.power.bin_load_mass_kg + 0.25).toFixed(2));
     const activeTrip = dbStore.trips.find(t => t.status === 'IN_PROGRESS');
     if (activeTrip) {
       activeTrip.harvested_mass_kg = dbStore.power.bin_load_mass_kg;
@@ -1782,7 +2242,7 @@ setInterval(() => {
   }
 
   // 5. SOLAR 400W MPPT CHARGE & LiFePO4 POWER BALANCE
-  if (!hwLive) {
+  if (!skipSim) {
     dbStore.power.solar_mppt_power_w = Number((165 + Math.random() * 50).toFixed(1)); // 150-220W
     dbStore.power.solar_mppt_voltage = Number((36.0 + Math.random() * 1.5).toFixed(1));
     dbStore.power.solar_mppt_current = Number((dbStore.power.solar_mppt_power_w / dbStore.power.solar_mppt_voltage).toFixed(2));
@@ -1816,26 +2276,22 @@ setInterval(() => {
   }
 
   // 6. WATER TELEMETRY NATURAL FLUCTUATION
-  if (!hwLive) {
+  if (!skipSim) {
     dbStore.water.ph_level = Number((7.30 + Math.random() * 0.10).toFixed(2));
     dbStore.water.dissolved_oxygen_mg_l = Number((4.80 + Math.random() * 0.12).toFixed(2));
   }
 
   // Update timestamps
   const nowIso = new Date().toISOString();
-  dbStore.power.recorded_at = nowIso;
-  dbStore.navigation.recorded_at = nowIso;
-  dbStore.water.recorded_at = nowIso;
+  if (!skipSim) {
+    dbStore.power.recorded_at = nowIso;
+    dbStore.navigation.recorded_at = nowIso;
+    dbStore.water.recorded_at = nowIso;
+  }
 
-  // Broadcast telemetry package
-  broadcastDashboard({
-    type: 'TELEMETRY_UPDATE',
-    timestamp: nowIso,
-    power: dbStore.power,
-    navigation: dbStore.navigation,
-    water: dbStore.water,
-    compost: dbStore.compost_monitoring
-  });
+  // Broadcast telemetry package (khi ESP32 tắt ở chế độ HARDWARE_ONLY -> không phát gói giả lập)
+  if (!skipSim) broadcastTelemetry();
+  syncBoatState(true);  // nhịp 1 Hz: tàu luôn biết trạng thái băng tải/chế độ sau stall, đầy khoang, pin yếu
 
   // Append current telemetry snapshot into shift time-series ring buffer (Feature 3)
   if (!dbStore.telemetry_history) dbStore.telemetry_history = [];
@@ -1874,7 +2330,7 @@ setInterval(() => {
 db.checkDatabaseConnection();
 
 // Start listening
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`==============================================================================`);
   console.log(` AQUA-HARVEST SCADA MISSION CONTROL IS RUNNING`);
   console.log(` URL: http://localhost:${PORT}`);

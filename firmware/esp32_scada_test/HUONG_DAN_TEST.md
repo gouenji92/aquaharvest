@@ -50,7 +50,11 @@ Gõ `a` để chạy lại. Trong lúc chạy, mở dashboard `http://localhost:
 
 ## 4b. Test bằng dữ liệu cảm biến giả lập
 
-Sau tầng A, ESP32 tự gửi gói cảm biến mỗi giây. Serial in dạng:
+Sau tầng A, ESP32 tự gửi gói cảm biến **5 lần/giây** (Serial chỉ in 1 dòng/giây):
+- `ENABLE_MQTT 1` và broker sống → publish `boat01/telemetry/power|nav|water` (QoS0, không chờ phản hồi), nhận trạng thái băng tải/chế độ qua `boat01/commands/actuator` `STATE_SYNC` (server gửi ngay khi đổi + nhịp 1 Hz). Serial in `[SIM MQTT] ...`.
+- Không có MQTT → tự quay về `POST /api/telemetry/ingest`, Serial in `[SIM REST] ...`.
+
+Server validate cả 2 đường như nhau (gói sai bị loại, log `[MQTT] Rejected ...`) và đẩy lên dashboard qua WebSocket ngay khi nhận. Dòng trạng thái ở Tab Tổng quan: `ESP32 LIVE · 5.0 Hz` (xanh); quá 1.5 s không có gói → `ESP32 · chờ dữ liệu x s` (vàng); quá 10 s → `SIMULATOR · 1.0 Hz` (server tự mô phỏng). Serial in dạng:
 ```
 [SIM] SOC 84.9% | conv 6.5A ON | bin 25.5kg | geofence trong | mode AUTO
 ```
@@ -105,6 +109,9 @@ Bảo mật (tùy chọn): đặt `DEVICE_INGEST_KEY=<chuỗi bí mật>` trong 
 | Hiện tượng | Nguyên nhân / cách sửa |
 |---|---|
 | Kẹt `Dang ket noi WiFi....` | Sai SSID/mật khẩu hoặc WiFi 5 GHz |
+| Dashboard giật, tần số tụt (< 3 Hz), Serial nhiều `[HTTP] ... -11 (read Timeout)` | **Trùng IP**: so `IP ESP32` lúc khởi động với IP các card mạng của PC (`ipconfig`). Máy cắm cả Ethernet lẫn Wi-Fi dễ bị router cấp trùng IP cũ của ESP32 → nhấn EN/RST trên board để ESP32 xin IP mới (hoặc đặt IP tĩnh/DHCP reservation cho ESP32 trên router) |
+| Thỉnh thoảng 1 gói `[HTTP] ... 200 () ~1500 ms` | Bình thường: mất 1 gói WiFi → TCP của ESP-IDF chờ 1.5 s rồi truyền lại. Đo được ~2 lần / 30 s |
+| Dashboard thỉnh thoảng vàng `chờ dữ liệu 1.5–3 s` | Sóng 2.4 GHz nhiễu (đo ping tới ESP32: mất 1.7 %, RTT đỉnh 166 ms). TCP (cả MQTT) phải truyền lại. Giảm: đổi kênh WiFi router sang kênh vắng (1/6/11), đặt ESP32 gần router, tắt Wi-Fi của PC nếu đã cắm Ethernet (bớt tranh sóng cùng AP) |
 | `HTTP -1` mọi bước | Sai IP, server chưa chạy, firewall chặn port 3000 |
 | E-Stop FAIL vì >= 100 ms | Firmware đã tắt modem sleep (`WiFi.setSleep(false)`) và Nagle (`setNoDelay`, keep-alive); broker phải có `set_tcp_nodelay true` (đã có trong cả 2 file conf). Còn chậm → WiFi yếu, đưa ESP32 gần router. Số đo trên board thật: E-Stop REST 15 ms, vòng REST→MQTT→ESP32 17 ms |
 | `[WiFi] mat ket noi, reason=204` (hoặc 15) | Sai mật khẩu WiFi / chưa lưu `secrets.h`. `reason=201` = không thấy SSID |

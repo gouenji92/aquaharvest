@@ -15,7 +15,9 @@ const SCHEMA = {
     solar_mppt_current: num(0, 30),
     solar_mppt_power_w: num(0, 1000),
     conveyor_current_a: num(0, 50),
-    bin_load_mass_kg: num(0, 150)
+    bin_load_mass_kg: num(0, 150),
+    cutter_rpm: num(0, 5000),
+    press_bar: num(0, 50)
   },
   navigation: {
     latitude: num(-90, 90),
@@ -34,7 +36,9 @@ const SCHEMA = {
     turbidity_ntu: num(0, 4000),
     ec_conductivity_us_cm: num(0, 20000),
     total_dissolved_solids_ppm: num(0, 10000),
-    sampling_depth_m: num(0, 10)
+    sampling_depth_m: num(0, 10),
+    co_ppm: num(0, 500),
+    flow_m3h: num(0, 200)
   }
 };
 

@@ -1,0 +1,238 @@
+// Tab Tổng quan: khung video trung tâm + 1 cột dọc bên phải gom 6 thẻ tóm tắt thu gọn.
+import { el, bind } from '../control/ui.js';
+import { ACTUATORS } from '../control/views.js';
+import { CARD, THEMES, badge, icon, chip, led, bar } from './kit.js';
+import { actuatorArt, battery, tank, weatherArt, gauge } from './art.js';
+
+const EDGE_L = {
+  teal: 'border-l-teal-500',
+  amber: 'border-l-amber-500',
+  sky: 'border-l-sky-500',
+  violet: 'border-l-violet-500',
+  cyan: 'border-l-cyan-500',
+  lime: 'border-l-green-500',
+  rose: 'border-l-rose-500'
+};
+
+// Minh hoạ thu nhỏ bên phải mỗi thẻ dọc (trang trí, aria-hidden)
+const miniArt = (node, run) => el('div', {
+  class: 'w-10 h-8 shrink-0 flex items-center justify-center',
+  ...(run ? { 'data-run': run } : {})
+}, node);
+
+const val = (label, key, unit) => el('div', { class: 'flex items-baseline justify-between gap-1.5 leading-tight' },
+  el('span', { class: 'text-[10px] text-slate-500 dark:text-slate-400 truncate' }, label),
+  el('span', { class: 'font-mono font-bold text-[11px] tabular-nums text-slate-800 dark:text-slate-100 shrink-0' },
+    el('span', { 'data-b': key }, '—'),
+    unit ? el('span', { class: 'ml-0.5 text-[9px] font-normal text-slate-500 dark:text-slate-400' }, unit) : null));
+
+function compactFrame(title, iconSpec, tab, body, statusKey, toneKey) {
+  const [iconName, themeName] = iconSpec.split(':');
+  const t = THEMES[themeName] || THEMES.teal;
+  const edgeL = EDGE_L[themeName] || EDGE_L.teal;
+  return el('section', {
+    class: `ah-card p-2 rounded-lg bg-surface-container-low/80 dark:bg-dark-card border border-outline-variant/80 dark:border-dark-border border-l-[3px] ${edgeL} hover:border-primary/40 dark:hover:border-primary-cyan/40 flex flex-col gap-1`
+  },
+    el('div', { class: 'flex items-center justify-between gap-1.5' },
+      el('div', { class: 'flex items-center gap-1.5 min-w-0' },
+        badge(iconName, themeName, 'w-5 h-5 rounded-md', 12),
+        el('h3', { class: `font-headline font-bold text-[11px] uppercase tracking-wide truncate ${t.title}` }, title)),
+      el('div', { class: 'flex items-center gap-1 shrink-0' },
+        chip(toneKey, statusKey, '', 'rounded-md px-1.5 py-0 text-[9px] leading-4 max-w-[105px] truncate'),
+        el('button', {
+          type: 'button',
+          title: `Mở tab ${title}`,
+          'aria-label': `Mở tab ${title}`,
+          onclick: () => typeof window !== 'undefined' && window.switchTab && window.switchTab(tab),
+          class: 'px-1.5 py-0.5 rounded border border-outline-variant dark:border-dark-border bg-surface-card dark:bg-dark-surface text-[10px] font-bold text-primary dark:text-primary-cyan hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer leading-none'
+        }, '→'))),
+    ...body);
+}
+
+const isNightNow = (wx) => {
+  if (wx && (wx.isDay === 0 || wx.sunLabel === 'Ban đêm')) return true;
+  if (wx && wx.isDay === 1) return false;
+  const h = new Date().getHours();
+  return h >= 18 || h < 6;
+};
+
+const FRAMES = [
+  () => compactFrame('Điều khiển', 'toggle_on:teal', 'tab-control', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-1' },
+        el('div', { class: 'flex items-center gap-2 flex-wrap', role: 'group', 'aria-label': 'Đèn trạng thái cơ cấu' },
+          ...ACTUATORS.map((a) => el('span', { class: 'inline-flex items-center gap-1 text-[9px] text-slate-500 dark:text-slate-400' }, led(`act.${a.id}.tone`), a.name))),
+        val('Đang chạy', 'act.on.count')),
+      miniArt(actuatorArt('motor'), 'motor'))
+  ], 'nav.mode', 'nav.tone'),
+
+  () => compactFrame('Bảo dưỡng', 'build:amber', 'tab-maint', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-0.5' },
+        val('Dòng băng tải', 'pw.conv', 'A'),
+        val('Áp pin', 'pw.volt', 'V'),
+        val('E dư', 'pw.edu', 'kWh')),
+      miniArt(battery('pw.soc.pct', 'pw.soc.tone')))
+  ], 'warn.count', 'warn.tone'),
+
+  () => compactFrame('Cảm biến', 'sensors:sky', 'tab-sensor', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-0.5' },
+        val('pH', 'w.ph', ''),
+        val('O₂ hoà tan', 'w.do', 'mg/L'),
+        val('Độ đục', 'w.turb', 'NTU')),
+      miniArt(weatherArt('humidity')))
+  ], 'n.geofence', 'n.geofence.tone'),
+
+  () => compactFrame('Sơ bộ', 'inventory_2:violet', 'tab-prelim', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-0.5' },
+        val('Khoang chứa', 'bin.pct.text', ''),
+        val('Khối lượng', 'bin.kg', 'kg'),
+        val('Mật độ', 'bin.density', 'kg/m³')),
+      miniArt(tank('bin.pct', 'bin.tone', [80, 95], 'w-7'))),
+    bar('bin.pct', 'bin.tone', [{ pct: 80, label: '80%' }, { pct: 95, label: '95%' }])
+  ], 'bin.status', 'bin.tone'),
+
+  () => compactFrame('Thời tiết', 'partly_cloudy_day:cyan', 'tab-weather', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-0.5' },
+        val('Bầu trời', 'wx.sun', ''),
+        val('Mưa', 'wx.rain.mm', 'mm'),
+        val('Gió', 'wx.wind', 'km/h')),
+      el('div', { 'data-ov-sky-art': '', class: 'w-10 h-8 shrink-0 flex items-center justify-center' }, weatherArt(isNightNow(null) ? 'moon' : 'sun')))
+  ], 'wx.updated', 'wx.updated.tone'),
+
+  () => compactFrame('Chế phẩm', 'compost:lime', 'tab-compost', [
+    el('div', { class: 'flex items-center justify-between gap-2' },
+      el('div', { class: 'flex-1 min-w-0 flex flex-col gap-0.5' },
+        val('Thành phẩm', 'cp.output', 'tấn'),
+        val('Số mẻ', 'cp.batches', 'mẻ'),
+        val('Chi phí tháng', 'cost.total', 'đ')),
+      miniArt(gauge('cp.ready.pct', 'cp.ready.tone', 'cp.ready.n')))
+  ], 'cp.ready', 'cp.ready.tone')
+];
+
+// Đường dẫn video quảng cáo gán cứng (đặt tệp tại public/videos/promo.mp4)
+const HARDCODED_VIDEO_SRC = '/videos/promo.mp4';
+
+function buildVideoStage() {
+  let lastTime = 0;
+
+  const videoEl = el('video', {
+    id: 'overview-center-video',
+    src: HARDCODED_VIDEO_SRC,
+    preload: 'metadata',
+    class: 'w-full h-full object-cover pointer-events-none select-none bg-black',
+    autoplay: '',
+    loop: '',
+    muted: '',
+    playsinline: '',
+    disablePictureInPicture: '',
+    controlsList: 'nodownload noplaybackrate noremoteplayback',
+    tabindex: '-1'
+  });
+  videoEl.muted = true;
+  videoEl.loop = true;
+  videoEl.autoplay = true;
+  videoEl.playsInline = true;
+  videoEl.controls = false;
+  videoEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Chống tua & chống dừng (chạy liên tục như màn hình quảng cáo)
+  videoEl.addEventListener('timeupdate', () => {
+    if (!videoEl.seeking) lastTime = videoEl.currentTime;
+  });
+  videoEl.addEventListener('seeking', () => {
+    if (Math.abs(videoEl.currentTime - lastTime) > 0.5) {
+      videoEl.currentTime = lastTime;
+    }
+  });
+  videoEl.addEventListener('pause', () => {
+    if (!videoEl.ended && videoEl.readyState >= 2) {
+      videoEl.play().catch(() => {});
+    }
+  });
+  videoEl.addEventListener('loadeddata', () => {
+    lastTime = 0;
+    videoEl.play().catch(() => {});
+  });
+
+  const muteBtn = el('button', {
+    type: 'button',
+    title: 'Bật / tắt âm thanh video',
+    class: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-outline-variant dark:border-dark-border bg-surface-container-low dark:bg-dark-card text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-primary-cyan cursor-pointer'
+  }, 'Tắt tiếng');
+  muteBtn.addEventListener('click', () => {
+    videoEl.muted = !videoEl.muted;
+    muteBtn.textContent = videoEl.muted ? 'Tắt tiếng' : 'Có tiếng';
+    videoEl.play().catch(() => {});
+  });
+
+  const placeholder = el('div', {
+    id: 'overview-video-placeholder',
+    class: 'hidden flex-col items-center justify-center text-center gap-2.5 p-6 text-slate-300'
+  },
+    el('div', { class: 'w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-cyan-400 shadow-inner' },
+      icon('videocam', 28)),
+    el('div', { class: 'font-headline font-bold text-sm text-white tracking-tight' }, 'Chưa có tệp video gán cứng'),
+    el('p', { class: 'text-xs text-slate-400 max-w-md' },
+      'Hãy chép tệp video vào ',
+      el('code', { class: 'px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[11px]' }, 'public/videos/promo.mp4'),
+      ' rồi tải lại trang (F5). Video sẽ tự chạy lặp liên tục và khóa tua.'));
+
+  videoEl.addEventListener('error', () => {
+    videoEl.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    placeholder.classList.add('flex');
+  });
+
+  const stage = el('div', {
+    id: 'overview-video-stage',
+    class: 'relative flex-1 w-full min-h-[360px] lg:min-h-[500px] rounded-lg overflow-hidden bg-[#0B0F19] border border-outline-variant/60 dark:border-dark-border flex items-center justify-center select-none'
+  }, videoEl, placeholder);
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  return el('section', {
+    class: `${CARD} border-t-4 border-t-teal-500 flex-1 min-w-0 flex flex-col gap-2.5`
+  },
+    el('div', { class: 'flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant dark:border-dark-border pb-2' },
+      el('div', { class: 'flex items-center gap-2 min-w-0' },
+        badge('videocam', 'teal', 'w-7 h-7', 16),
+        el('h2', { class: 'font-headline font-bold text-xs uppercase tracking-wide text-teal-700 dark:text-teal-300 truncate' }, 'Khung Video Trung Tâm')),
+      el('div', { class: 'flex items-center gap-1.5 shrink-0' },
+        el('span', { class: 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-[10px] font-bold text-emerald-700 dark:text-emerald-300' },
+          el('span', { class: 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse' }), 'AUTOPLAY · LOCKED'),
+        muteBtn)),
+    stage);
+}
+
+export const sections = [{
+  id: 'sec-overview-grid',
+  mount(root) {
+    const rightPanel = el('aside', {
+      'aria-label': 'Tổng quan các phân hệ',
+      class: 'w-full lg:w-72 xl:w-80 shrink-0 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border shadow-xs flex flex-col overflow-hidden'
+    },
+      el('div', { class: 'px-3 py-2 border-b border-outline-variant dark:border-dark-border bg-surface-container-low/70 dark:bg-dark-card/70 flex items-center justify-between gap-2' },
+        el('div', { class: 'flex items-center gap-1.5 min-w-0' },
+          icon('dashboard', 15, 'text-primary dark:text-primary-cyan'),
+          el('h2', { class: 'font-headline font-bold text-[11px] uppercase tracking-wide text-primary dark:text-primary-cyan truncate' }, 'Tổng quan (6)')),
+        chip('link.tone', 'link.text')),
+      el('div', { class: 'p-2 flex flex-col gap-1.5' }, ...FRAMES.map((f) => f())));
+
+    root.append(
+      el('div', { class: 'flex flex-col lg:flex-row items-stretch gap-3' },
+        buildVideoStage(),
+        rightPanel));
+  },
+  update(root, state, view) {
+    bind(root, view);
+    const skyArt = root.querySelector('[data-ov-sky-art]');
+    const kind = isNightNow(state.weather) ? 'moon' : 'sun';
+    if (skyArt && skyArt.dataset.sky !== kind) {
+      skyArt.dataset.sky = kind;
+      skyArt.replaceChildren(weatherArt(kind));
+    }
+  }
+}];

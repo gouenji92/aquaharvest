@@ -1,0 +1,2 @@
+# Đặt tệp video quảng cáo (vd: promo.mp4 ~95MB) vào thư mục này.
+# Tệp video đã được .gitignore bỏ qua để không làm nặng Git; chỉ cần chép lên máy/VPS đúng đường dẫn public/videos/promo.mp4.

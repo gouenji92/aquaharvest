@@ -11,3 +11,9 @@ graphify-out/cache/
 .codegraph/
 firmware/**/secrets.h
 .agent/mcp_config.json
+.superpowers/
+public/videos/*.mp4
+public/videos/*.webm
+public/videos/*.mov
+public/videos/*.m4v
+.firebase/

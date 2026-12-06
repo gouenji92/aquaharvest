@@ -10,15 +10,15 @@ const mqtt = require('mqtt');
 
 let client = null;
 const TOPICS = [
-  'boat01/telemetry/power',
-  'boat01/telemetry/nav',
-  'boat01/telemetry/water',
-  'boat01/ai/detections',
-  'boat01/alerts/critical',
-  'boat01/commands/thrust',
-  'boat01/commands/actuator',
-  'compost/station03/telemetry',
-  'compost/station03/batch_status'
+  '+/telemetry/power',
+  '+/telemetry/nav',
+  '+/telemetry/water',
+  '+/ai/detections',
+  '+/alerts/critical',
+  '+/commands/thrust',
+  '+/commands/actuator',
+  'compost/+/telemetry',
+  'compost/+/batch_status'
 ];
 
 function initMqtt(onMessageCallback) {

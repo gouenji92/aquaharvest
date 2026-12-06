@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: aquaharvest-scada-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HARDWARE_ONLY
+        value: "0"
+      - key: ALLOWED_ORIGINS
+        value: https://aquaharvest-scada-8610.web.app,https://aquaharvest-scada-8610.firebaseapp.com
+      - key: PUBLIC_BASE_URL
+        value: https://aquaharvest-scada-8610.web.app
+      - key: DATABASE_URL
+        sync: false
+      - key: MQTT_BROKER_URL
+        sync: false
+      - key: DEVICE_INGEST_KEY
+        sync: false
+      - key: ROBOFLOW_API_KEY
+        sync: false
+      - key: ROBOFLOW_MODEL_ID
+        value: obj-detection-a8pdx/2

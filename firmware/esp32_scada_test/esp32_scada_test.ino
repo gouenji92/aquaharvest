@@ -32,7 +32,7 @@ const unsigned long ESTOP_MAX_MS = 100;     // Safety #1
 const unsigned long SETTLE_MS = 2500;       // chờ ticker 1 Hz của server xử lý
 
 bool lastButton = HIGH;
-unsigned long lastPoll = 0, lastEdge = 0;
+unsigned long lastPoll = 0, lastEdge = 0, ledPulseUntil = 0;
 bool serverOk = false, halted = false;
 int passCount = 0, failCount = 0;
 
@@ -140,17 +140,31 @@ void runRestSuite() {
 
 // ---------------- TẦNG B: MQTT (đường phần cứng thật) ----------------
 #if ENABLE_MQTT
+const unsigned long MQTT_RETRY_MS = 2000;
+const unsigned long STATE_SYNC_STALE_MS = 3000;  // server gửi STATE_SYNC 1 Hz; quá 3 s coi như mất server
+unsigned long lastMqttTry = 0, lastStateSync = 0;
+
+bool mqttLive() { return mqtt.connected() && lastStateSync && millis() - lastStateSync < STATE_SYNC_STALE_MS; }
+
 void onMqtt(char* topic, byte* payload, unsigned int len) {
+  String msg((const char*)payload, len);
+  if (strcmp(topic, "boat01/commands/actuator") == 0 && msg.indexOf("\"STATE_SYNC\"") >= 0) {
+    simApplyState(msg);  // nhịp 1 Hz + mỗi khi đổi: không in để khỏi ngập Serial
+    lastStateSync = millis();
+    return;
+  }
   lastTopic = topic;
-  lastMsg = String((const char*)payload, len);
-  Serial.printf("  [MQTT <-] %s %s\n", topic, lastMsg.c_str());
+  lastMsg = msg;
+  Serial.printf("  [MQTT <-] %s %s\n", topic, msg.c_str());
 }
 
 bool mqttConnect() {
   if (mqtt.connected()) return true;
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setBufferSize(1024);
+  mqtt.setSocketTimeout(2);
   mqtt.setCallback(onMqtt);
+  netClient.setNoDelay(true);  // 3 topic power/nav/water đi liền nhau, không chờ ACK trễ (Nagle)
   String id = "esp32_test_" + String((uint32_t)ESP.getEfuseMac(), HEX);
   if (!mqtt.connect(id.c_str())) {
     Serial.printf("  MQTT ket noi loi, state=%d\n", mqtt.state());
@@ -158,7 +172,16 @@ bool mqttConnect() {
   }
   mqtt.subscribe("boat01/commands/#");
   mqtt.subscribe("boat01/alerts/critical");
+  Serial.printf("[MQTT] da ket noi %s:%d\n", MQTT_HOST, MQTT_PORT);
   return true;
+}
+
+// Giữ kết nối MQTT cho luồng cảm biến; thử lại mỗi 2 s, không chặn vòng lặp lâu
+void mqttMaintain() {
+  if (mqtt.connected()) { mqtt.loop(); return; }
+  if (millis() - lastMqttTry < MQTT_RETRY_MS) return;
+  lastMqttTry = millis();
+  mqttConnect();
 }
 
 bool waitMqtt(const char* topic, const char* expect, unsigned long timeoutMs) {
@@ -189,7 +212,7 @@ void runMqttSuite() {
 
   resetServer();
   report("Uplink power: dong 13.5A -> server ngat conveyor",
-         pubThenCheck("boat01/telemetry/power", "{\"conveyor_power_state\":true,\"conveyor_current_a\":13.5}",
+         pubThenCheck("boat01/telemetry/power", "{\"conveyor_current_a\":13.5}",
                       "/api/telemetry/power/latest", "\"conveyor_power_state\":false"), "");
 
   resetServer();
@@ -302,12 +325,17 @@ void loop() {
 #endif
   }
 
+  bool viaMqtt = false;
 #if ENABLE_MQTT
-  if (mqtt.connected()) mqtt.loop();
+  mqttMaintain();
+  viaMqtt = mqttLive();
+  if (viaMqtt) serverOk = true;
 #endif
 
   simTick();
-  if (millis() - lastPoll >= POLL_MS) { lastPoll = millis(); pollNavMode(); }
+  // Có MQTT thì trạng thái đến qua STATE_SYNC; chỉ hỏi REST khi không có MQTT
+  if (!viaMqtt && millis() - lastPoll >= POLL_MS) { lastPoll = millis(); pollNavMode(); }
   if (!serverOk) digitalWrite(LED_PIN, (millis() / 250) % 2);
-  else digitalWrite(LED_PIN, halted ? HIGH : LOW);
+  else if (halted) digitalWrite(LED_PIN, HIGH);
+  else digitalWrite(LED_PIN, millis() < ledPulseUntil ? HIGH : LOW);
 }
