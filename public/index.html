@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" class="light">
+<html lang="vi" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -61,7 +61,6 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="/css/liquid-glass.css">
 
   <style>
     @layer base {
@@ -119,6 +118,7 @@
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
   </style>
+  <link rel="stylesheet" href="/css/liquid-glass.css?v=2">
 </head>
 <body class="lg-app bg-[#f4f7fc] dark:bg-dark-bg text-on-surface dark:text-[#dae3f1] antialiased min-h-screen flex flex-col justify-between selection:bg-primary selection:text-white theme-transition">
   <div id="file-proto-banner" class="hidden bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-2 text-center">
@@ -198,7 +198,7 @@
             <span class="material-symbols-outlined text-[17px]">settings</span>
           </button>
           <button onclick="toggleTheme()" id="btn-theme-toggle" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-on-surface-variant dark:text-slate-300 transition-colors cursor-pointer" title="Chuyển chế độ Sáng / Tối (Stitch Theme)">
-            <span class="material-symbols-outlined text-[17px]" id="icon-theme">dark_mode</span>
+            <span class="material-symbols-outlined text-[17px]" id="icon-theme">light_mode</span>
           </button>
           <button onclick="toggleAudio()" id="btn-audio" class="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-700/70 text-on-surface-variant dark:text-slate-300 transition-colors cursor-pointer" title="Bật/Tắt âm thanh cảnh báo">
             <span class="material-symbols-outlined text-[17px]">notifications_active</span>
@@ -3597,8 +3597,13 @@
         localStorage.setItem('theme', 'dark');
       }
     }
-    // Check saved theme
-    if (localStorage.getItem('theme') === 'dark') {
+    // Check saved theme (default: dark Industrial Marine SCADA unless explicitly saved light)
+    if (localStorage.getItem('theme') === 'light') {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
+      const icon = document.getElementById('icon-theme');
+      if (icon) icon.textContent = 'dark_mode';
+    } else {
       document.documentElement.classList.remove('light');
       document.documentElement.classList.add('dark');
       const icon = document.getElementById('icon-theme');

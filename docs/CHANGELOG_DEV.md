@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:18:10+07:00] — Tăng cường Liquid Glass v2 (chống ghi đè Tailwind CDN, mặc định Dark Marine, cache-bust ?v=2)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/css/liquid-glass.css` (nâng cấp v2: ép `!important` trên `background`, `backdrop-filter`, `-webkit-backdrop-filter`, `border-color`, `box-shadow` cho các lớp `.lg-*` và card Tailwind; thêm nền caustic cố định `body.lg-app::before` với radar grid 48px Dark Mode & gradient aqua-ice Light Mode), `public/index.html` & `index.html` (đồng bộ SHA-256 `74BEFEBD...`, chuyển mặc định `<html lang="vi" class="dark">`, cập nhật script khởi tạo theme mặc định Dark, dời `/css/liquid-glass.css?v=2` xuống cuối `<head>`), `public/control.html` & `public/verify.html` (cập nhật `/css/liquid-glass.css?v=2` ở cuối `<head>`).
+  - **Skills Applied:** `ui-ux-pro-max`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** Dashboard SCADA Industrial Marine Dark (`#0B0F19`), Control Console, Public QR Verification Portal.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:18:10+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **36 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, xác thực SHA-256 `public/index.html` === `index.html` khớp 100%, đã đẩy `origin/main` và deploy lên `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Không thêm thư viện ngoài; dùng `?v=2` để trình duyệt và CDN Firebase nạp ngay stylesheet mới mà không bị cache cũ.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên 100% 5 logic an toàn phần cứng, không ảnh hưởng `.hidden`, responsive utilities, Leaflet maps hay nút E-Stop đỏ/vàng reset.
+  - **Giao diện & Độ ổn định:** Khắc phục triệt để việc Tailwind Play CDN ghi đè nền đục lên các thẻ kính mờ; hiệu ứng Liquid Glass hiển thị rõ nét ngay lần truy cập đầu tiên ở chế độ Dark Marine và vẫn hỗ trợ chuyển sang Light Mode mượt mà.
+
 ## [2026-12-06T18:12:30+07:00] — Bổ sung quy tắc tự động Commit, Push & Deploy vào AGENTS.md
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `AGENTS.md` (mục 8 & 9 DoD): bổ sung quy tắc tự động `git commit` + `git push origin main` (Render auto-sync) và `firebase deploy --only hosting --project aquaharvest-scada-8610 --non-interactive` (khi sửa `public/`) sau mỗi lần pass kiểm thử an toàn 5/5.

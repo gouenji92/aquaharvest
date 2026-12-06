@@ -1,7 +1,7 @@
 /* ==========================================================================
-   AquaHarvest AIoT — Liquid Glass SCADA Design System
+   AquaHarvest AIoT — Liquid Glass SCADA Design System (v2 High-Visibility)
    Production stylesheet for Mission Control, Control Console & QR Verify.
-   Supports Light Mode (html.light / default) & Dark Mode (html.dark / .lg-dark).
+   Supports Dark Mode (html.dark / .lg-dark) & Light Mode (html.light / default).
    WCAG AA >= 4.5:1 contrast · GPU-only transitions · Tabular telemetry nums.
    ========================================================================== */
 
@@ -11,76 +11,91 @@
 :root,
 html.light,
 [data-theme="light"] {
-  /* Ambient canvas */
-  --lg-canvas-bg: #edf4f9;
-  --lg-caustic-1: rgba(0, 168, 204, 0.14);
-  --lg-caustic-2: rgba(16, 185, 129, 0.11);
-  --lg-caustic-3: rgba(56, 130, 246, 0.10);
+  /* Rich aqua-ice ambient canvas */
+  --lg-canvas-bg: #d7ecf8;
+  --lg-canvas-gradient: linear-gradient(135deg, #cde8f8 0%, #e1f1fb 48%, #c9f2e6 100%);
+  --lg-orb-1: rgba(6, 182, 212, 0.24);
+  --lg-orb-2: rgba(16, 185, 129, 0.20);
+  --lg-orb-3: rgba(56, 189, 248, 0.22);
+  --lg-grid-line: rgba(0, 96, 121, 0.045);
 
-  /* Layered translucent glass surfaces */
-  --lg-surface: rgba(255, 255, 255, 0.74);
-  --lg-surface-elevated: rgba(255, 255, 255, 0.86);
-  --lg-surface-subtle: rgba(238, 246, 252, 0.64);
-  --lg-chrome: rgba(248, 252, 255, 0.80);
-  --lg-hover-bg: rgba(255, 255, 255, 0.90);
+  /* High-visibility frosted clear glass surfaces */
+  --lg-surface: rgba(255, 255, 255, 0.48);
+  --lg-surface-elevated: rgba(255, 255, 255, 0.62);
+  --lg-surface-subtle: rgba(255, 255, 255, 0.36);
+  --lg-chrome: rgba(240, 249, 255, 0.60);
 
   /* Optical blur & saturation */
-  --lg-blur: blur(20px) saturate(180%);
-  --lg-blur-chrome: blur(24px) saturate(190%);
-  --lg-blur-subtle: blur(14px) saturate(160%);
+  --lg-blur: blur(24px) saturate(200%);
+  --lg-blur-chrome: blur(28px) saturate(210%);
+  --lg-blur-subtle: blur(18px) saturate(185%);
 
-  /* Specular highlights & refractive borders */
-  --lg-border: rgba(12, 42, 68, 0.12);
-  --lg-border-strong: rgba(12, 42, 68, 0.22);
-  --lg-specular-top: rgba(255, 255, 255, 0.92);
-  --lg-specular-inner: rgba(255, 255, 255, 0.55);
-  --lg-refract-start: rgba(255, 255, 255, 0.88);
-  --lg-refract-mid: rgba(0, 140, 178, 0.22);
-  --lg-refract-end: rgba(16, 185, 129, 0.18);
+  /* Specular highlights & refractive luminous edges */
+  --lg-border: rgba(255, 255, 255, 0.72);
+  --lg-border-strong: rgba(0, 96, 121, 0.24);
+  --lg-specular-top: rgba(255, 255, 255, 0.95);
+  --lg-specular-inner: rgba(255, 255, 255, 0.75);
+  --lg-outer-glow: rgba(0, 122, 153, 0.12);
+  --lg-refract-start: rgba(255, 255, 255, 0.96);
+  --lg-refract-mid: rgba(6, 182, 212, 0.30);
+  --lg-refract-end: rgba(16, 185, 129, 0.26);
 
   /* Elevation shadows */
-  --lg-shadow: 0 10px 30px -10px rgba(10, 36, 62, 0.12), 0 2px 6px rgba(10, 36, 62, 0.05);
-  --lg-shadow-hover: 0 16px 36px -12px rgba(10, 36, 62, 0.18), 0 4px 10px rgba(10, 36, 62, 0.07);
-  --lg-shadow-chrome: 0 6px 24px -8px rgba(10, 36, 62, 0.10);
+  --lg-shadow:
+    inset 0 1px 0 var(--lg-specular-top),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.36),
+    0 12px 32px -10px rgba(8, 47, 73, 0.16),
+    0 2px 8px rgba(8, 47, 73, 0.06);
+  --lg-shadow-hover:
+    inset 0 1px 0 var(--lg-specular-top),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.50),
+    0 18px 40px -12px rgba(8, 47, 73, 0.22),
+    0 4px 12px rgba(0, 122, 153, 0.10);
+  --lg-shadow-subtle:
+    inset 0 1px 0 var(--lg-specular-inner),
+    0 4px 16px -6px rgba(8, 47, 73, 0.10);
+  --lg-shadow-chrome:
+    inset 0 1px 0 var(--lg-specular-top),
+    0 8px 28px -8px rgba(8, 47, 73, 0.12);
 
-  /* Typography — WCAG AA >= 4.5:1 on light glass */
-  --lg-ink: #0c1b2a;
-  --lg-ink-muted: #384e63;
-  --lg-ink-subtle: #486077;
+  /* Typography — WCAG AA >= 4.5:1 on light frosted glass */
+  --lg-ink: #091826;
+  --lg-ink-muted: #2b4258;
+  --lg-ink-subtle: #3d566e;
 
   /* SCADA Semantic Status Tokens (Light Mode high-contrast) */
-  --lg-ok: #047857;
-  --lg-ok-bg: rgba(16, 185, 129, 0.14);
-  --lg-ok-border: rgba(4, 120, 87, 0.34);
+  --lg-ok: #046c4e;
+  --lg-ok-bg: rgba(16, 185, 129, 0.18);
+  --lg-ok-border: rgba(4, 108, 78, 0.38);
 
-  --lg-warn: #b45309;
-  --lg-warn-bg: rgba(245, 158, 11, 0.16);
-  --lg-warn-border: rgba(180, 83, 9, 0.36);
+  --lg-warn: #9a3412;
+  --lg-warn-bg: rgba(245, 158, 11, 0.20);
+  --lg-warn-border: rgba(180, 83, 9, 0.42);
 
   --lg-crit: #b91c1c;
-  --lg-crit-bg: rgba(220, 38, 38, 0.13);
-  --lg-crit-border: rgba(185, 28, 28, 0.40);
+  --lg-crit-bg: rgba(220, 38, 38, 0.16);
+  --lg-crit-border: rgba(185, 28, 28, 0.44);
 
-  --lg-cyan: #006079;
+  --lg-cyan: #005870;
   --lg-cyan-bright: #0284c7;
-  --lg-cyan-bg: rgba(6, 182, 212, 0.14);
-  --lg-cyan-border: rgba(0, 96, 121, 0.34);
+  --lg-cyan-bg: rgba(6, 182, 212, 0.18);
+  --lg-cyan-border: rgba(0, 88, 112, 0.38);
 
   /* Primary interactive tint */
-  --lg-primary-bg: linear-gradient(135deg, rgba(0, 108, 136, 0.94), rgba(0, 134, 168, 0.92));
-  --lg-primary-bg-hover: linear-gradient(135deg, rgba(0, 92, 118, 0.98), rgba(0, 120, 152, 0.96));
+  --lg-primary-bg: linear-gradient(135deg, rgba(0, 104, 132, 0.94), rgba(0, 134, 168, 0.92));
+  --lg-primary-bg-hover: linear-gradient(135deg, rgba(0, 88, 114, 0.98), rgba(0, 118, 150, 0.96));
   --lg-primary-ink: #ffffff;
-  --lg-primary-border: rgba(0, 150, 186, 0.55);
+  --lg-primary-border: rgba(0, 150, 186, 0.60);
 
   /* Terminal (always frosted dark for crisp telemetry log readability) */
-  --lg-terminal-bg: rgba(9, 15, 27, 0.90);
-  --lg-terminal-border: rgba(56, 189, 248, 0.24);
-  --lg-terminal-ink: #e2f1ff;
+  --lg-terminal-bg: rgba(6, 12, 24, 0.86);
+  --lg-terminal-border: rgba(56, 224, 255, 0.30);
+  --lg-terminal-ink: #e4f3ff;
 
   /* Table */
-  --lg-table-head-bg: rgba(226, 238, 248, 0.72);
-  --lg-table-row-hover: rgba(0, 122, 153, 0.06);
-  --lg-table-divider: rgba(12, 42, 68, 0.10);
+  --lg-table-head-bg: rgba(224, 242, 254, 0.56);
+  --lg-table-row-hover: rgba(0, 122, 153, 0.08);
+  --lg-table-divider: rgba(12, 42, 68, 0.12);
 
   /* Focus ring */
   --lg-focus: #007a99;
@@ -100,91 +115,142 @@ html.dark,
 [data-theme="dark"],
 .lg-dark,
 html:not(.light) body:has(> .shell) {
-  /* Ambient deep-marine canvas */
-  --lg-canvas-bg: #080d17;
-  --lg-caustic-1: rgba(0, 212, 255, 0.10);
-  --lg-caustic-2: rgba(16, 185, 129, 0.08);
-  --lg-caustic-3: rgba(99, 102, 241, 0.09);
+  /* Deep ocean-night ambient canvas */
+  --lg-canvas-bg: #040a15;
+  --lg-canvas-gradient: linear-gradient(155deg, #040a15 0%, #071326 50%, #04111c 100%);
+  --lg-orb-1: rgba(0, 224, 255, 0.22);
+  --lg-orb-2: rgba(16, 185, 129, 0.18);
+  --lg-orb-3: rgba(59, 130, 246, 0.22);
+  --lg-grid-line: rgba(120, 200, 255, 0.04);
 
-  /* Layered translucent dark glass surfaces */
-  --lg-surface: rgba(16, 25, 42, 0.68);
-  --lg-surface-elevated: rgba(22, 34, 56, 0.78);
-  --lg-surface-subtle: rgba(11, 18, 32, 0.58);
-  --lg-chrome: rgba(10, 16, 29, 0.80);
-  --lg-hover-bg: rgba(26, 40, 66, 0.78);
+  /* High-visibility dark translucent glass surfaces */
+  --lg-surface: rgba(13, 23, 42, 0.48);
+  --lg-surface-elevated: rgba(18, 32, 56, 0.58);
+  --lg-surface-subtle: rgba(9, 17, 32, 0.42);
+  --lg-chrome: rgba(7, 14, 28, 0.62);
 
-  /* Specular highlights & refractive borders */
-  --lg-border: rgba(148, 197, 255, 0.16);
-  --lg-border-strong: rgba(148, 197, 255, 0.28);
-  --lg-specular-top: rgba(255, 255, 255, 0.28);
-  --lg-specular-inner: rgba(255, 255, 255, 0.10);
-  --lg-refract-start: rgba(255, 255, 255, 0.32);
-  --lg-refract-mid: rgba(56, 224, 255, 0.24);
-  --lg-refract-end: rgba(52, 211, 153, 0.18);
+  /* Optical blur & saturation */
+  --lg-blur: blur(24px) saturate(190%);
+  --lg-blur-chrome: blur(28px) saturate(200%);
+  --lg-blur-subtle: blur(18px) saturate(180%);
+
+  /* Specular highlights & luminous refractive edges */
+  --lg-border: rgba(148, 210, 255, 0.22);
+  --lg-border-strong: rgba(148, 210, 255, 0.34);
+  --lg-specular-top: rgba(255, 255, 255, 0.32);
+  --lg-specular-inner: rgba(255, 255, 255, 0.16);
+  --lg-outer-glow: rgba(0, 224, 255, 0.12);
+  --lg-refract-start: rgba(255, 255, 255, 0.42);
+  --lg-refract-mid: rgba(0, 224, 255, 0.30);
+  --lg-refract-end: rgba(16, 185, 129, 0.24);
 
   /* Elevation shadows */
-  --lg-shadow: 0 12px 36px -10px rgba(0, 4, 12, 0.68), 0 2px 8px rgba(0, 4, 12, 0.42);
-  --lg-shadow-hover: 0 18px 42px -12px rgba(0, 4, 12, 0.78), 0 4px 12px rgba(0, 212, 255, 0.10);
-  --lg-shadow-chrome: 0 8px 28px -8px rgba(0, 4, 12, 0.64);
+  --lg-shadow:
+    inset 0 1px 0 var(--lg-specular-top),
+    inset 0 0 0 1px rgba(148, 210, 255, 0.08),
+    0 14px 38px -10px rgba(0, 4, 14, 0.72),
+    0 0 24px -8px rgba(0, 224, 255, 0.12);
+  --lg-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    inset 0 0 0 1px rgba(148, 210, 255, 0.14),
+    0 18px 44px -10px rgba(0, 4, 14, 0.80),
+    0 0 28px -6px rgba(0, 224, 255, 0.20);
+  --lg-shadow-subtle:
+    inset 0 1px 0 var(--lg-specular-inner),
+    0 6px 18px -6px rgba(0, 4, 14, 0.50);
+  --lg-shadow-chrome:
+    inset 0 1px 0 var(--lg-specular-top),
+    0 10px 30px -8px rgba(0, 4, 14, 0.68);
 
-  /* Typography — WCAG AA >= 4.5:1 on dark glass */
-  --lg-ink: #eef4fb;
-  --lg-ink-muted: #a9b9d0;
-  --lg-ink-subtle: #8fa3bf;
+  /* Typography — WCAG AA >= 4.5:1 on dark translucent glass */
+  --lg-ink: #f0f6fc;
+  --lg-ink-muted: #b4c4da;
+  --lg-ink-subtle: #96aac6;
 
   /* SCADA Semantic Status Tokens (Dark Mode high-contrast) */
   --lg-ok: #34d399;
-  --lg-ok-bg: rgba(16, 185, 129, 0.18);
-  --lg-ok-border: rgba(52, 211, 153, 0.42);
+  --lg-ok-bg: rgba(16, 185, 129, 0.22);
+  --lg-ok-border: rgba(52, 211, 153, 0.48);
 
   --lg-warn: #fbbf24;
-  --lg-warn-bg: rgba(245, 158, 11, 0.18);
-  --lg-warn-border: rgba(251, 191, 36, 0.44);
+  --lg-warn-bg: rgba(245, 158, 11, 0.22);
+  --lg-warn-border: rgba(251, 191, 36, 0.48);
 
   --lg-crit: #f87171;
-  --lg-crit-bg: rgba(239, 68, 68, 0.20);
-  --lg-crit-border: rgba(248, 113, 113, 0.48);
+  --lg-crit-bg: rgba(239, 68, 68, 0.24);
+  --lg-crit-border: rgba(248, 113, 113, 0.52);
 
   --lg-cyan: #38e0ff;
   --lg-cyan-bright: #22d3ee;
-  --lg-cyan-bg: rgba(34, 211, 238, 0.16);
-  --lg-cyan-border: rgba(56, 224, 255, 0.42);
+  --lg-cyan-bg: rgba(34, 211, 238, 0.20);
+  --lg-cyan-border: rgba(56, 224, 255, 0.48);
 
   /* Primary interactive tint */
-  --lg-primary-bg: linear-gradient(135deg, rgba(6, 138, 172, 0.90), rgba(14, 165, 196, 0.84));
-  --lg-primary-bg-hover: linear-gradient(135deg, rgba(14, 156, 192, 0.96), rgba(34, 190, 220, 0.90));
+  --lg-primary-bg: linear-gradient(135deg, rgba(6, 148, 184, 0.90), rgba(14, 175, 208, 0.86));
+  --lg-primary-bg-hover: linear-gradient(135deg, rgba(14, 165, 202, 0.96), rgba(34, 196, 226, 0.92));
   --lg-primary-ink: #04131c;
-  --lg-primary-border: rgba(103, 232, 249, 0.50);
+  --lg-primary-border: rgba(103, 232, 249, 0.58);
 
   /* Terminal */
-  --lg-terminal-bg: rgba(6, 11, 21, 0.86);
-  --lg-terminal-border: rgba(56, 224, 255, 0.22);
-  --lg-terminal-ink: #e2f1ff;
+  --lg-terminal-bg: rgba(5, 10, 20, 0.78);
+  --lg-terminal-border: rgba(56, 224, 255, 0.28);
+  --lg-terminal-ink: #e4f3ff;
 
   /* Table */
-  --lg-table-head-bg: rgba(18, 30, 50, 0.78);
-  --lg-table-row-hover: rgba(56, 224, 255, 0.08);
-  --lg-table-divider: rgba(148, 197, 255, 0.12);
+  --lg-table-head-bg: rgba(14, 26, 46, 0.66);
+  --lg-table-row-hover: rgba(56, 224, 255, 0.10);
+  --lg-table-divider: rgba(148, 210, 255, 0.14);
 
   /* Focus ring */
   --lg-focus: #38e0ff;
 }
 
 /* --------------------------------------------------------------------------
-   3. Ambient Marine Caustic Canvas (.lg-app)
+   3. Ambient Translucent-Revealing Canvas (html + body.lg-app::before)
    -------------------------------------------------------------------------- */
-.lg-app,
-html.light .lg-app,
-html.dark .lg-app,
-html .lg-app.lg-dark {
+html:has(> body.lg-app) {
   background-color: var(--lg-canvas-bg);
-  background-image:
-    radial-gradient(ellipse 68% 52% at 14% 8%, var(--lg-caustic-1) 0%, transparent 62%),
-    radial-gradient(ellipse 56% 48% at 86% 18%, var(--lg-caustic-2) 0%, transparent 60%),
-    radial-gradient(ellipse 62% 54% at 52% 94%, var(--lg-caustic-3) 0%, transparent 65%);
-  background-attachment: fixed;
+}
+
+body.lg-app,
+html.light body.lg-app,
+html.dark body.lg-app,
+html body.lg-app.lg-dark {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
   color: var(--lg-ink);
   min-height: 100vh;
+}
+
+/* Fixed vivid caustic orbs + subtle 48px SCADA radar grid behind all glass */
+body.lg-app::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--lg-canvas-bg);
+  background-image:
+    radial-gradient(ellipse 52% 46% at 12% 10%, var(--lg-orb-1) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 42% at 88% 16%, var(--lg-orb-2) 0%, transparent 64%),
+    radial-gradient(ellipse 56% 50% at 52% 92%, var(--lg-orb-3) 0%, transparent 68%),
+    linear-gradient(var(--lg-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lg-grid-line) 1px, transparent 1px),
+    var(--lg-canvas-gradient);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    48px 48px,
+    48px 48px,
+    100% 100%;
+  background-position: center;
+}
+
+/* Keep full-bleed layout wrappers transparent so the caustic backdrop shines through */
+.lg-app :is(main, .bg-surface, [class*="bg-[#f4f7fc]"], [class*="dark:bg-dark-bg"]):not(.lg-card):not(.lg-surface):not(.lg-kpi):not(.lg-topbar):not(.lg-sidebar):not(.lg-terminal):not(.leaflet-container):not(button) {
+  background: transparent !important;
 }
 
 /* Enforce tabular numerals across SCADA telemetry values */
@@ -214,11 +280,11 @@ html .lg-app.lg-dark {
 .lg-sidebar,
 html .lg-app .lg-topbar,
 html .lg-app .lg-sidebar {
-  background-color: var(--lg-chrome);
-  -webkit-backdrop-filter: var(--lg-blur-chrome);
-  backdrop-filter: var(--lg-blur-chrome);
-  border-color: var(--lg-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-chrome);
+  background: var(--lg-chrome) !important;
+  -webkit-backdrop-filter: var(--lg-blur-chrome) !important;
+  backdrop-filter: var(--lg-blur-chrome) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow-chrome) !important;
 }
 
 .lg-topbar {
@@ -237,19 +303,20 @@ html .lg-app .lg-sidebar {
 html .lg-app .lg-card,
 html .lg-app .lg-surface {
   position: relative;
-  background-color: var(--lg-surface);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
+  background: var(--lg-surface) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
   border: 1px solid var(--lg-border);
+  border-color: var(--lg-border) !important;
   border-radius: var(--lg-radius-card);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  box-shadow: var(--lg-shadow) !important;
   color: var(--lg-ink);
   transition: transform var(--lg-dur) var(--lg-ease),
               box-shadow var(--lg-dur) var(--lg-ease),
               opacity var(--lg-dur) var(--lg-ease);
 }
 
-/* Subtle refractive top-to-corner edge sheen without intercepting events */
+/* Subtle refractive top-to-corner luminous edge sheen (non-interactive) */
 .lg-card::before,
 .lg-surface::before {
   content: "";
@@ -260,7 +327,7 @@ html .lg-app .lg-surface {
   background: linear-gradient(
     135deg,
     var(--lg-refract-start) 0%,
-    var(--lg-refract-mid) 36%,
+    var(--lg-refract-mid) 35%,
     transparent 62%,
     var(--lg-refract-end) 100%
   );
@@ -269,17 +336,18 @@ html .lg-app .lg-surface {
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
   pointer-events: none;
-  opacity: 0.72;
+  opacity: 0.85;
 }
 
 .lg-card-subtle,
 html .lg-app .lg-card-subtle {
-  background-color: var(--lg-surface-subtle);
-  -webkit-backdrop-filter: var(--lg-blur-subtle);
-  backdrop-filter: var(--lg-blur-subtle);
+  background: var(--lg-surface-subtle) !important;
+  -webkit-backdrop-filter: var(--lg-blur-subtle) !important;
+  backdrop-filter: var(--lg-blur-subtle) !important;
   border: 1px solid var(--lg-border);
+  border-color: var(--lg-border) !important;
   border-radius: var(--lg-radius-subtle);
-  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+  box-shadow: var(--lg-shadow-subtle) !important;
   color: var(--lg-ink);
 }
 
@@ -293,25 +361,27 @@ html .lg-app .lg-kpi {
   flex-direction: column;
   gap: 0.35rem;
   padding: 1rem 1.125rem;
-  background-color: var(--lg-surface-elevated);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
+  background: var(--lg-surface-elevated) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
   border: 1px solid var(--lg-border);
+  border-color: var(--lg-border) !important;
   border-radius: var(--lg-radius-card);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  box-shadow: var(--lg-shadow) !important;
   color: var(--lg-ink);
   transition: transform var(--lg-dur) var(--lg-ease),
               box-shadow var(--lg-dur) var(--lg-ease);
 }
 
-.lg-kpi:hover {
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+.lg-kpi:hover,
+html .lg-app .lg-kpi:hover {
+  box-shadow: var(--lg-shadow-hover) !important;
 }
 
-.lg-kpi[data-state="ok"] { border-top: 2px solid var(--lg-ok); }
-.lg-kpi[data-state="warn"] { border-top: 2px solid var(--lg-warn); }
-.lg-kpi[data-state="crit"] { border-top: 2px solid var(--lg-crit); }
-.lg-kpi[data-state="cyan"] { border-top: 2px solid var(--lg-cyan); }
+.lg-kpi[data-state="ok"] { border-top: 2px solid var(--lg-ok) !important; }
+.lg-kpi[data-state="warn"] { border-top: 2px solid var(--lg-warn) !important; }
+.lg-kpi[data-state="crit"] { border-top: 2px solid var(--lg-crit) !important; }
+.lg-kpi[data-state="cyan"] { border-top: 2px solid var(--lg-cyan) !important; }
 
 /* --------------------------------------------------------------------------
    7. Status Pills (.lg-pill)
@@ -371,8 +441,7 @@ html .lg-app .lg-kpi {
    -------------------------------------------------------------------------- */
 .lg-btn,
 .lg-btn-primary,
-.lg-btn-estop,
-html .lg-app .lg-btn-estop {
+.lg-btn-estop {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -395,13 +464,13 @@ html .lg-app .lg-btn-estop {
 .lg-btn {
   background-color: var(--lg-surface-elevated);
   border: 1px solid var(--lg-border-strong);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 12px -4px rgba(0, 12, 28, 0.14);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 12px -4px rgba(0, 12, 28, 0.16);
   color: var(--lg-ink);
 }
 
 .lg-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+  box-shadow: var(--lg-shadow-hover);
 }
 
 .lg-btn:active:not(:disabled) {
@@ -411,14 +480,14 @@ html .lg-app .lg-btn-estop {
 .lg-btn-primary {
   background: var(--lg-primary-bg);
   border: 1px solid var(--lg-primary-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 20px -6px rgba(0, 122, 153, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 20px -6px rgba(0, 122, 153, 0.45);
   color: var(--lg-primary-ink);
 }
 
 .lg-btn-primary:hover:not(:disabled) {
   background: var(--lg-primary-bg-hover);
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 12px 24px -6px rgba(0, 140, 178, 0.50);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 12px 24px -6px rgba(0, 140, 178, 0.54);
 }
 
 .lg-btn-primary:active:not(:disabled) {
@@ -434,30 +503,32 @@ html .lg-app .lg-btn-estop {
 }
 
 /* High-visibility Crimson Liquid Glass E-Stop — unmistakable in Light & Dark */
-.lg-btn-estop,
-html .lg-app .lg-btn-estop {
+.lg-btn-estop:not([class*="bg-yellow"]):not([class*="bg-amber"]),
+html .lg-app .lg-btn-estop:not([class*="bg-yellow"]):not([class*="bg-amber"]) {
   min-height: 46px;
   padding: 0.6rem 1.25rem;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%);
-  border: 1.5px solid rgba(254, 202, 202, 0.72);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.97) 0%, rgba(153, 27, 27, 0.99) 100%) !important;
+  border: 1.5px solid rgba(254, 202, 202, 0.78);
+  border-color: rgba(254, 202, 202, 0.78) !important;
   color: #ffffff;
   font-weight: 800;
   letter-spacing: 0.03em;
-  text-shadow: 0 1px 2px rgba(69, 10, 10, 0.55);
+  text-shadow: 0 1px 2px rgba(69, 10, 10, 0.60);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 0 0 3px rgba(220, 38, 38, 0.24),
-    0 10px 26px -6px rgba(153, 27, 27, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 0 0 3px rgba(220, 38, 38, 0.28),
+    0 10px 26px -6px rgba(153, 27, 27, 0.70) !important;
 }
 
-.lg-btn-estop:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.98) 0%, rgba(185, 28, 28, 0.98) 100%);
+.lg-btn-estop:not([class*="bg-yellow"]):not([class*="bg-amber"]):hover:not(:disabled),
+html .lg-app .lg-btn-estop:not([class*="bg-yellow"]):not([class*="bg-amber"]):hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.99) 0%, rgba(185, 28, 28, 0.99) 100%) !important;
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    0 0 0 4px rgba(239, 68, 68, 0.34),
-    0 14px 30px -6px rgba(185, 28, 28, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.56),
+    0 0 0 4px rgba(239, 68, 68, 0.38),
+    0 14px 30px -6px rgba(185, 28, 28, 0.82) !important;
 }
 
 .lg-btn-estop:active:not(:disabled) {
@@ -469,12 +540,13 @@ html .lg-app .lg-btn-estop {
    -------------------------------------------------------------------------- */
 .lg-terminal,
 html .lg-app .lg-terminal {
-  background-color: var(--lg-terminal-bg);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
+  background: var(--lg-terminal-bg) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
   border: 1px solid var(--lg-terminal-border);
+  border-color: var(--lg-terminal-border) !important;
   border-radius: var(--lg-radius-subtle);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px -10px rgba(0, 5, 15, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 28px -10px rgba(0, 5, 15, 0.60) !important;
   color: var(--lg-terminal-ink);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -552,82 +624,75 @@ html .lg-app .lg-terminal {
   -webkit-backdrop-filter: var(--lg-blur-subtle);
   backdrop-filter: var(--lg-blur-subtle);
   border-color: var(--lg-cyan-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 14px -4px rgba(0, 122, 153, 0.22);
+  box-shadow: inset 0 1px 0 var(--lg-specular-top), 0 4px 16px -4px rgba(0, 168, 204, 0.28);
   color: var(--lg-cyan);
 }
 
 /* --------------------------------------------------------------------------
-   12. Scoped Graceful Liquid Glass Upgrades under .lg-app
-   Upgrades existing Tailwind cards & control.html panels without touching
-   buttons, inputs, Leaflet maps, or QR images.
+   12. Scoped High-Priority Liquid Glass Upgrades under .lg-app
+   Uses !important on glass visual properties so Tailwind Play CDN's
+   runtime-injected <style> cannot flatten cards into opaque boxes.
+   Never touches display, .hidden, responsive visibility, maps, or media.
    -------------------------------------------------------------------------- */
 
 /* Tailwind card containers in index.html & verify.html */
 .lg-app :is(div, section, article, aside)[class*="rounded-xl"]:is(
   .bg-white,
-  .bg-surface-card,
   [class*="bg-white/"],
-  [class*="dark:bg-dark-card"],
-  [class*="dark:bg-dark-surface"]
-):not(.no-glass):not(.leaflet-container):not(.lg-terminal),
+  [class*="bg-surface"],
+  [class*="dark:bg-dark-"]
+):not(.no-glass):not(.leaflet-container):not(.lg-terminal):not(.lg-btn-estop),
 .lg-app :is(div, section, article, aside)[class*="rounded-2xl"]:is(
   .bg-white,
-  .bg-surface-card,
   [class*="bg-white/"],
-  [class*="dark:bg-dark-card"],
-  [class*="dark:bg-dark-surface"]
-):not(.no-glass):not(.leaflet-container):not(.lg-terminal) {
-  background-color: var(--lg-surface);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border-color: var(--lg-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  [class*="bg-surface"],
+  [class*="dark:bg-dark-"]
+):not(.no-glass):not(.leaflet-container):not(.lg-terminal):not(.lg-btn-estop) {
+  background: var(--lg-surface) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow) !important;
 }
 
 /* control.html chrome & panels */
-.lg-app .rail {
-  background-color: var(--lg-chrome);
-  -webkit-backdrop-filter: var(--lg-blur-chrome);
-  backdrop-filter: var(--lg-blur-chrome);
-  border-color: var(--lg-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-chrome);
-}
-
+.lg-app .rail,
 .lg-app .top {
-  background-color: var(--lg-chrome);
-  -webkit-backdrop-filter: var(--lg-blur-chrome);
-  backdrop-filter: var(--lg-blur-chrome);
-  border-color: var(--lg-border);
+  background: var(--lg-chrome) !important;
+  -webkit-backdrop-filter: var(--lg-blur-chrome) !important;
+  backdrop-filter: var(--lg-blur-chrome) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow-chrome) !important;
 }
 
 .lg-app .panel,
 .lg-app .metric,
 .lg-app .ov,
 .lg-app .banner {
-  background-color: var(--lg-surface);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border-color: var(--lg-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  background: var(--lg-surface) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow) !important;
 }
 
 .lg-app .panel .metric,
 .lg-app .sw-card,
 .lg-app .alerts li {
-  background-color: var(--lg-surface-subtle);
-  -webkit-backdrop-filter: var(--lg-blur-subtle);
-  backdrop-filter: var(--lg-blur-subtle);
-  border-color: var(--lg-border);
-  box-shadow: inset 0 1px 0 var(--lg-specular-inner);
+  background: var(--lg-surface-subtle) !important;
+  -webkit-backdrop-filter: var(--lg-blur-subtle) !important;
+  backdrop-filter: var(--lg-blur-subtle) !important;
+  border-color: var(--lg-border) !important;
+  box-shadow: var(--lg-shadow-subtle) !important;
 }
 
 .lg-app .status,
 .lg-app #toast {
-  background-color: var(--lg-surface-elevated);
-  -webkit-backdrop-filter: var(--lg-blur-subtle);
-  backdrop-filter: var(--lg-blur-subtle);
-  border-color: var(--lg-border-strong);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow);
+  background: var(--lg-surface-elevated) !important;
+  -webkit-backdrop-filter: var(--lg-blur-subtle) !important;
+  backdrop-filter: var(--lg-blur-subtle) !important;
+  border-color: var(--lg-border-strong) !important;
+  box-shadow: var(--lg-shadow) !important;
 }
 
 .lg-app .ov {
@@ -637,51 +702,51 @@ html .lg-app .lg-terminal {
 
 .lg-app .ov:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 var(--lg-specular-top), var(--lg-shadow-hover);
+  box-shadow: var(--lg-shadow-hover) !important;
 }
 
 .lg-app #estop {
-  background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%);
-  border-color: rgba(254, 202, 202, 0.78);
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.97) 0%, rgba(153, 27, 27, 0.99) 100%) !important;
+  border-color: rgba(254, 202, 202, 0.80) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 0 0 4px rgba(220, 38, 38, 0.26),
-    0 12px 28px -6px rgba(0, 0, 0, 0.62);
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 0 0 4px rgba(220, 38, 38, 0.30),
+    0 12px 28px -6px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* --------------------------------------------------------------------------
-   13. Crisp Protections: Leaflet GIS Maps & QR / Media Images
+   13. Crisp Protections: Leaflet GIS Maps & QR / Media / Video Elements
    -------------------------------------------------------------------------- */
 .lg-app .leaflet-container,
 .leaflet-container {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  background-color: #dce7f0;
+  background: #dce7f0 !important;
   isolation: isolate;
 }
 
 html.dark .lg-app .leaflet-container,
 html.dark .leaflet-container,
 .lg-dark .leaflet-container {
-  background-color: #0d1926;
+  background: #0d1926 !important;
 }
 
 .lg-app .leaflet-container *,
 .lg-app img,
-.lg-app canvas {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+.lg-app canvas,
+.lg-app video {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .lg-app img {
   image-rendering: auto;
 }
 
-/* Keep Leaflet controls crisp and readable */
 .lg-app .leaflet-control-container .leaflet-bar,
 .lg-app .leaflet-popup-content-wrapper {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* --------------------------------------------------------------------------
