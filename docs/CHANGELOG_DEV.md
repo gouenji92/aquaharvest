@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T22:41:00+07:00] — Sân khấu 3D: gộp 6 trạng thái cơ cấu vào 1 bảng duy nhất & gỡ lưới dưới thuyền
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoat3DStage`: gộp 6 chip HUD vào `statusTable` dạng bảng 6 cột, gỡ `GridHelper` và `scene.fog`)
+  - **Skills Applied:** `ponytail`, `ui-styling`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — sân khấu 3D Industrial Marine Dark (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T22:41:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 27 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Gỡ hoàn toàn `GridHelper`, `scene.fog` và tính toán vị trí lưới trong vòng lặp render, chỉ giữ đúng mô hình tàu 3D trên nền `#0B0F19`.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên điều khiển bấm trực tiếp từng cơ cấu ngay trong bảng trạng thái, khóa liên động an toàn và 5 logic an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Gom 6 viên pill rời (`Dao cắt`, `Băng tải`, `Ép`, `Cửa`, `Motor`, `Khoang`) thành 1 bảng trạng thái duy nhất (`grid-cols-3 sm:grid-cols-6`, `tabular-nums`), gọn mắt và dễ đọc trên cả desktop lẫn tablet.
+
 ## [2026-12-06T21:13:00+07:00] — Sân khấu 3D: gỡ bỏ nền sông hồ, bờ cây và bèo, chỉ giữ mô hình tàu 3D + điều khiển đồng bộ
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoatRig`, `buildBoat3DStage`, gỡ `addRiverbank`, `water`, `waterPlants`, `plants`, `skyCanvas`)

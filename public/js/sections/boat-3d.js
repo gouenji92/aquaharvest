@@ -635,21 +635,27 @@ export function buildBoat3DStage() {
 
   const makeControlBtn = (key, label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
-    const val = el('span', { class: 'font-mono font-bold text-slate-200 tabular-nums' }, 'TẮT');
+    const val = el('span', { class: 'font-mono text-[11px] font-bold text-slate-100 tabular-nums leading-none' }, 'TẮT');
     const chip = el('button', {
       type: 'button',
       title: `Bật / tắt ${ACT_LABELS[key] || label}`,
-      class: 'pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 hover:bg-slate-900/95 backdrop-blur-md border border-white/15 hover:border-cyan-400/60 text-[10px] text-slate-200 whitespace-nowrap transition-colors cursor-pointer active:scale-95'
-    }, dot, label + ':', val);
+      class: 'flex flex-col items-start justify-center gap-1 px-3 py-1.5 hover:bg-slate-800/75 text-left transition-colors cursor-pointer active:bg-slate-800'
+    },
+      el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
+      el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
+    );
     chip.addEventListener('click', () => trigger3DActuator(key));
     return { chip, dot, val };
   };
   const makeReadout = (label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
-    const val = el('span', { class: 'font-mono font-bold text-slate-200 tabular-nums' }, '0%');
-    const chip = el('span', {
-      class: 'inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/12 text-[10px] text-slate-300 whitespace-nowrap'
-    }, dot, label + ':', val);
+    const val = el('span', { class: 'font-mono text-[11px] font-bold text-slate-100 tabular-nums leading-none' }, '0%');
+    const chip = el('div', {
+      class: 'flex flex-col items-start justify-center gap-1 px-3 py-1.5 text-left'
+    },
+      el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
+      el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
+    );
     return { chip, dot, val };
   };
   const hud = {
@@ -660,11 +666,16 @@ export function buildBoat3DStage() {
     prop: makeControlBtn('motor', 'Motor'),
     bin: makeReadout('Khoang')
   };
+  const statusTable = el('div', {
+    role: 'region',
+    'aria-label': 'Trạng thái hoạt động tàu',
+    class: 'pointer-events-auto grid grid-cols-3 sm:grid-cols-6 rounded-xl overflow-hidden bg-slate-950/88 backdrop-blur-md border border-slate-700/70 divide-x divide-y sm:divide-y-0 divide-slate-800/80 shadow-[0_8px_24px_rgba(0,0,0,0.45)]'
+  }, hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip);
+
   const hudBar = el('div', {
-    class: 'absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none'
+    class: 'absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-end justify-between gap-2 pointer-events-none'
   },
-    el('div', { class: 'flex flex-wrap items-center gap-1.5' },
-      hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip, unlockBtn),
+    el('div', { class: 'flex flex-wrap items-center gap-2' }, statusTable, unlockBtn),
     el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Cuộn Zoom')
   );
 
@@ -768,7 +779,6 @@ export function buildBoat3DStage() {
     loadingMsg.remove();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0f19);
-    scene.fog = new THREE.FogExp2(0x0b0f19, 0.025);
 
     const camera = new THREE.PerspectiveCamera(40, 16 / 10, 0.1, 80);
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -797,13 +807,6 @@ export function buildBoat3DStage() {
     const fill = new THREE.DirectionalLight(0x38bdf8, 0.45);
     fill.position.set(-7, 5, -5);
     scene.add(fill);
-
-    // Lưới tọa độ kỹ thuật tối (không sông hồ hay bèo) để thấy tàu di chuyển khi lái
-    const grid = new THREE.GridHelper(32, 28, 0x1e3a5f, 0x111827);
-    grid.position.y = -0.02;
-    grid.material.opacity = 0.55;
-    grid.material.transparent = true;
-    scene.add(grid);
 
     const rig = buildBoatRig(THREE);
     scene.add(rig.root);
@@ -929,16 +932,11 @@ export function buildBoat3DStage() {
       const thrustFwd = (lPwmLive + rPwmLive) / 370; // -1 .. +1
       const thrustTurn = (rPwmLive - lPwmLive) / 250; // xoay mũi trái/phải
 
-      // Tàu nghiêng & xoay theo lệnh lái thật sự + trôi mặt nước & lục bình
+      // Tàu nghiêng & xoay theo lệnh lái thực tế
       rig.root.position.y = Math.sin(t * 2.0) * 0.045;
       rig.root.rotation.y += thrustTurn * dt * 1.15;
       rig.root.rotation.z = Math.sin(t * 1.4) * 0.02 + thrustFwd * 0.04;
       rig.root.rotation.x = Math.cos(t * 1.7) * 0.018 + thrustTurn * 0.06;
-
-      const moveSpeed = thrustFwd * 3.8 + (speed > 0.1 && !driveState.fwd ? speed * 0.6 : 0);
-      const cosH = Math.cos(rig.root.rotation.y), sinH = Math.sin(rig.root.rotation.y);
-      grid.position.x = ((grid.position.x - cosH * moveSpeed * dt) % 1.14);
-      grid.position.z = ((grid.position.z + sinH * moveSpeed * dt) % 1.14);
 
       // 1. Dao cắt xoay thực tế
       if (a.cutter && !isEstop) {
