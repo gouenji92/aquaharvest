@@ -432,7 +432,7 @@ export function buildBoat3DStage() {
     class: 'w-full h-full flex flex-col gap-3 p-3 bg-[#0B0F19] select-none'
   });
 
-  const canvasHost = el('div', { class: 'relative w-full h-[260px] lg:h-[285px] cursor-grab active:cursor-grabbing bg-[#0B0F19]' });
+  const canvasHost = el('div', { class: 'relative w-full h-[300px] lg:h-[340px] cursor-grab active:cursor-grabbing bg-[#0B0F19]' });
   const loadingMsg = el('div', {
     class: 'absolute inset-0 flex items-center justify-center text-xs font-mono text-cyan-300/90 pointer-events-none'
   }, 'Đang khởi tạo mô hình 3D tàu AquaHarvest…');
@@ -442,11 +442,11 @@ export function buildBoat3DStage() {
     class: 'flex items-center gap-0.5 text-[10px] font-semibold'
   });
 
-  // Khung 1: Riêng mô hình tàu 3D (tỷ lệ ngang 7/12, không có overlay đè lên tàu)
+  // Khung 1: Riêng mô hình tàu 3D (5/12 cột, không có overlay đè lên tàu)
   const boatCard = el('div', {
-    class: 'md:col-span-7 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'md:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    el('div', { class: 'flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+    el('div', { class: 'flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-950/90 border-b border-slate-800/90' },
       el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Mô hình tàu 3D'),
       presetBar
     ),
@@ -509,14 +509,14 @@ export function buildBoat3DStage() {
 
   const camCard = el('div', {
     id: 'boat3d-bow-pip',
-    class: 'md:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'md:col-span-7 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    el('div', { class: 'flex items-center justify-between gap-1.5 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+    el('div', { class: 'flex items-center justify-between gap-1.5 px-3 py-1.5 bg-slate-950/90 border-b border-slate-800/90' },
       el('span', { class: 'inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-200 whitespace-nowrap' },
         el('span', { class: 'w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse' }), 'Camera mũi tàu'),
       pipRealBtn
     ),
-    el('div', { class: 'relative w-full h-[260px] lg:h-[285px] bg-[#0B0F19] overflow-hidden' },
+    el('div', { class: 'relative w-full h-[300px] lg:h-[340px] bg-[#0B0F19] overflow-hidden' },
       bowCanvas,
       pipVideo,
       aiOverlay,
@@ -715,7 +715,7 @@ export function buildBoat3DStage() {
     const b = el('button', {
       type: 'button',
       title,
-      class: `w-9 h-8 rounded-lg bg-slate-900/85 hover:bg-cyan-500/30 active:bg-cyan-500/60 border border-white/20 text-white text-xs font-extrabold flex items-center justify-center shadow cursor-pointer select-none touch-none ${extra}`
+      class: `w-7 h-6 rounded-md bg-slate-900/85 hover:bg-cyan-500/30 active:bg-cyan-500/60 border border-white/15 text-white text-[10px] font-extrabold flex items-center justify-center shadow cursor-pointer select-none touch-none ${extra}`
     }, label);
     const down = (e) => { e.preventDefault(); b.classList.add('ring-2', 'ring-cyan-400'); onDown(); applyDrive(); };
     const up = () => { b.classList.remove('ring-2', 'ring-cyan-400'); onUp(); applyDrive(); };
@@ -728,7 +728,7 @@ export function buildBoat3DStage() {
   const stopBtn = el('button', {
     type: 'button',
     title: 'Dừng tàu (Space)',
-    class: 'w-9 h-8 rounded-lg bg-red-600/85 hover:bg-red-500 border border-red-300/40 text-white text-[10px] font-extrabold flex items-center justify-center shadow cursor-pointer'
+    class: 'w-7 h-6 rounded-md bg-red-600/85 hover:bg-red-500 border border-red-300/40 text-white text-[9px] font-extrabold flex items-center justify-center shadow cursor-pointer'
   }, '■');
   stopBtn.addEventListener('click', () => {
     driveState.fwd = 0; driveState.turn = 0;
@@ -738,10 +738,10 @@ export function buildBoat3DStage() {
 
   const dpadLabel = el('span', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)');
   const dpadGrid = el('div', {
-    class: 'flex flex-col items-center gap-1 shrink-0'
+    class: 'flex flex-col items-center gap-0.5 shrink-0'
   },
     makePadBtn('▲', 'Tiến (W)', () => { driveState.fwd = 1; }, () => { if (driveState.fwd === 1) driveState.fwd = 0; }),
-    el('div', { class: 'flex items-center gap-1' },
+    el('div', { class: 'flex items-center gap-0.5' },
       makePadBtn('◀', 'Rẽ trái (A)', () => { driveState.turn = 1; }, () => { if (driveState.turn === 1) driveState.turn = 0; }),
       stopBtn,
       makePadBtn('▶', 'Rẽ phải (D)', () => { driveState.turn = -1; }, () => { if (driveState.turn === -1) driveState.turn = 0; })
@@ -751,26 +751,26 @@ export function buildBoat3DStage() {
 
   const makeControlBtn = (key, label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
-    const val = el('span', { class: 'font-mono text-[11px] font-bold text-slate-100 tabular-nums leading-none' }, 'TẮT');
+    const val = el('span', { class: 'font-mono text-[10px] font-bold text-slate-100 tabular-nums leading-none' }, 'TẮT');
     const chip = el('button', {
       type: 'button',
       title: `Bật / tắt ${ACT_LABELS[key] || label}`,
-      class: 'flex flex-col items-start justify-center gap-1 px-2.5 py-2 hover:bg-slate-800/75 text-left transition-colors cursor-pointer active:bg-slate-800'
+      class: 'flex flex-col items-start justify-center gap-1 px-2 py-1.5 hover:bg-slate-800/75 text-left transition-colors cursor-pointer active:bg-slate-800'
     },
-      el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
-      el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
+      el('span', { class: 'text-[8px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
+      el('span', { class: 'inline-flex items-center gap-1 whitespace-nowrap' }, dot, val)
     );
     chip.addEventListener('click', () => trigger3DActuator(key));
     return { chip, dot, val };
   };
   const makeReadout = (label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
-    const val = el('span', { class: 'font-mono text-[11px] font-bold text-slate-100 tabular-nums leading-none' }, '0%');
+    const val = el('span', { class: 'font-mono text-[10px] font-bold text-slate-100 tabular-nums leading-none' }, '0%');
     const chip = el('div', {
-      class: 'flex flex-col items-start justify-center gap-1 px-2.5 py-2 text-left'
+      class: 'flex flex-col items-start justify-center gap-1 px-2 py-1.5 text-left'
     },
-      el('span', { class: 'text-[9px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
-      el('span', { class: 'inline-flex items-center gap-1.5 whitespace-nowrap' }, dot, val)
+      el('span', { class: 'text-[8px] font-medium uppercase tracking-wider text-slate-400 leading-none whitespace-nowrap' }, label),
+      el('span', { class: 'inline-flex items-center gap-1 whitespace-nowrap' }, dot, val)
     );
     return { chip, dot, val };
   };
@@ -785,21 +785,21 @@ export function buildBoat3DStage() {
   const statusTable = el('div', {
     role: 'region',
     'aria-label': 'Trạng thái hoạt động tàu',
-    class: 'w-full grid grid-cols-3 rounded-lg overflow-hidden bg-slate-900/75 border border-slate-800 divide-x divide-y divide-slate-800'
+    class: 'w-full grid grid-cols-3 sm:grid-cols-6 rounded-lg overflow-hidden bg-slate-900/75 border border-slate-800 divide-x divide-y sm:divide-y-0 divide-slate-800'
   }, hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip);
 
-  // Khung 3: Riêng bảng nút điều khiển & trạng thái hoạt động (trải ngang cân đối dưới 2 khung hình)
+  // Khung 3: Thanh nút điều khiển & trạng thái thu gọn tối đa, nhường chỗ cho Camera mũi tàu và Tàu 3D
   const ctrlCard = el('div', {
     class: 'w-full flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    el('div', { class: 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+    el('div', { class: 'flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-950/90 border-b border-slate-800/90' },
       el('div', { class: 'flex items-center gap-2' },
-        el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Điều khiển đồng bộ'),
+        el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Điều khiển'),
         dpadLabel
       ),
-      el('div', { class: 'flex items-center gap-2' }, mode3dBar, unlockBtn)
+      el('div', { class: 'flex items-center gap-1.5' }, mode3dBar, unlockBtn)
     ),
-    el('div', { class: 'flex flex-col sm:flex-row items-center gap-3 p-3' },
+    el('div', { class: 'flex flex-col sm:flex-row items-center gap-2.5 px-2.5 py-2' },
       dpadGrid,
       el('div', { class: 'flex-1 w-full' }, statusTable)
     )

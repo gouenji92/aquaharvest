@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T23:08:00+07:00] — Phóng to khung Camera mũi tàu (7/12, cao 340px) & thu gọn thanh Điều khiển
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`boatCard` `md:col-span-5`, `camCard` `md:col-span-7`, chiều cao `h-[300px] lg:h-[340px]`; thu gọn `ctrlCard` thành thanh 1 hàng `sm:grid-cols-6`, D-Pad `w-7 h-6`)
+  - **Skills Applied:** `ui-styling`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — Tab Tổng quan Industrial Marine Dark (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T23:08:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 23 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ tinh chỉnh class bố cục trong `boat-3d.js`, không thay đổi logic WebGL hay API.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên toàn bộ điều khiển 3 chế độ, D-Pad, 6 cơ cấu, AI nhận diện Cam thật và 5 logic an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Camera mũi tàu rộng lớn, nhìn rõ khung nhận diện AI; thanh Điều khiển gọn gàng bên dưới, tối ưu diện tích hiển thị.
+
 ## [2026-12-06T23:05:00+07:00] — Camera mũi tàu (Cam thật): tự động chạy AI nhận diện & điều khiển tự động an toàn
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`runCamAIDetect`, `stopCamAI`, `aiOverlay`, `aiHudBar`, `aiPilotBtn`); `public/js/sections/cam-ai.js` (export `computeSteering`, `drawBoxes`, gắn `source: 'ai'` trong `sendAutoPilot`); `server.js` (cho phép `source: 'ai'` trên `/api/commands/thrust` và `/api/commands/actuator` trong khi giữ nguyên khóa an toàn)
