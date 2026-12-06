@@ -6,7 +6,7 @@
 // - Cặp cánh tay robot phân loại rác (trắng + khớp cam) + thùng nhựa trong suốt bên hông
 // - Buồng ép thủy lực đỏ + lồng chứa lưới mắt cáo phía sau đuôi + cửa xả mở nghiêng + 2 chân vịt PWM
 import { el } from '../control/ui.js';
-import { subscribe, setActuator, interlockReason } from '../control/data-hub.js';
+import { subscribe, setActuator, interlockReason, resumeOperation } from '../control/data-hub.js';
 
 const ACT_LABELS = {
   motor: 'Motor (Chân vịt)',
@@ -378,13 +378,162 @@ export function buildBoat3DStage() {
     class: 'absolute inset-0 flex items-center justify-center text-xs font-mono text-cyan-300/90 pointer-events-none'
   }, 'Đang khởi tạo mô hình 3D tàu AquaHarvest…');
 
+  // Khung Camera Mũi Tàu PiP (góc trên trái): FPV 3D gắn mũi tàu + tùy chọn bật Webcam thật
+  let pipOpen = true;
+  let realCamStream = null;
+  const pipVideo = el('video', {
+    class: 'hidden absolute inset-0 w-full h-full object-cover bg-black',
+    autoplay: '', muted: '', playsinline: ''
+  });
+  pipVideo.muted = true;
+  pipVideo.playsInline = true;
+
+  const pipRealBtn = el('button', {
+    type: 'button',
+    title: 'Chuyển giữa Camera 3D mũi tàu và Webcam thật',
+    class: 'px-1.5 py-0.5 rounded bg-white/10 hover:bg-cyan-500/30 text-[9px] font-bold text-cyan-200 cursor-pointer'
+  }, 'Cam thật');
+
+  const pipToggleBtn = el('button', {
+    type: 'button',
+    title: 'Thu gọn / mở khung Camera mũi tàu',
+    class: 'px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[9px] font-bold text-slate-200 cursor-pointer'
+  }, '—');
+
+  const pipFrame = el('div', {
+    id: 'boat3d-bow-pip',
+    class: 'absolute top-2.5 left-2.5 z-20 w-[210px] h-[132px] rounded-xl overflow-hidden border border-cyan-400/45 bg-slate-950/35 shadow-[0_10px_28px_rgba(0,0,0,0.55)] pointer-events-auto flex flex-col justify-between transition-all'
+  },
+    pipVideo,
+    el('div', { class: 'relative z-10 flex items-center justify-between gap-1 px-2 py-1 bg-slate-950/75 backdrop-blur-md border-b border-white/10 text-[9px] font-mono text-cyan-200' },
+      el('span', { class: 'inline-flex items-center gap-1 font-bold' },
+        el('span', { class: 'w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse' }), 'CAM MŨI TÀU'),
+      el('div', { class: 'flex items-center gap-1' }, pipRealBtn, pipToggleBtn)
+    ),
+    el('div', { class: 'relative z-10 flex items-center justify-between px-2 py-0.5 bg-gradient-to-t from-slate-950/80 to-transparent text-[9px] font-mono text-slate-300 pointer-events-none' },
+      el('span', {}, 'FPV · 1080p'),
+      el('span', { class: 'text-emerald-300' }, 'LIVE')
+    )
+  );
+
+  const stopRealCam = () => {
+    if (realCamStream) {
+      realCamStream.getTracks().forEach((t) => t.stop());
+      realCamStream = null;
+    }
+    pipVideo.srcObject = null;
+    pipVideo.classList.add('hidden');
+    pipRealBtn.textContent = 'Cam thật';
+  };
+  pipRealBtn.addEventListener('click', async () => {
+    if (realCamStream) { stopRealCam(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (typeof window.scadaToast === 'function') window.scadaToast('Trình duyệt không hỗ trợ webcam', 'warn');
+      return;
+    }
+    try {
+      realCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      pipVideo.srcObject = realCamStream;
+      pipVideo.classList.remove('hidden');
+      pipVideo.play().catch(() => {});
+      pipRealBtn.textContent = 'Cam 3D';
+    } catch {
+      if (typeof window.scadaToast === 'function') window.scadaToast('Không mở được webcam (đang dùng Camera 3D mũi tàu)', 'warn');
+    }
+  });
+  pipToggleBtn.addEventListener('click', () => {
+    pipOpen = !pipOpen;
+    pipFrame.style.height = pipOpen ? '132px' : '26px';
+    pipToggleBtn.textContent = pipOpen ? '—' : '+';
+    if (!pipOpen) stopRealCam();
+  });
+
   const hoverHint = el('div', {
-    class: 'absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-cyan-400/25 text-[10px] font-mono text-cyan-200 pointer-events-none transition-opacity'
-  }, 'Click trực tiếp lên bộ phận 3D hoặc nút bên dưới để điều khiển');
+    class: 'absolute top-2.5 left-1/2 -translate-x-1/2 z-10 hidden md:block px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-cyan-400/25 text-[10px] font-mono text-cyan-200 pointer-events-none whitespace-nowrap'
+  }, 'Giữ W/A/S/D hoặc cụm lái góc phải để chạy tàu · Click 3D bật cơ cấu');
 
   const presetBar = el('div', {
     class: 'absolute top-2.5 right-2.5 z-10 flex items-center gap-1 p-1 rounded-full bg-slate-950/65 backdrop-blur-md border border-white/15 text-[10px] font-semibold'
   });
+
+  // Nút mở khóa nhanh khi tàu đang RTB / đầy khoang để lái thử ngay
+  const unlockBtn = el('button', {
+    type: 'button',
+    class: 'hidden pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/90 hover:bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow cursor-pointer active:scale-95'
+  }, 'Mở khóa / Xả tải');
+  unlockBtn.addEventListener('click', async () => {
+    const res = await resumeOperation();
+    if (typeof window.scadaToast === 'function') {
+      window.scadaToast(res && res.ok ? 'Đã xả tải & mở khóa điều khiển tàu!' : 'Không mở khóa được', res && res.ok ? 'ok' : 'warn');
+    }
+  });
+
+  // Cụm D-Pad điều khiển lái tàu thật (giữ để chạy, thả để dừng, gửi POST /api/commands/thrust)
+  const driveState = { fwd: 0, turn: 0 };
+  let lastSentKey = '';
+  const sendThrust = (leftPwm, rightPwm) => {
+    const k = `${leftPwm},${rightPwm}`;
+    if (k === lastSentKey) return;
+    lastSentKey = k;
+    const isEstop = liveState.navigation && liveState.navigation.nav_mode === 'EMERGENCY_HALT';
+    if (isEstop && (leftPwm !== 0 || rightPwm !== 0)) {
+      if (typeof window.scadaToast === 'function') window.scadaToast('Đang E-STOP — hãy nhả E-Stop trước khi lái tàu!', 'crit');
+      return;
+    }
+    const devId = liveState.activeBoatId || 'BOAT_01';
+    fetch('/api/commands/thrust', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_id: devId, left_pwm: leftPwm, right_pwm: rightPwm })
+    }).catch(() => {});
+  };
+  const applyDrive = () => {
+    const isEstop = liveState.navigation && liveState.navigation.nav_mode === 'EMERGENCY_HALT';
+    if (isEstop) { driveState.fwd = 0; driveState.turn = 0; sendThrust(0, 0); return; }
+    let l = driveState.fwd * 185 - driveState.turn * 125;
+    let r = driveState.fwd * 185 + driveState.turn * 125;
+    l = Math.max(-220, Math.min(220, Math.round(l)));
+    r = Math.max(-220, Math.min(220, Math.round(r)));
+    sendThrust(l, r);
+  };
+
+  const makePadBtn = (label, title, onDown, onUp, extra = '') => {
+    const b = el('button', {
+      type: 'button',
+      title,
+      class: `w-9 h-8 rounded-lg bg-slate-900/85 hover:bg-cyan-500/30 active:bg-cyan-500/60 border border-white/20 text-white text-xs font-extrabold flex items-center justify-center shadow cursor-pointer select-none touch-none ${extra}`
+    }, label);
+    const down = (e) => { e.preventDefault(); b.classList.add('ring-2', 'ring-cyan-400'); onDown(); applyDrive(); };
+    const up = () => { b.classList.remove('ring-2', 'ring-cyan-400'); onUp(); applyDrive(); };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointerleave', up);
+    b.addEventListener('pointercancel', up);
+    return b;
+  };
+  const stopBtn = el('button', {
+    type: 'button',
+    title: 'Dừng tàu (Space)',
+    class: 'w-9 h-8 rounded-lg bg-red-600/85 hover:bg-red-500 border border-red-300/40 text-white text-[10px] font-extrabold flex items-center justify-center shadow cursor-pointer'
+  }, '■');
+  stopBtn.addEventListener('click', () => {
+    driveState.fwd = 0; driveState.turn = 0;
+    lastSentKey = '';
+    sendThrust(0, 0);
+  });
+
+  const dpad = el('div', {
+    class: 'absolute bottom-14 right-2.5 z-20 pointer-events-auto p-1.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-cyan-400/30 shadow-lg flex flex-col items-center gap-1'
+  },
+    el('div', { class: 'text-[9px] font-mono text-cyan-300 font-bold tracking-wider' }, 'LÁI TÀU (WASD)'),
+    makePadBtn('▲', 'Tiến (W)', () => { driveState.fwd = 1; }, () => { if (driveState.fwd === 1) driveState.fwd = 0; }),
+    el('div', { class: 'flex items-center gap-1' },
+      makePadBtn('◀', 'Rẽ trái (A)', () => { driveState.turn = 1; }, () => { if (driveState.turn === 1) driveState.turn = 0; }),
+      stopBtn,
+      makePadBtn('▶', 'Rẽ phải (D)', () => { driveState.turn = -1; }, () => { if (driveState.turn === -1) driveState.turn = 0; })
+    ),
+    makePadBtn('▼', 'Lùi (S)', () => { driveState.fwd = -1; }, () => { if (driveState.fwd === -1) driveState.fwd = 0; })
+  );
 
   const makeControlBtn = (key, label) => {
     const dot = el('span', { class: 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0' });
@@ -417,11 +566,11 @@ export function buildBoat3DStage() {
     class: 'absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none'
   },
     el('div', { class: 'flex flex-wrap items-center gap-1.5' },
-      hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip),
-    el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Click 3D để điều khiển')
+      hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip, unlockBtn),
+    el('span', { class: 'px-2 py-0.5 rounded-full bg-slate-950/65 border border-white/10 text-[10px] text-slate-400 font-mono' }, 'Kéo xoay 360° · Cuộn Zoom')
   );
 
-  wrap.append(canvasHost, loadingMsg, hoverHint, presetBar, hudBar);
+  wrap.append(canvasHost, loadingMsg, pipFrame, hoverHint, presetBar, dpad, hudBar);
 
   if (typeof window === 'undefined') return { el: wrap, setVisible: () => {} };
 
@@ -485,6 +634,7 @@ export function buildBoat3DStage() {
     const lPwm = Math.round(p.motor_left_pwm || 0), rPwm = Math.round(p.motor_right_pwm || 0);
     setChip(hud.prop, isEstop ? 'E-STOP' : `${lPwm}/${rPwm}`, isEstop ? 'crit' : ((lPwm || rPwm) ? 'on' : 'off'));
     setChip(hud.bin, `${binPct}%`, binPct >= 95 ? 'crit' : (binPct >= 80 ? 'warn' : 'on'));
+    unlockBtn.classList.toggle('hidden', !(binPct >= 95 || nav.nav_mode === 'RETURN_TO_BASE'));
   };
 
   const unsub = subscribe((s) => {
@@ -558,6 +708,53 @@ export function buildBoat3DStage() {
 
     const rig = buildBoatRig(THREE);
     scene.add(rig.root);
+
+    // Camera góc nhìn thứ nhất gắn ngay trên mũi tàu (FPV Bow Camera)
+    const bowCamera = new THREE.PerspectiveCamera(58, 210 / 132, 0.1, 60);
+    bowCamera.position.set(0.85, 1.88, 0);
+    bowCamera.lookAt(5.5, 0.15, 0);
+    rig.root.add(bowCamera);
+
+    // Đám lục bình nổi trên mặt nước trôi thực tế khi tàu di chuyển
+    const waterPlants = [];
+    const wpLeafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+    const wpFlowerMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.5 });
+    for (let i = 0; i < 26; i++) {
+      const g = new THREE.Group();
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + (i % 3) * 0.04, 0), wpLeafMat);
+      leaf.scale.set(1.25, 0.45, 1.25);
+      g.add(leaf);
+      if (i % 2 === 0) {
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 6), wpFlowerMat);
+        fl.position.y = 0.1;
+        g.add(fl);
+      }
+      g.position.set((Math.random() - 0.3) * 24, 0.03, (Math.random() - 0.5) * 18);
+      scene.add(g);
+      waterPlants.push(g);
+    }
+
+    // Hỗ trợ lái tàu bằng bàn phím W/A/S/D hoặc phím mũi tên khi khung 3D hiển thị
+    const onKeyDown = (e) => {
+      if (!visible) return;
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') { driveState.fwd = 1; applyDrive(); }
+      else if (k === 's' || k === 'arrowdown') { driveState.fwd = -1; applyDrive(); }
+      else if (k === 'a' || k === 'arrowleft') { driveState.turn = 1; applyDrive(); }
+      else if (k === 'd' || k === 'arrowright') { driveState.turn = -1; applyDrive(); }
+      else if (k === ' ') { driveState.fwd = 0; driveState.turn = 0; lastSentKey = ''; sendThrust(0, 0); }
+    };
+    const onKeyUp = (e) => {
+      const k = e.key.toLowerCase();
+      if ((k === 'w' || k === 'arrowup') && driveState.fwd === 1) { driveState.fwd = 0; applyDrive(); }
+      else if ((k === 's' || k === 'arrowdown') && driveState.fwd === -1) { driveState.fwd = 0; applyDrive(); }
+      else if ((k === 'a' || k === 'arrowleft') && driveState.turn === 1) { driveState.turn = 0; applyDrive(); }
+      else if ((k === 'd' || k === 'arrowright') && driveState.turn === -1) { driveState.turn = 0; applyDrive(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
@@ -647,9 +844,30 @@ export function buildBoat3DStage() {
       const stall = (p.conveyor_current_a || 0) > 12;
 
       const speed = isEstop ? 0 : Math.abs(nav.speed_kmh || 0);
+      const lPwmLive = isEstop ? 0 : (driveState.fwd || driveState.turn ? (driveState.fwd * 185 - driveState.turn * 125) : (p.motor_left_pwm || (a.motor ? 120 : 0)));
+      const rPwmLive = isEstop ? 0 : (driveState.fwd || driveState.turn ? (driveState.fwd * 185 + driveState.turn * 125) : (p.motor_right_pwm || (a.motor ? 120 : 0)));
+      const thrustFwd = (lPwmLive + rPwmLive) / 370; // -1 .. +1
+      const thrustTurn = (rPwmLive - lPwmLive) / 250; // xoay mũi trái/phải
+
+      // Tàu nghiêng & xoay theo lệnh lái thật sự + trôi mặt nước & lục bình
       rig.root.position.y = Math.sin(t * 2.0) * 0.045;
-      rig.root.rotation.z = Math.sin(t * 1.4) * 0.022 + Math.min(0.035, speed * 0.012);
-      rig.root.rotation.x = Math.cos(t * 1.7) * 0.018;
+      rig.root.rotation.y += thrustTurn * dt * 1.15;
+      rig.root.rotation.z = Math.sin(t * 1.4) * 0.02 + thrustFwd * 0.04;
+      rig.root.rotation.x = Math.cos(t * 1.7) * 0.018 + thrustTurn * 0.06;
+
+      const moveSpeed = thrustFwd * 3.8 + (speed > 0.1 && !driveState.fwd ? speed * 0.6 : 0);
+      const cosH = Math.cos(rig.root.rotation.y), sinH = Math.sin(rig.root.rotation.y);
+      grid.position.x = ((grid.position.x - cosH * moveSpeed * dt) % 1.14);
+      grid.position.z = ((grid.position.z + sinH * moveSpeed * dt) % 1.14);
+      for (const wp of waterPlants) {
+        wp.position.x -= cosH * moveSpeed * dt;
+        wp.position.z += sinH * moveSpeed * dt;
+        wp.position.y = 0.03 + Math.sin(t * 2.2 + wp.position.x) * 0.02;
+        if (wp.position.x < -12) wp.position.x += 24;
+        if (wp.position.x > 12) wp.position.x -= 24;
+        if (wp.position.z < -9) wp.position.z += 18;
+        if (wp.position.z > 9) wp.position.z -= 18;
+      }
 
       // 1. Dao cắt xoay thực tế
       if (a.cutter && !isEstop) {
@@ -696,11 +914,9 @@ export function buildBoat3DStage() {
       const targetDoor = a.door ? 1.15 : 0;
       rig.doorPivot.rotation.z += (targetDoor - rig.doorPivot.rotation.z) * 0.12;
 
-      // 7. Chân vịt trái/phải xoay theo PWM thực tế
-      const lPwm = isEstop ? 0 : (p.motor_left_pwm || (a.motor ? 120 : 0));
-      const rPwm = isEstop ? 0 : (p.motor_right_pwm || (a.motor ? 120 : 0));
-      rig.props[0].rotation.x += dt * (lPwm / 12);
-      rig.props[1].rotation.x += dt * (rPwm / 12);
+      // 7. Chân vịt trái/phải xoay theo PWM thực tế (kể cả khi đang nhấn lái WASD/D-Pad)
+      rig.props[0].rotation.x += dt * (lPwmLive / 10);
+      rig.props[1].rotation.x += dt * (rPwmLive / 10);
 
       // 8. Đèn hiệu Beacon
       if (isEstop || stall) {
@@ -724,7 +940,26 @@ export function buildBoat3DStage() {
         rig.beaconLight.intensity = 0.7;
       }
 
+      // Render cảnh chính toàn khung
+      const fullW = canvasHost.clientWidth || 640;
+      const fullH = canvasHost.clientHeight || 420;
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, fullW, fullH);
       renderer.render(scene, camera);
+
+      // Render Camera Mũi Tàu FPV vào đúng khung PiP góc trên trái (khi đang mở & không bật webcam thật)
+      if (pipOpen && !realCamStream && fullW > 320 && fullH > 220) {
+        const pipW = 210, pipH = 132, pad = 10;
+        const pipY = Math.max(0, fullH - pipH - pad);
+        bowCamera.aspect = pipW / pipH;
+        bowCamera.updateProjectionMatrix();
+        renderer.setScissorTest(true);
+        renderer.setScissor(pad, pipY, pipW, pipH);
+        renderer.setViewport(pad, pipY, pipW, pipH);
+        renderer.clearDepth();
+        renderer.render(scene, bowCamera);
+        renderer.setScissorTest(false);
+      }
     };
     rafId = requestAnimationFrame(animate);
   }).catch(() => {
@@ -733,6 +968,7 @@ export function buildBoat3DStage() {
 
   window.addEventListener('pagehide', () => {
     unsub();
+    stopRealCam();
     if (rafId) cancelAnimationFrame(rafId);
     if (ro) ro.disconnect();
     if (renderer) renderer.dispose();

@@ -2,6 +2,22 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:51:30+07:00] — Bổ sung lái tàu trực tiếp (D-Pad + WASD) và khung Camera Mũi Tàu PiP trong 3D
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`:
+    - Thêm **khung Camera Mũi Tàu PiP** góc trên trái (`#boat3d-bow-pip`, render góc nhìn thứ nhất FPV từ `bowCamera` gắn thẳng lên mũi tàu 3D, kèm nút bật **Webcam thật** `getUserMedia` và nút thu gọn).
+    - Thêm cụm **Lái tàu D-Pad + phím W/A/S/D/Mũi tên/Space** gửi lệnh thực tế `POST /api/commands/thrust`, xoay mũi tàu & di chuyển tàu qua đám lục bình nổi 3D theo vận tốc/hướng thực.
+    - Thêm nút **`Mở khóa / Xả tải`** nhanh ngay trên thanh HUD khi khoang đầy ≥ 95% hoặc đang `RTB` để người vận hành dễ kiểm thử lái tàu ngay.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Tab Tổng quan — Interactive 3D Vessel Driving & Bow FPV Camera PiP.
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:51:30+07:00`
+  - Trạng thái kiểm tra: `node --check`, `node tests/safety_test.js` 5/5 PASS, `node tests/control_views_test.js` 16/16 PASS, auto-push & Firebase Hosting deploy.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Dùng `setScissor` trên cùng 1 WebGLRenderer để render Camera mũi tàu FPV mà không tốn thêm WebGL context.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên E-Stop khóa cứng mọi lệnh lái (`POST /api/commands/thrust` bị chặn ngay khi E-Stop); đồng bộ lệnh đẩy tàu thật về backend.
+  - **Giao diện & Độ ổn định:** Người vận hành vừa xoay 3D, vừa lái tàu bằng D-Pad/WASD và quan sát trực tiếp góc nhìn mũi tàu.
+
 ## [2026-12-06T19:45:30+07:00] — Thêm điều khiển trực tiếp ngay trên mô hình 3D (Raycaster + nút HUD)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js`: gắn `Three.Raycaster` chọn trực tiếp 5 cụm cơ cấu trên mô hình 3D (`Dao cắt`, `Băng tải`, `Buồng ép`, `Cửa khoang chứa`, `Motor chân vịt`), tách biệt kéo xoay (`> 6px`) với click (`<= 6px`), thêm thanh gợi ý hover góc trên trái, và chuyển dải HUD góc dưới thành nút bấm gọi trực tiếp `setActuator()` + kiểm tra `interlockReason()` + xác nhận `scadaConfirm` khi mở cửa xả tải + toast ACK `ms`.
