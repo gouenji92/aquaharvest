@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: aquaharvest
+    name: aqua-vlu
     runtime: node
     region: singapore
     plan: free
