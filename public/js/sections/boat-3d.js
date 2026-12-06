@@ -7,6 +7,7 @@
 // - Buồng ép thủy lực đỏ + lồng chứa lưới mắt cáo phía sau đuôi + cửa xả mở nghiêng + 2 chân vịt PWM
 import { el } from '../control/ui.js';
 import { subscribe, setActuator, setVesselMode, interlockReason, resumeOperation } from '../control/data-hub.js';
+import { computeSteering, drawBoxes } from './cam-ai.js';
 
 const ACT_LABELS = {
   motor: 'Motor (Chân vịt)',
@@ -452,8 +453,14 @@ export function buildBoat3DStage() {
     canvasHost
   );
 
-  // Khung 2: Riêng Camera mũi tàu FPV 3D (tỷ lệ 5/12 chuẩn khung camera, hỗ trợ Webcam thật)
+  // Khung 2: Riêng Camera mũi tàu FPV 3D (tỷ lệ 5/12 chuẩn khung camera, hỗ trợ Webcam thật + AI nhận diện & tự động điều khiển)
   let realCamStream = null;
+  let aiTimer = null;
+  let aiInFlight = false;
+  let aiAutoPilot = true;
+  let lastAiConveyor = null;
+  const aiCapture = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+
   const bowCanvas = el('canvas', {
     class: 'w-full h-full block bg-[#0B0F19]'
   });
@@ -464,9 +471,39 @@ export function buildBoat3DStage() {
   pipVideo.muted = true;
   pipVideo.playsInline = true;
 
+  const aiOverlay = el('canvas', {
+    class: 'hidden absolute inset-0 w-full h-full pointer-events-none z-10'
+  });
+  const aiStatusText = el('span', { class: 'truncate font-mono text-[10px] text-emerald-300' }, 'AI: Đang quét...');
+  const aiPilotBtn = el('button', {
+    type: 'button',
+    title: 'Bật / tắt AI tự động lái & vớt theo camera thật',
+    class: 'px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-[9px] font-bold text-emerald-200 cursor-pointer shrink-0'
+  }, 'AI Tự lái: BẬT');
+  const aiHudBar = el('div', {
+    class: 'hidden absolute bottom-0 inset-x-0 z-20 flex items-center justify-between gap-2 px-2.5 py-1 bg-slate-950/80 backdrop-blur-sm border-t border-slate-800'
+  }, aiStatusText, aiPilotBtn);
+
+  aiPilotBtn.addEventListener('click', () => {
+    aiAutoPilot = !aiAutoPilot;
+    aiPilotBtn.textContent = aiAutoPilot ? 'AI Tự lái: BẬT' : 'AI Tự lái: TẮT';
+    aiPilotBtn.className = aiAutoPilot
+      ? 'px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-[9px] font-bold text-emerald-200 cursor-pointer shrink-0'
+      : 'px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[9px] font-bold text-slate-300 cursor-pointer shrink-0';
+    if (!aiAutoPilot) {
+      lastAiConveyor = null;
+      const devId = liveState.activeBoatId || 'BOAT_01';
+      fetch('/api/commands/thrust', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_id: devId, left_pwm: 0, right_pwm: 0, source: 'ai' })
+      }).catch(() => {});
+    }
+  });
+
   const pipRealBtn = el('button', {
     type: 'button',
-    title: 'Chuyển giữa Camera 3D mũi tàu và Webcam thật',
+    title: 'Chuyển giữa Camera 3D mũi tàu và Webcam thật (tự động chạy AI nhận diện)',
     class: 'px-2 py-0.5 rounded-md bg-slate-800 hover:bg-cyan-500/25 border border-slate-700 text-[10px] font-bold text-cyan-200 cursor-pointer transition-colors'
   }, 'Cam thật');
 
@@ -481,11 +518,88 @@ export function buildBoat3DStage() {
     ),
     el('div', { class: 'relative w-full h-[260px] lg:h-[285px] bg-[#0B0F19] overflow-hidden' },
       bowCanvas,
-      pipVideo
+      pipVideo,
+      aiOverlay,
+      aiHudBar
     )
   );
 
+  const stopCamAI = () => {
+    if (aiTimer) { clearInterval(aiTimer); aiTimer = null; }
+    aiInFlight = false;
+    lastAiConveyor = null;
+    const ctx = aiOverlay.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, aiOverlay.width, aiOverlay.height);
+    aiOverlay.classList.add('hidden');
+    aiHudBar.classList.add('hidden');
+  };
+
+  const runCamAIDetect = async () => {
+    if (!realCamStream || !aiCapture || aiInFlight || document.hidden || !visible || pipVideo.readyState < 2) return;
+    aiInFlight = true;
+    const t0 = performance.now();
+    try {
+      const vw = pipVideo.videoWidth || 640;
+      const vh = pipVideo.videoHeight || 480;
+      const scale = Math.min(1, 640 / Math.max(vw, 1));
+      const tw = Math.round(vw * scale);
+      const th = Math.round(vh * scale);
+      aiCapture.width = tw;
+      aiCapture.height = th;
+      aiCapture.getContext('2d').drawImage(pipVideo, 0, 0, tw, th);
+      const b64 = aiCapture.toDataURL('image/jpeg', 0.72).split(',')[1];
+
+      const res = await fetch('/api/ai/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_base64: b64 })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || `HTTP ${res.status}`);
+
+      const preds = json.data || [];
+      drawBoxes(aiOverlay, pipVideo, preds, tw, th);
+      const steer = computeSteering(preds, tw, th);
+      const ms = Math.round(performance.now() - t0);
+      aiStatusText.textContent = `AI: ${preds.length} mục tiêu · ${steer.dir} · ${ms}ms`;
+
+      // Điều khiển tự động an toàn: tôn trọng E-Stop, RTB, đầy khoang (>=95%), pin yếu (<=20%), kẹt băng tải (>12A)
+      const nav = liveState.navigation || {};
+      const pwr = liveState.power || {};
+      const blocked = nav.nav_mode === 'EMERGENCY_HALT' || nav.nav_mode === 'RETURN_TO_BASE'
+        || (pwr.bin_load_mass_kg || 0) >= 95 || (pwr.battery_soc ?? 100) <= 20 || (pwr.conveyor_current_a || 0) > 12;
+      if (aiAutoPilot && !blocked) {
+        const devId = liveState.activeBoatId || 'BOAT_01';
+        fetch('/api/commands/thrust', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ device_id: devId, left_pwm: steer.left, right_pwm: steer.right, source: 'ai' })
+        }).catch(() => {});
+        if (lastAiConveyor !== steer.conveyor) {
+          lastAiConveyor = steer.conveyor;
+          const actConv = steer.conveyor ? 'CONVEYOR_START' : 'CONVEYOR_STOP';
+          const actCut = steer.conveyor ? 'CUTTER_START' : 'CUTTER_STOP';
+          fetch('/api/commands/actuator', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_id: devId, action: actConv, source: 'ai' })
+          }).catch(() => {});
+          fetch('/api/commands/actuator', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ device_id: devId, action: actCut, source: 'ai' })
+          }).catch(() => {});
+        }
+      }
+    } catch (err) {
+      aiStatusText.textContent = `AI: ${err.message || 'Đang kết nối...'}`;
+    } finally {
+      aiInFlight = false;
+    }
+  };
+
   const stopRealCam = () => {
+    stopCamAI();
     if (realCamStream) {
       realCamStream.getTracks().forEach((t) => t.stop());
       realCamStream = null;
@@ -506,8 +620,13 @@ export function buildBoat3DStage() {
       pipVideo.srcObject = realCamStream;
       pipVideo.classList.remove('hidden');
       bowCanvas.classList.add('hidden');
-      pipVideo.play().catch(() => {});
+      aiOverlay.classList.remove('hidden');
+      aiHudBar.classList.remove('hidden');
+      aiStatusText.textContent = 'AI: Đang khởi động nhận diện...';
+      await pipVideo.play().catch(() => {});
       pipRealBtn.textContent = 'Cam 3D';
+      runCamAIDetect();
+      aiTimer = setInterval(runCamAIDetect, 700);
     } catch {
       if (typeof window.scadaToast === 'function') window.scadaToast('Không mở được webcam (đang dùng Camera 3D mũi tàu)', 'warn');
     }

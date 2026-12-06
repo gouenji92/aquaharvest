@@ -13,7 +13,7 @@ let expanded = false;
 let autoPilot = false;
 let lastPilotConveyor = null;
 
-function computeSteering(preds, w, h, basePwm = 120, kp = 70) {
+export function computeSteering(preds, w, h, basePwm = 120, kp = 70) {
   const targets = preds.filter((p) => p.class_label === 'hyacinth');
   const pool = targets.length ? targets : preds;
   if (!pool.length) return { left: 0, right: 0, conveyor: false, dir: 'Chờ mục tiêu' };
@@ -30,7 +30,7 @@ function computeSteering(preds, w, h, basePwm = 120, kp = 70) {
   return { left, right, conveyor: targets.length > 0, dir };
 }
 
-function drawBoxes(canvas, mediaEl, preds, srcW, srcH) {
+export function drawBoxes(canvas, mediaEl, preds, srcW, srcH) {
   const rect = mediaEl.getBoundingClientRect();
   const cw = Math.max(1, Math.round(rect.width));
   const ch = Math.max(1, Math.round(rect.height));
@@ -164,14 +164,14 @@ export function initCamAI() {
       await fetch('/api/commands/thrust', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ left_pwm: steer.left, right_pwm: steer.right })
+        body: JSON.stringify({ left_pwm: steer.left, right_pwm: steer.right, source: 'ai' })
       });
       if (lastPilotConveyor !== steer.conveyor) {
         lastPilotConveyor = steer.conveyor;
         await fetch('/api/commands/actuator', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: steer.conveyor ? 'CONVEYOR_START' : 'CONVEYOR_STOP' })
+          body: JSON.stringify({ action: steer.conveyor ? 'CONVEYOR_START' : 'CONVEYOR_STOP', source: 'ai' })
         });
       }
     } catch {}

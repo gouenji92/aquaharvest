@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T23:05:00+07:00] — Camera mũi tàu (Cam thật): tự động chạy AI nhận diện & điều khiển tự động an toàn
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`runCamAIDetect`, `stopCamAI`, `aiOverlay`, `aiHudBar`, `aiPilotBtn`); `public/js/sections/cam-ai.js` (export `computeSteering`, `drawBoxes`, gắn `source: 'ai'` trong `sendAutoPilot`); `server.js` (cho phép `source: 'ai'` trên `/api/commands/thrust` và `/api/commands/actuator` trong khi giữ nguyên khóa an toàn)
+  - **Skills Applied:** `ponytail`, `verification-before-completion`
+  - **Spec Reference:** AI Vision Steering & 5 Mandatory Hardware Safety Interlocks
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T23:05:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 21 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Tái sử dụng trực tiếp `computeSteering` và `drawBoxes` từ `cam-ai.js`, khóa `aiInFlight` chống chồng request và hủy `setInterval` sạch sẽ khi tắt cam hoặc rời trang.
+  - **Nghiệp vụ & An toàn:** Khi bật `Cam thật`, AI tự động quét lục bình/rác qua `/api/ai/detect`, vẽ bounding box trực tiếp và gửi lệnh lái (`thrust`) + bật/tắt băng tải & dao cắt (`source: 'ai'`), nhưng tuyệt đối không vượt qua E-Stop, RTB, khoang $\ge 95\%$, pin $\le 20\%$ hay kẹt băng tải $> 12\text{A}$.
+  - **Giao diện & Độ ổn định:** Thanh trạng thái AI nhỏ gọn ngay đáy khung Camera mũi tàu có nút bật/tắt nhanh `AI Tự lái: BẬT/TẮT`, đồng bộ trực tiếp với mô hình tàu 3D và bảng trạng thái.
+
 ## [2026-12-06T23:01:00+07:00] — Chống nháy Tổng quan cũ khi F5 (FOUC) & cân đối bố cục 3 khung 2 hàng
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/index.html`, `index.html` (CSS `body:not(.ah-ready)` ẩn khối Tổng quan cũ trước khi mount); `public/js/sections/index.js` (gắn `ah-ready` sau khi `syncLegacyUI` + `mount` hoàn tất); `public/js/sections/boat-3d.js` (cân đối 3 khung theo 2 hàng: Tàu 3D 7/12 + Camera mũi tàu 5/12 ở hàng trên, Điều khiển đồng bộ trải ngang ở hàng dưới)

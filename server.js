@@ -665,7 +665,7 @@ app.post('/api/ai/cam-stop', (req, res) => {
 
 // 10. POST /api/commands/thrust (Differential motor PWM — hỗ trợ đa tàu qua device_id)
 app.post('/api/commands/thrust', (req, res) => {
-  const { left_pwm, right_pwm, device_id } = req.body || {};
+  const { left_pwm, right_pwm, device_id, source } = req.body || {};
   const v = fleetStore.getVessel(device_id) || fleetStore.getVessel('BOAT_01');
   const prefix = fleetStore.topicPrefixFor(v.device_id);
 
@@ -681,7 +681,7 @@ app.post('/api/commands/thrust', (req, res) => {
   const reqL = Math.max(-255, Math.min(255, Number(left_pwm) || 0));
   const reqR = Math.max(-255, Math.min(255, Number(right_pwm) || 0));
   const sc = v.navigation.semi_config || { auto_nav: true, auto_harvest: false, auto_rtb: true };
-  if ((reqL !== 0 || reqR !== 0) && (v.navigation.nav_mode === 'AUTO' || (v.navigation.nav_mode === 'SEMI_AUTO' && sc.auto_nav))) {
+  if (source !== 'ai' && (reqL !== 0 || reqR !== 0) && (v.navigation.nav_mode === 'AUTO' || (v.navigation.nav_mode === 'SEMI_AUTO' && sc.auto_nav))) {
     return res.status(409).json({
       success: false,
       device_id: v.device_id,
@@ -754,7 +754,7 @@ app.post('/api/commands/mode', (req, res) => {
 
 // 11. POST /api/commands/actuator (Conveyor & E-Stop — hỗ trợ theo tàu hoặc ALL toàn đội)
 app.post('/api/commands/actuator', (req, res) => {
-  const { action, estop, reverse, device_id, all } = req.body || {};
+  const { action, estop, reverse, device_id, all, source } = req.body || {};
   const isFleetAll = all === true || String(device_id || '').toUpperCase() === 'ALL';
   const v = fleetStore.getVessel(isFleetAll ? 'BOAT_01' : device_id) || fleetStore.getVessel('BOAT_01');
 
@@ -811,9 +811,13 @@ app.post('/api/commands/actuator', (req, res) => {
     return res.json({ success: true, device_id: v.device_id, message: 'Conveyor running in REVERSE mode (Unclogging).' });
   }
 
-  // Cụm thu gom: BẬT tay bị từ chối khi hệ thống đang tự thu gom (tránh giành quyền mỗi giây); TẮT luôn được phép.
+  // Cụm thu gom: BẬT tay bị từ chối khi hệ thống đang tự thu gom (tránh giành quyền mỗi giây); lệnh AI (source='ai') được phép nhưng vẫn tôn trọng khóa an toàn.
   const HARVEST_START = { CONVEYOR_START: 'băng tải', CUTTER_START: 'dao cắt', PRESS_START: 'máy ép' };
-  if (HARVEST_START[action] && harvestAutomated(v.navigation)) {
+  if (HARVEST_START[action] && source === 'ai') {
+    if (v.navigation.nav_mode === 'EMERGENCY_HALT' || v.navigation.nav_mode === 'RETURN_TO_BASE' || v.power.conveyor_stall_latched) {
+      return res.status(423).json({ success: false, device_id: v.device_id, message: 'Khóa an toàn đang kích hoạt — AI không được bật cơ cấu.' });
+    }
+  } else if (HARVEST_START[action] && harvestAutomated(v.navigation)) {
     return res.status(409).json({
       success: false,
       device_id: v.device_id,
