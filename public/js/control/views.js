@@ -106,13 +106,17 @@ export function computeView(s) {
 
   // Liên kết & chế độ
   const live = s.link.mode === 'live';
-  const waitingEsp = live && s.link.source === 'WAITING_ESP32';
+  const hwMode = s.systemMode === 'HARDWARE';
+  const hwLive = Boolean(s.hardwareLive || (live && s.link.source === 'ESP32'));
+  const waitingEsp = (live && s.link.source === 'WAITING_ESP32')
+    || s.link.mode === 'hardware-wait'
+    || (hwMode && !hwLive);
   v['link.text'] = s.link.mode === 'connecting' ? 'Đang kết nối server…'
-    : !live ? 'Offline — dữ liệu mô phỏng'
-    : waitingEsp ? 'Chờ tín hiệu từ ESP32'
-    : stale ? `${s.link.source === 'ESP32' ? 'ESP32' : 'Server'} · chờ dữ liệu ${fmt(age / 1000)} s`
-    : s.link.source === 'ESP32' ? 'ESP32 trực tiếp' : 'Server giả lập';
-  v['link.tone'] = !live ? 'mock' : (waitingEsp || stale) ? 'warn' : 'ok';
+    : waitingEsp ? 'Chờ tín hiệu ESP32'
+    : live && stale ? `${s.link.source === 'ESP32' ? 'ESP32' : 'Server'} · chờ dữ liệu ${fmt(age / 1000)} s`
+    : hwLive ? 'ESP32 trực tiếp'
+    : 'Chế độ giả lập';
+  v['link.tone'] = waitingEsp ? 'warn' : !live ? 'mock' : stale ? 'warn' : 'ok';
   v['nav.mode'] = NAV_MODE_LABEL[n.nav_mode] || n.nav_mode;
   v['nav.tone'] = waitingEsp ? 'warn' : n.nav_mode === 'EMERGENCY_HALT' ? 'crit' : n.nav_mode === 'RETURN_TO_BASE' ? 'warn' : 'ok';
   v['halted'] = n.nav_mode === 'EMERGENCY_HALT' ? 'yes' : 'no';

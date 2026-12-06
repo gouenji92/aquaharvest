@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T19:25:00+07:00] — Bổ sung công tắc chuyển 2 chế độ vận hành trực tiếp (Giả lập SIM ↔ Thiết bị thật HARDWARE)
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `server.js` (chuyển `HARDWARE_ONLY` thành `runtimeMode` động kèm `isHardwareOnly()`, thêm `GET /api/system/mode` & `POST /api/system/mode` broadcast `SYSTEM_MODE_CHANGED` qua `/ws/operations` + gửi ngay `broadcastTelemetry()`, đính kèm `system_mode` & `hardware_live` trong `/healthz`, `/api/telemetry/latest` và gói WS), `public/index.html` & `index.html` (đồng bộ SHA-256 `91CD8A91...`: thêm nút chuyển 2 chế độ `#system-mode-switch` `Giả lập` ↔ `Thiết bị thật` trên header, `switchSystemMode()`/`applySystemModeUI()`/`loadInitialSystemMode()`, cập nhật `#header-source-pill` & `#strip-mode` theo trạng thái `SIM` / `ESP32 LIVE` / `CHỜ ESP32`, chặn bộ giả lập cục bộ khi đang ở `HARDWARE`), `public/js/control/data-hub.js` & `public/js/control/views.js` (đồng bộ `state.systemMode`/`state.hardwareLive` qua sự kiện `aquaharvest:mode-change` và WS, khóa tuyệt đối `startMock()`/`mockTelemetry()` trong chế độ `HARDWARE`, hiển thị rõ `ESP32 trực tiếp` / `Chờ tín hiệu ESP32` / `Chế độ giả lập`).
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Dual-Mode Runtime Operation (`SIM` vs `HARDWARE` Live Switching without Server Restart).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T19:25:00+07:00`
+  - Trạng thái kiểm tra: `GET/POST /api/system/mode` (`HARDWARE` & `SIM`) trả **200 OK**, `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **27 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, xác thực SHA-256 `public/index.html` === `index.html` khớp 100%, đã đẩy `origin/main` và deploy Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chuyển chế độ trực tiếp ở runtime không cần khởi động lại server hay sửa biến môi trường; đồng bộ realtime tới mọi tab SCADA đang mở qua WebSocket.
+  - **Nghiệp vụ & An toàn:** Cô lập hoàn toàn dữ liệu giả lập khi ở chế độ `Thiết bị thật` (không bao giờ trộn số liệu mock vào telemetry ESP32), giữ nguyên 100% 5 chốt an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Công tắc phân đoạn `Giả lập` (xanh dương) / `Thiết bị thật` (xanh ngọc) hiển thị rõ ngay trên header, kèm trạng thái `CHỜ ESP32` minh bạch khi chưa có gói tin phần cứng.
+
 ## [2026-12-06T19:12:30+07:00] — Gỡ trang control.html độc lập, chuẩn hóa header no-cache Firebase & hoàn thiện 4 chi tiết giao diện SCADA
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** xóa `public/control.html` (giữ nguyên 5 module trong `public/js/control/*`), `firebase.json` (thêm redirect 301 `/control.html` & `/control` → `/` và ép `Cache-Control: no-cache` cho cả `/` lẫn `**/*.@(html|js|css)`), `public/index.html` & `index.html` (đồng bộ SHA-256 `CE40A06B...`, gỡ liên kết `Hiện trường ↗`), `public/js/sections/control.js` (bỏ `truncate` tên 5 cơ cấu, dời pill `Khoá` xuống hàng trạng thái để `Motor`/`Băng tải`/`Dao cắt`/`Ép`/`Cửa` hiển thị đầy đủ), `public/js/sections/overview.js` (ẩn thẻ `Vị trí hiện tại của tàu` khi chuyển bản đồ lên Center Stage `Bản đồ GIS Live` và hiện lại khi chuyển tab khác), `public/js/sections/compost.js` (thêm `(đ)` ở tiêu đề `Đơn giá (đ)` / `Thành tiền (đ)` và thêm hậu tố ` kg` đồng nhất cho đủ 7 cột T2–CN), `public/js/sections/sensor.js` (đổi phụ chú `Lưu lượng dòng` thành `Ngưỡng an toàn ≤ 15 m³/h`).

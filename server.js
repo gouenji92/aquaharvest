@@ -59,9 +59,36 @@ app.get('/healthz', (req, res) => {
   res.json({
     status: 'ok',
     uptime_s: Math.round(process.uptime()),
+    system_mode: runtimeMode,
     hardware_live: isHardwareLive(),
     timestamp: new Date().toISOString()
   });
+});
+
+// Runtime 2-Mode Switching (SIM vs HARDWARE) without server restart
+app.get('/api/system/mode', (req, res) => {
+  res.json({
+    mode: runtimeMode,
+    hardware_live: isHardwareLive(),
+    last_hardware_at: hardwareLiveUntil ? new Date(hardwareLiveUntil - HARDWARE_LIVE_MS).toISOString() : null
+  });
+});
+
+app.post('/api/system/mode', (req, res) => {
+  const raw = req.body && typeof req.body.mode === 'string' ? req.body.mode.trim().toUpperCase() : '';
+  if (raw !== 'SIM' && raw !== 'HARDWARE') {
+    return res.status(400).json({ ok: false, message: "Invalid mode. Expected 'SIM' or 'HARDWARE'." });
+  }
+  runtimeMode = raw;
+  const hwLive = isHardwareLive();
+  broadcastOperations({
+    event: 'SYSTEM_MODE_CHANGED',
+    mode: runtimeMode,
+    hardware_live: hwLive,
+    timestamp: new Date().toISOString()
+  });
+  broadcastTelemetry();
+  res.json({ ok: true, mode: runtimeMode, hardware_live: hwLive });
 });
 // Static assets with HTTP caching & ETag optimization
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -106,8 +133,9 @@ const NHIEU_LOC_WAYPOINTS = [
 ];
 let currentWaypointIdx = 0;
 
-// Thiết bị thật/ESP32 gửi telemetry qua /api/telemetry/ingest hoặc MQTT -> chỉ dùng dữ liệu từ ESP32 (không tự sinh số giả lập trừ khi đặt HARDWARE_ONLY=0)
-const HARDWARE_ONLY = process.env.HARDWARE_ONLY !== '0';
+// Thiết bị thật/ESP32 gửi telemetry qua /api/telemetry/ingest hoặc MQTT -> chỉ dùng dữ liệu từ ESP32 khi runtimeMode === 'HARDWARE'
+let runtimeMode = process.env.HARDWARE_ONLY === '0' ? 'SIM' : 'HARDWARE';
+const isHardwareOnly = () => runtimeMode === 'HARDWARE';
 const HARDWARE_LIVE_MS = 10000;  // WiFi mất gói làm TCP khựng 1.5-3.5 s: không nhảy sang số giả lập trong lúc đó
 let hardwareLiveUntil = 0;
 const isHardwareLive = () => Date.now() < hardwareLiveUntil;
@@ -355,7 +383,7 @@ app.get('/api/devices', (req, res) => {
 
 // 1b. GET /api/fleet — Danh sách đội tàu kèm telemetry tóm tắt realtime
 app.get('/api/fleet', (req, res) => {
-  const list = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  const list = fleetStore.getFleetSummary(isHardwareOnly());
   res.json({ success: true, count: list.length, active_default: 'BOAT_01', data: list });
 });
 
@@ -376,7 +404,7 @@ app.post('/api/devices', (req, res) => {
     latitude: Number.isFinite(Number(latitude)) ? Number(latitude) : undefined,
     longitude: Number.isFinite(Number(longitude)) ? Number(longitude) : undefined
   });
-  const fleet = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  const fleet = fleetStore.getFleetSummary(isHardwareOnly());
   broadcastOperations({ event: 'FLEET_UPDATED', action: 'ADDED', device_id: id, fleet });
   broadcastTelemetry(id);
   const created = dbStore.devices.find((d) => d.device_id === id);
@@ -387,7 +415,7 @@ app.post('/api/devices', (req, res) => {
 app.delete('/api/devices/:id', (req, res) => {
   const result = fleetStore.removeVessel(req.params.id);
   if (!result.ok) return res.status(400).json({ success: false, message: result.message });
-  const fleet = fleetStore.getFleetSummary(HARDWARE_ONLY);
+  const fleet = fleetStore.getFleetSummary(isHardwareOnly());
   broadcastOperations({ event: 'FLEET_UPDATED', action: 'REMOVED', device_id: result.device_id, fleet });
   broadcastTelemetry('BOAT_01');
   res.json({ success: true, device_id: result.device_id, fleet });
@@ -462,7 +490,9 @@ app.get('/api/telemetry/latest', (req, res) => {
   res.json({
     success: true,
     device_id: v.device_id,
-    source: live ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
+    system_mode: runtimeMode,
+    hardware_live: isHardwareLive(),
+    source: live ? 'ESP32' : (isHardwareOnly() ? 'WAITING_ESP32' : 'SIMULATOR'),
     power: v.power,
     navigation: v.navigation,
     water: v.water
@@ -1977,12 +2007,14 @@ wssDashboard.on('connection', (ws) => {
   ws.send(JSON.stringify({
     type: 'SNAPSHOT',
     device_id: 'BOAT_01',
-    source: isHardwareLive() ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
+    system_mode: runtimeMode,
+    hardware_live: isHardwareLive(),
+    source: isHardwareLive() ? 'ESP32' : (isHardwareOnly() ? 'WAITING_ESP32' : 'SIMULATOR'),
     power: dbStore.power,
     navigation: dbStore.navigation,
     water: dbStore.water,
     compost: dbStore.compost_monitoring,
-    fleet: fleetStore.getFleetSummary(HARDWARE_ONLY)
+    fleet: fleetStore.getFleetSummary(isHardwareOnly())
   }));
 });
 
@@ -2019,12 +2051,14 @@ function broadcastTelemetry(deviceId = 'BOAT_01') {
     type: 'TELEMETRY_UPDATE',
     device_id: v.device_id,
     timestamp: new Date().toISOString(),
-    source: live ? 'ESP32' : (HARDWARE_ONLY ? 'WAITING_ESP32' : 'SIMULATOR'),
+    system_mode: runtimeMode,
+    hardware_live: isHardwareLive(),
+    source: live ? 'ESP32' : (isHardwareOnly() ? 'WAITING_ESP32' : 'SIMULATOR'),
     power: v.power,
     navigation: v.navigation,
     water: v.water,
     compost: dbStore.compost_monitoring,
-    fleet: fleetStore.getFleetSummary(HARDWARE_ONLY)
+    fleet: fleetStore.getFleetSummary(isHardwareOnly())
   });
 }
 
@@ -2114,7 +2148,7 @@ setInterval(() => {
   // Thiết bị đang gửi telemetry thật -> không tự sinh số liệu cảm biến, chỉ chạy logic an toàn
   const hwLive = isHardwareLive();
   // Chế độ chỉ nhận dữ liệu từ ESP32: khi ESP32 tắt gửi -> dừng sinh số giả & dừng broadcast
-  const skipSim = hwLive || HARDWARE_ONLY;
+  const skipSim = hwLive || isHardwareOnly();
 
   // 1. DIGITAL TWIN KINEMATICS & AUTONOMOUS NAVIGATION
   if (!skipSim && dbStore.navigation.nav_mode === 'AUTO') {

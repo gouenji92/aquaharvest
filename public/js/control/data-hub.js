@@ -26,6 +26,8 @@ const TRACK_MAX = 400;
 
 export const state = {
   activeBoatId: 'BOAT_01',
+  systemMode: (typeof window !== 'undefined' && window.AQUAHARVEST_SYSTEM_MODE) || 'SIM',
+  hardwareLive: false,
   fleet: [
     {
       device_id: 'BOAT_01',
@@ -126,10 +128,43 @@ function clearToWaiting() {
   notify();
 }
 
+function applySystemMode(mode, hardwareLive) {
+  if (typeof mode === 'string') {
+    const up = mode.toUpperCase();
+    if (up === 'HARDWARE' || up === 'SIM') state.systemMode = up;
+  }
+  if (typeof hardwareLive === 'boolean') state.hardwareLive = hardwareLive;
+  if (state.systemMode === 'HARDWARE') {
+    stopMock();
+    if (!state.hardwareLive) {
+      state.link.mode = 'hardware-wait';
+      clearToWaiting();
+      return;
+    }
+  } else if (state.link.mode === 'hardware-wait') {
+    state.link.mode = 'live';
+  }
+  notify();
+}
+
 function applyTelemetry(msg) {
+  if (typeof msg.system_mode === 'string') {
+    const up = msg.system_mode.toUpperCase();
+    if (up === 'HARDWARE' || up === 'SIM') state.systemMode = up;
+  }
+  if (typeof msg.hardware_live === 'boolean') state.hardwareLive = msg.hardware_live;
   if (Array.isArray(msg.fleet) && msg.fleet.length) state.fleet = msg.fleet;
   if (msg.device_id && msg.device_id !== state.activeBoatId) { notify(); return; }
-  if (msg.source === 'WAITING_ESP32') { clearToWaiting(); return; }
+  if (msg.source === 'WAITING_ESP32' || (state.systemMode === 'HARDWARE' && !state.hardwareLive && msg.source !== 'ESP32')) {
+    stopMock();
+    state.link.mode = 'hardware-wait';
+    clearToWaiting();
+    return;
+  }
+  if (msg.source === 'ESP32') {
+    state.hardwareLive = true;
+    state.link.mode = 'live';
+  }
   if (msg.power) Object.assign(state.power, msg.power);
   if (msg.navigation) Object.assign(state.navigation, msg.navigation);
   if (msg.water) {
@@ -252,9 +287,21 @@ function mockTelemetry() {
 }
 
 function startMock() {
+  if (state.systemMode === 'HARDWARE') {
+    stopMock();
+    if (!state.hardwareLive) {
+      state.link.mode = 'hardware-wait';
+      clearToWaiting();
+    }
+    return;
+  }
   if (mockTimer) return;
   state.link.mode = 'mock';
-  mockTimer = setInterval(() => { mockTelemetry(); notify(); }, 1000);
+  mockTimer = setInterval(() => {
+    if (state.systemMode === 'HARDWARE') { stopMock(); return; }
+    mockTelemetry();
+    notify();
+  }, 1000);
   notify();
 }
 
@@ -496,23 +543,32 @@ export async function refreshWeather(opts = {}) {
 
 // ---------------------------------------------------------------- khởi động / dọn dẹp
 const timers = [];
+let modeChangeHandler = null;
 export function start() {
   if (typeof window === 'undefined') return;
+  modeChangeHandler = (e) => {
+    const detail = (e && e.detail) || {};
+    applySystemMode(detail.mode, detail.hardware_live);
+  };
+  window.addEventListener('aquaharvest:mode-change', modeChangeHandler);
   openSocket('/ws/dashboard', (msg) => {
     if (msg.type === 'SNAPSHOT' || msg.type === 'TELEMETRY_UPDATE') applyTelemetry(msg);
   });
   openSocket('/ws/operations', (msg) => {
     if (msg.alert) pushAlert(msg.alert);
+    if (msg.event === 'SYSTEM_MODE_CHANGED') applySystemMode(msg.mode, msg.hardware_live);
     if (msg.event === 'FLEET_UPDATED' && Array.isArray(msg.fleet)) { state.fleet = msg.fleet; notify(); }
     if (msg.event === 'EMERGENCY_STOP_TRIGGERED' && (!msg.device_id || msg.device_id === 'ALL' || msg.device_id === state.activeBoatId)) {
       state.navigation.nav_mode = 'EMERGENCY_HALT';
       notify();
     }
   });
-  mockDeadline = setTimeout(() => { if (state.link.mode !== 'live') startMock(); }, MOCK_AFTER_MS);
+  mockDeadline = setTimeout(() => { if (state.link.mode !== 'live' && state.systemMode !== 'HARDWARE') startMock(); }, MOCK_AFTER_MS);
   timers.push(setInterval(() => {
     if (state.link.mode === 'live' && state.link.source === 'ESP32' && state.link.lastAt) {
       if (performance.now() - state.link.lastAt > 10000) {
+        state.hardwareLive = false;
+        if (state.systemMode === 'HARDWARE') state.link.mode = 'hardware-wait';
         clearToWaiting();
       } else if (performance.now() - state.link.lastAt < 5000 && !Number.isFinite(state.water.co_ppm)) {
         tickExtras();
@@ -532,4 +588,8 @@ export function stop() {
   timers.forEach(clearInterval);
   clearTimeout(mockDeadline);
   stopMock();
+  if (typeof window !== 'undefined' && modeChangeHandler) {
+    window.removeEventListener('aquaharvest:mode-change', modeChangeHandler);
+    modeChangeHandler = null;
+  }
 }

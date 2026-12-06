@@ -207,7 +207,13 @@
             <span class="material-symbols-outlined text-[15px]">tune</span>
             <span id="txt-sim-mode">LIVE WS</span>
           </button>
-          <span id="header-source-pill" class="lg-source-pill lg-source-sim whitespace-nowrap">SIM MODE · --s</span>
+          <span id="header-source-pill" class="lg-source-pill lg-source-sim whitespace-nowrap">SIM MODE</span>
+        </div>
+
+        <!-- 2-Mode Runtime Switch: Giả lập (SIM) vs Thiết bị thật (HARDWARE / ESP32) -->
+        <div id="system-mode-switch" class="inline-flex items-center p-0.5 rounded-full border border-outline-variant/80 dark:border-white/15 bg-slate-200/70 dark:bg-slate-900/70 text-[11px] font-bold shrink-0" role="group" aria-label="Chế độ nguồn dữ liệu hệ thống">
+          <button type="button" id="btn-mode-sim" onclick="switchSystemMode('SIM')" class="px-2.5 py-1 rounded-full bg-sky-500 text-white shadow-xs whitespace-nowrap transition-all cursor-pointer">Giả lập</button>
+          <button type="button" id="btn-mode-hw" onclick="switchSystemMode('HARDWARE')" class="px-2.5 py-1 rounded-full text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition-all cursor-pointer">Thiết bị thật</button>
         </div>
 
         <!-- MANDATORY SAFETY 1: E-STOP BUTTON (Sticky Top-Right, < 100ms reaction) -->
@@ -3784,6 +3790,8 @@
             const msg = JSON.parse(event.data);
             if (msg.event === 'EMERGENCY_STOP_TRIGGERED') {
               onRemoteEmergencyStop();
+            } else if (msg.event === 'SYSTEM_MODE_CHANGED') {
+              applySystemModeUI(msg.mode, Boolean(msg.hardware_live));
             } else if (msg.event === 'SCENARIO_TRIGGERED') {
               if (msg.power) {
                 telemetry.batterySoc = msg.power.battery_soc;
@@ -3844,27 +3852,108 @@
     // Quá 1.5 s không có khung mới -> báo số liệu đang cũ (WiFi khựng), không để người vận hành tin nhầm
     const TELEMETRY_STALE_MS = 1500;
     let telemetrySource = '';
+    let currentSystemMode = (typeof window !== 'undefined' && typeof localStorage !== 'undefined' && localStorage.getItem('aquaharvest_system_mode') === 'HARDWARE') ? 'HARDWARE' : 'SIM';
+    let currentHardwareLive = false;
+    if (typeof window !== 'undefined') window.AQUAHARVEST_SYSTEM_MODE = currentSystemMode;
+
     function updateHeaderSourcePill() {
       const pill = document.getElementById('header-source-pill');
       if (!pill) return;
-      if (!lastTelemetryAt) {
-        pill.textContent = 'SIM MODE · --s';
-        pill.className = 'lg-source-pill lg-source-sim whitespace-nowrap';
+      const hasPacket = Boolean(lastTelemetryAt);
+      const ageSec = hasPacket ? Math.max(0, Math.floor((performance.now() - lastTelemetryAt) / 1000)) : null;
+
+      if (currentSystemMode === 'HARDWARE') {
+        if (currentHardwareLive && hasPacket && ageSec <= 5) {
+          pill.textContent = `ESP32 LIVE · ${ageSec}s`;
+          pill.className = 'lg-source-pill lg-source-live whitespace-nowrap';
+        } else {
+          pill.textContent = 'CHỜ ESP32';
+          pill.className = 'lg-source-pill lg-source-stale whitespace-nowrap';
+        }
         return;
       }
-      const ageSec = Math.max(0, Math.floor((performance.now() - lastTelemetryAt) / 1000));
-      if (ageSec > 5) {
+
+      if (!hasPacket) {
+        pill.textContent = 'SIM MODE';
+        pill.className = 'lg-source-pill lg-source-sim whitespace-nowrap';
+      } else if (ageSec > 5) {
         pill.textContent = `MẤT TÍN HIỆU · ${ageSec}s`;
         pill.className = 'lg-source-pill lg-source-stale whitespace-nowrap';
-      } else if (telemetrySource === 'ESP32') {
-        pill.textContent = `ESP32 LIVE · ${ageSec}s`;
-        pill.className = 'lg-source-pill lg-source-live whitespace-nowrap';
       } else {
-        pill.textContent = `SIM MODE · ${ageSec}s`;
+        pill.textContent = `SIM · ${ageSec}s`;
         pill.className = 'lg-source-pill lg-source-sim whitespace-nowrap';
       }
     }
+
+    function applySystemModeUI(mode, hardwareLive = currentHardwareLive) {
+      const normalized = String(mode || 'SIM').toUpperCase() === 'HARDWARE' ? 'HARDWARE' : 'SIM';
+      currentSystemMode = normalized;
+      currentHardwareLive = Boolean(hardwareLive);
+      if (typeof window !== 'undefined') {
+        window.AQUAHARVEST_SYSTEM_MODE = normalized;
+        try { localStorage.setItem('aquaharvest_system_mode', normalized); } catch (e) {}
+        window.dispatchEvent(new CustomEvent('aquaharvest:mode-change', {
+          detail: { mode: normalized, hardware_live: currentHardwareLive }
+        }));
+      }
+      const btnSim = document.getElementById('btn-mode-sim');
+      const btnHw = document.getElementById('btn-mode-hw');
+      const inactiveCls = 'px-2.5 py-1 rounded-full text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition-all cursor-pointer';
+      if (btnSim) {
+        btnSim.className = normalized === 'SIM'
+          ? 'px-2.5 py-1 rounded-full bg-sky-500 text-white shadow-xs whitespace-nowrap transition-all cursor-pointer'
+          : inactiveCls;
+      }
+      if (btnHw) {
+        btnHw.className = normalized === 'HARDWARE'
+          ? 'px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-xs whitespace-nowrap transition-all cursor-pointer'
+          : inactiveCls;
+      }
+      if (normalized === 'HARDWARE') {
+        isSimulatorMode = false;
+        const simLabel = document.getElementById('txt-sim-mode');
+        if (simLabel) simLabel.textContent = 'LIVE WS';
+      }
+      updateHeaderSourcePill();
+      updateUI();
+    }
+
+    async function switchSystemMode(mode) {
+      const target = String(mode || 'SIM').toUpperCase() === 'HARDWARE' ? 'HARDWARE' : 'SIM';
+      try {
+        const res = await fetch('/api/system/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: target })
+        });
+        const data = res.ok ? await res.json() : { mode: target, hardware_live: false };
+        applySystemModeUI(data.mode || target, Boolean(data.hardware_live));
+      } catch (e) {
+        applySystemModeUI(target, false);
+      }
+      if (typeof window !== 'undefined' && typeof window.scadaToast === 'function') {
+        window.scadaToast(
+          target === 'HARDWARE'
+            ? 'Đã chuyển sang chế độ Thiết bị thật (ESP32)'
+            : 'Đã chuyển sang chế độ Giả lập (SIM)',
+          target === 'HARDWARE' ? 'ok' : 'info'
+        );
+      }
+    }
+
+    async function loadInitialSystemMode() {
+      try {
+        const res = await fetch('/api/system/mode');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.mode) applySystemModeUI(data.mode, Boolean(data.hardware_live));
+      } catch (e) {
+        applySystemModeUI(currentSystemMode, false);
+      }
+    }
+
     if (typeof window !== 'undefined') {
+      loadInitialSystemMode();
       setInterval(() => {
         updateHeaderSourcePill();
         const el = document.getElementById('telemetry-source-label');
@@ -3877,6 +3966,15 @@
     }
 
     function onTelemetryUpdate(msg) {
+      if (msg.system_mode) {
+        const nextMode = String(msg.system_mode).toUpperCase() === 'HARDWARE' ? 'HARDWARE' : 'SIM';
+        const nextLive = Boolean(msg.hardware_live);
+        if (nextMode !== currentSystemMode || nextLive !== currentHardwareLive) {
+          applySystemModeUI(nextMode, nextLive);
+        }
+      } else if (typeof msg.hardware_live === 'boolean') {
+        currentHardwareLive = msg.hardware_live;
+      }
       updateTelemetrySource(msg.source, msg.power && msg.power.recorded_at);
       updateHeaderSourcePill();
       if (msg.power) {
@@ -4033,6 +4131,10 @@
           stripMode.textContent = 'E-STOP';
           stripMode.className = 'font-mono text-xs font-bold tabular-nums text-red-500 dark:text-red-400';
           if (stripModeDot) stripModeDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-red-500 animate-pulse';
+        } else if (currentSystemMode === 'HARDWARE' && !currentHardwareLive) {
+          stripMode.textContent = 'CHỜ ESP32';
+          stripMode.className = 'font-mono text-xs font-bold tabular-nums text-amber-500 dark:text-amber-400';
+          if (stripModeDot) stripModeDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-amber-400 animate-pulse';
         } else if (mUp === 'RETURN_TO_BASE' || mUp === 'RTB') {
           stripMode.textContent = 'VỀ TRẠM';
           stripMode.className = 'font-mono text-xs font-bold tabular-nums text-amber-500 dark:text-amber-400';
@@ -4471,7 +4573,7 @@
 
     // 2-second Simulation ticker if in standalone mock mode
     setInterval(() => {
-      if (!isSimulatorMode) return;
+      if (!isSimulatorMode || currentSystemMode === 'HARDWARE') return;
       if (!isEmergencyStopped && navMode === 'AUTO') {
         telemetry.speedKmh = 0.80 + Math.random() * 0.12;
         telemetry.waterPh = 7.30 + Math.random() * 0.10;
