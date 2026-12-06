@@ -146,6 +146,31 @@ function collapseRedundantBlocks() {
   }
 }
 
+/** Thay nhãn AI LIVE giả trên thẻ Camera Giám Sát Mũi Tàu (Overview) bằng nhãn trung tính và thu gọn chiều cao trống. */
+function cleanOverviewCameraCard() {
+  const tab = document.getElementById('page-tab-overview');
+  if (!tab) return;
+  for (const h2 of tab.querySelectorAll('h2')) {
+    if (!/Camera Giám Sát Mũi Tàu/i.test(h2.textContent || '')) continue;
+    const cardEl = h2.closest('.lg-card, .bg-surface-card');
+    if (!cardEl || cardEl.dataset.ahCamCleaned) continue;
+    cardEl.dataset.ahCamCleaned = '1';
+    const livePill = cardEl.querySelector('.lg-pill');
+    if (livePill && /AI LIVE/i.test(livePill.textContent || '')) {
+      livePill.className = 'lg-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-300/80 dark:border-slate-600/80 text-[10px] font-semibold whitespace-nowrap';
+      livePill.replaceChildren(
+        Object.assign(document.createElement('span'), { className: 'w-1.5 h-1.5 rounded-full bg-slate-400' }),
+        Object.assign(document.createElement('span'), { textContent: 'Chưa bật cam' })
+      );
+    }
+    const box = cardEl.querySelector('.h-44');
+    if (box) {
+      box.classList.remove('h-44');
+      box.classList.add('h-32');
+    }
+  }
+}
+
 export function syncLegacyUI() {
   if (typeof document === 'undefined') return;
 
@@ -160,6 +185,7 @@ export function syncLegacyUI() {
   }
 
   upgradeOverviewKpiTiles();
+  cleanOverviewCameraCard();
   unifyLegacyFonts();
   fixBrokenIcons();
   collapseRedundantBlocks();

@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:34:00+07:00] — Khắc phục toàn bộ lỗi kiểm định P0–P2 trên Dashboard SCADA, Control Console và tọa độ GIS
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `server.js` (căn chuẩn 6 tọa độ `NHIEU_LOC_WAYPOINTS` và vị trí khởi tạo `dbStore.navigation` nằm đúng giữa lòng kênh Nhiêu Lộc - Thị Nghè trên ảnh vệ tinh Esri), `public/index.html` & `index.html` (đồng bộ SHA-256 `56176917...`: đồng bộ RPM động cơ trái/phải theo PWM thực tế thay cho số tĩnh, đồng bộ trạng thái nút chế độ `MANUAL`/`AUTO`/`RTB` và khóa nút `BẬT / ON` băng tải khi có interlock, thêm sticky sidebar `lg:sticky`, bỏ nút Camera trùng lặp ở `#tab-control`, thêm `whitespace-nowrap` chống vỡ dòng), `public/control.html` & `public/js/sections/*` & `public/js/control/*` (đồng nhất bộ đếm cảnh báo `#badge-alert-count` giữa sidebar và tab Tổng quan, xếp 5 cơ cấu chấp hành trên 1 hàng `xl:grid-cols-5` kèm hiển thị khóa interlock `data-locked` rõ ràng, đổi nhãn `AI LIVE` giả thành `Chưa bật cam`, chống cắt chữ `...` ở cụm Tổng quan, chuẩn hóa KPI thẻ Rác & Compost/biểu đồ T2–CN, đánh bóng nút `Về dashboard chính`, `Bio-03` không rớt dòng, đổi `Nắng` → `Bầu trời`).
+  - **Skills Applied:** `ui-ux-pro-max`, `verification-before-completion`, `ponytail`.
+  - **Spec Reference:** SCADA UX & State-Sync Audit (P0 GIS/Interlock/RPM/Alert-Count, P1 Layout/Control Console, P2 Micro-UI).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:34:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **41 ms** < 100ms), `node tests/control_views_test.js` PASS **16/16**, xác thực SHA-256 `public/index.html` === `index.html` trùng khớp 100%, đã đẩy `origin/main` và deploy Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Chỉ can thiệp đúng các file giao diện và tọa độ trong `server.js`, không thêm dependency ngoài hay rescan toàn repo.
+  - **Nghiệp vụ & An toàn:** Xóa bỏ hoàn toàn mâu thuẫn trạng thái giữa telemetry thực (PWM, `nav_mode`, interlock khoang đầy/RTB/E-Stop, số cảnh báo bảo dưỡng) với giao diện điều khiển; tàu hiển thị đúng luồng kênh Nhiêu Lộc - Thị Nghè; bảo toàn 100% 5 chốt an toàn phần cứng.
+  - **Giao diện & Độ ổn định:** Sidebar bám cuộn mượt, 5 cơ cấu cân đối 1 hàng trên desktop, không còn cắt chữ `...` hay nhảy dòng bất thường trên cả `/` và `/control.html`.
+
 ## [2026-12-06T18:22:45+07:00] — Bổ sung CDN fallback và autoplay retry cho video giới thiệu tab Tổng quan
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/overview.js` (`buildVideoStage()`): thêm `FALLBACK_VIDEO_SRC = 'https://aqua-vlu.web.app/videos/promo.mp4'` trong `error` handler trước khi hiện placeholder; thêm autoplay retry trên `canplay` và lần `pointerdown` đầu tiên; cho phép `loop` quay về `0` mượt mà trong `seeking` guard.

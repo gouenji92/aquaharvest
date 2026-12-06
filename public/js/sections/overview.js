@@ -1,6 +1,6 @@
 // Tab Tổng quan: khung video trung tâm + 1 cột dọc bên phải gom 6 thẻ tóm tắt thu gọn.
 import { el, bind } from '../control/ui.js';
-import { ACTUATORS } from '../control/views.js';
+import { ACTUATORS, maintenanceWarnings } from '../control/views.js';
 import { CARD, THEMES, badge, icon, chip, led, bar } from './kit.js';
 import { actuatorArt, battery, tank, weatherArt, gauge } from './art.js';
 
@@ -38,7 +38,7 @@ function compactFrame(title, iconSpec, tab, body, statusKey, toneKey) {
         badge(iconName, themeName, 'w-5 h-5 rounded-md', 12),
         el('h3', { class: `font-headline font-bold text-[11px] uppercase tracking-wide truncate ${t.title}` }, title)),
       el('div', { class: 'flex items-center gap-1 shrink-0' },
-        chip(toneKey, statusKey, '', 'rounded-md px-1.5 py-0 text-[9px] leading-4 max-w-[105px] truncate'),
+        chip(toneKey, statusKey, '', 'rounded-md px-1.5 py-0 text-[9px] leading-4 whitespace-nowrap shrink-0'),
         el('button', {
           type: 'button',
           title: `Mở tab ${title}`,
@@ -62,7 +62,8 @@ const FRAMES = [
       el('div', { class: 'flex-1 min-w-0 flex flex-col gap-1' },
         el('div', { class: 'flex items-center gap-2 flex-wrap', role: 'group', 'aria-label': 'Đèn trạng thái cơ cấu' },
           ...ACTUATORS.map((a) => el('span', { class: 'inline-flex items-center gap-1 text-[9px] text-slate-500 dark:text-slate-400' }, led(`act.${a.id}.tone`), a.name))),
-        val('Đang chạy', 'act.on.count')),
+        val('Đang chạy', 'act.on.count'),
+        el('div', { class: 'text-[9px] text-slate-500 dark:text-slate-400 leading-tight' }, 'Xanh: Chạy · Đỏ: Khoá · Xám: Tắt')),
       miniArt(actuatorArt('motor'), 'motor'))
   ], 'nav.mode', 'nav.tone'),
 
@@ -73,7 +74,7 @@ const FRAMES = [
         val('Áp pin', 'pw.volt', 'V'),
         val('E dư', 'pw.edu', 'kWh')),
       miniArt(battery('pw.soc.pct', 'pw.soc.tone')))
-  ], 'warn.count', 'warn.tone'),
+  ], 'warn.count.short', 'warn.tone'),
 
   () => compactFrame('Cảm biến', 'sensors:sky', 'tab-sensor', [
     el('div', { class: 'flex items-center justify-between gap-2' },
@@ -92,7 +93,7 @@ const FRAMES = [
         val('Mật độ', 'bin.density', 'kg/m³')),
       miniArt(tank('bin.pct', 'bin.tone', [80, 95], 'w-7'))),
     bar('bin.pct', 'bin.tone', [{ pct: 80, label: '80%' }, { pct: 95, label: '95%' }])
-  ], 'bin.status', 'bin.tone'),
+  ], 'bin.status.short', 'bin.tone'),
 
   () => compactFrame('Thời tiết', 'partly_cloudy_day:cyan', 'tab-weather', [
     el('div', { class: 'flex items-center justify-between gap-2' },
@@ -101,7 +102,7 @@ const FRAMES = [
         val('Mưa', 'wx.rain.mm', 'mm'),
         val('Gió', 'wx.wind', 'km/h')),
       el('div', { 'data-ov-sky-art': '', class: 'w-10 h-8 shrink-0 flex items-center justify-center' }, weatherArt(isNightNow(null) ? 'moon' : 'sun')))
-  ], 'wx.updated', 'wx.updated.tone'),
+  ], 'wx.updated.short', 'wx.updated.tone'),
 
   () => compactFrame('Chế phẩm', 'compost:lime', 'tab-compost', [
     el('div', { class: 'flex items-center justify-between gap-2' },
@@ -110,7 +111,7 @@ const FRAMES = [
         val('Số mẻ', 'cp.batches', 'mẻ'),
         val('Chi phí tháng', 'cost.total', 'đ')),
       miniArt(gauge('cp.ready.pct', 'cp.ready.tone', 'cp.ready.n')))
-  ], 'cp.ready', 'cp.ready.tone')
+  ], 'cp.ready.short', 'cp.ready.tone')
 ];
 
 // Đường dẫn video quảng cáo gán cứng (đặt tệp tại public/videos/promo.mp4)
@@ -246,6 +247,15 @@ export const sections = [{
   },
   update(root, state, view) {
     bind(root, view);
+    // Đồng bộ số cảnh báo giữa badge thanh điều hướng trái (Bảo dưỡng) và thẻ Tổng quan
+    if (typeof document !== 'undefined') {
+      const badgeEl = document.getElementById('badge-alert-count');
+      if (badgeEl) {
+        const count = maintenanceWarnings(state).length;
+        badgeEl.textContent = String(count);
+        badgeEl.classList.toggle('hidden', count === 0);
+      }
+    }
     const skyArt = root.querySelector('[data-ov-sky-art]');
     const kind = isNightNow(state.weather) ? 'moon' : 'sun';
     if (skyArt && skyArt.dataset.sky !== kind) {

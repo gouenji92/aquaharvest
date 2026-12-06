@@ -19,7 +19,11 @@ const td = (cls, ...c) => el('td', { class: `py-1.5 pr-2 ${cls}` }, ...c);
 const TABLE = 'w-full text-[11px] text-left text-slate-800 dark:text-slate-100';
 const HEAD = 'text-[10px] uppercase text-slate-500 dark:text-slate-400';
 const ROW = 'border-t border-outline-variant dark:border-dark-border';
-const MOCK = () => staticChip('Mô phỏng', 'mock');
+const MOCK = () => {
+  const c = staticChip('Mô phỏng', 'mock');
+  c.classList.add('w-fit', 'self-start');
+  return c;
+};
 
 // ---------------------------------------------------------------- biểu đồ cột
 function drawChart(host, period) {
@@ -42,8 +46,9 @@ function drawChart(host, period) {
     const hide = () => { tip.hidden = true; };
     bar.addEventListener('mouseenter', show); bar.addEventListener('focus', show);
     bar.addEventListener('mouseleave', hide); bar.addEventListener('blur', hide);
-    svg.append(bar, mk('text', { x: x + w / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 10, class: 'fill-slate-600 dark:fill-slate-300' }, d.label));
-    if (d === peak) svg.append(mk('text', { x: x + w / 2, y: y - 5, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, class: 'fill-slate-800 dark:fill-slate-100' }, `${nf(d.kg)} kg`));
+    svg.append(bar,
+      mk('text', { x: x + w / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 10, class: 'fill-slate-600 dark:fill-slate-300' }, d.label),
+      mk('text', { x: x + w / 2, y: y - 5, 'text-anchor': 'middle', 'font-size': d === peak ? 10 : 9, 'font-weight': d === peak ? 700 : 600, class: d === peak ? 'fill-slate-800 dark:fill-slate-100' : 'fill-slate-600 dark:fill-slate-300' }, d === peak ? `${nf(d.kg)} kg` : nf(d.kg)));
   });
   host.querySelector('svg')?.remove();
   host.prepend(svg);
@@ -77,7 +82,7 @@ function costCard() {
     el('div', { class: 'overflow-x-auto' }, el('table', { class: TABLE },
       el('thead', { class: HEAD }, el('tr', {}, th('Khoản'), th('SL', 'text-right'), th('Đơn giá', 'text-right'), th('Thành tiền', 'text-right'))),
       el('tbody', {}, ...COSTS.map((c) => el('tr', { class: ROW },
-        td('', c.item), td('font-mono tabular-nums text-right', nf(c.qty)), td('font-mono tabular-nums text-right', nf(c.price)), td('font-mono tabular-nums text-right', nf(c.qty * c.price))))),
+        td('', c.item), td('font-mono tabular-nums text-right whitespace-nowrap', `${nf(c.qty)}${c.unit ? ` ${c.unit}` : ''}`), td('font-mono tabular-nums text-right', nf(c.price)), td('font-mono tabular-nums text-right', nf(c.qty * c.price))))),
       el('tfoot', {},
         el('tr', { class: `${ROW} font-bold` }, td('', 'Tổng'), td('', ''), td('', ''), td('font-mono tabular-nums text-right', el('span', { 'data-b': 'cost.total' }), ' đ')),
         el('tr', {}, td('text-slate-500 dark:text-slate-400', 'Chi phí / kg thành phẩm (mô phỏng)'), td('', ''), td('', ''), td('font-mono tabular-nums text-right', el('span', { 'data-b': 'cost.perkg' }), ' đ/kg'))))));
@@ -131,9 +136,9 @@ export const sections = [{
   mount(root) {
     root.append(card('Tổng hợp chế phẩm hữu cơ', 'compost:lime',
       el('div', { class: 'flex flex-col md:flex-row items-center gap-4' },
-        el('div', { class: 'flex flex-col items-center gap-1 shrink-0' },
+        el('div', { class: 'flex flex-col items-center gap-2 shrink-0 py-1' },
           gauge('cp.ready.pct', 'cp.ready.tone', 'cp.ready.n', 'mẻ đạt chuẩn'),
-          el('span', { class: 'text-[10px] text-slate-500 dark:text-slate-400' }, 'Khoá sinh học QCVN 01-189')),
+          el('span', { class: 'text-[10px] text-slate-500 dark:text-slate-400 mt-0.5' }, 'Khoá sinh học QCVN 01-189')),
         el('div', { class: 'grid grid-cols-2 xl:grid-cols-4 gap-3 w-full' },
           metricTile('SL thành phẩm', 'cp.output', 'tấn', '', '', 'compost:lime'),
           metricTile('Số mẻ ủ', 'cp.batches', 'mẻ', '', '', 'inventory_2:teal'),

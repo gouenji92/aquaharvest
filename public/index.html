@@ -224,7 +224,7 @@
   <!-- ============================================================================== -->
   <!-- MAIN WORKSPACE CONTAINER (SIDEBAR + 6 TABS)                                    -->
   <!-- ============================================================================== -->
-  <div class="max-w-[1800px] w-full mx-auto p-3.5 md:p-4 flex flex-1 gap-4 overflow-hidden">
+  <div class="max-w-[1800px] w-full mx-auto p-3.5 md:p-4 flex flex-1 gap-4 overflow-x-clip">
 
     <!-- ============================================================================ -->
     <!-- LEFT SIDEBAR NAVIGATION (STITCH SCADA MODERN SIDEBAR)                         -->
@@ -232,7 +232,7 @@
     <!-- ============================================================================ -->
     <!-- LEFT SIDEBAR NAVIGATION (STITCH SCADA MODERN SIDEBAR)                         -->
     <!-- ============================================================================ -->
-    <aside class="lg-sidebar w-72 shrink-0 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs hidden lg:flex theme-transition">
+    <aside class="lg-sidebar lg:sticky lg:top-20 lg:self-start w-72 shrink-0 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs hidden lg:flex theme-transition">
       <div class="flex flex-col gap-2">
         <!-- Active Vessel Card / Multi-Vessel Fleet Switcher -->
         <div id="fleet-switcher-root" class="lg-card-subtle p-2.5 rounded-lg bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border">
@@ -1293,33 +1293,33 @@
         <!-- ROW 2: CAMERA AI YOLO11 (6 cols) + ĐIỀU KHIỂN ĐỘNG CƠ / BĂNG TẢI (6 cols) -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
           <!-- Camera AI Mũi Tàu Shortcut (6 cols) -->
-          <div class="md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col shadow-xs">
+          <div class="lg-card md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">smart_toy</span>
                 <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Camera AI Mũi Tàu (YOLO11 Nhận Diện Lục Bình)</h2>
               </div>
-              <button type="button" onclick="switchTab('tab-camera')" class="px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold cursor-pointer transition-colors">Mở Tab Camera →</button>
+              <span class="lg-pill text-[10px] font-mono text-slate-500 dark:text-slate-300 whitespace-nowrap">CAM-01</span>
             </div>
-            <div class="relative w-full h-44 rounded-lg overflow-hidden border border-outline-variant/60 dark:border-dark-border bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col items-center justify-center gap-2 text-slate-200">
-              <svg viewBox="0 0 24 24" class="w-10 h-10 text-rose-400/90" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
-              <p class="text-xs text-slate-300 text-center px-4">Camera quan sát trực tiếp &amp; tự lái AI đã được chuyển sang tab riêng rộng rãi hơn.</p>
-              <button type="button" onclick="switchTab('tab-camera')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-sm transition-colors">Chuyển sang Tab Camera tàu →</button>
+            <div class="relative w-full flex-1 py-5 px-4 rounded-lg overflow-hidden border border-outline-variant/60 dark:border-dark-border bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col items-center justify-center gap-2 text-slate-200">
+              <svg viewBox="0 0 24 24" class="w-9 h-9 text-rose-400/90" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+              <p class="text-xs text-slate-300 text-center max-w-sm">Camera quan sát trực tiếp &amp; tự lái AI được bố trí ở tab riêng rộng rãi hơn.</p>
+              <button type="button" onclick="switchTab('tab-camera')" class="lg-btn lg-btn-primary px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer shadow-sm transition-colors">Chuyển sang Tab Camera tàu →</button>
             </div>
           </div>
 
           <!-- Bảng Điều Khiển Động Cơ & Băng Tải Vớt (6 cols) -->
-          <div class="md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
-            <div class="flex items-center justify-between mb-2">
+          <div class="lg-card md:col-span-6 bg-surface-card dark:bg-dark-surface rounded-xl border border-outline-variant dark:border-dark-border p-3 flex flex-col justify-between shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-primary dark:text-primary-cyan text-[18px]">tune</span>
                 <h2 class="font-headline font-bold text-xs uppercase text-primary dark:text-primary-cyan tracking-wide">Điều Khiển Động Cơ & Băng Tải Thu Gom</h2>
               </div>
               <!-- Operating Mode Selector -->
-              <div class="flex items-center bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border p-0.5 rounded-lg gap-1 text-[11px]">
-                <button onclick="setMode('MANUAL')" id="mode-manual" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400">MANUAL</button>
-                <button onclick="setMode('AUTO')" id="mode-auto" class="px-2 py-0.5 rounded font-bold bg-primary text-white shadow-xs">TỰ HÀNH (AUTO)</button>
-                <button onclick="setMode('RTB')" id="mode-rtb" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400">VỀ TRẠM (RTB)</button>
+              <div class="flex items-center shrink-0 bg-surface-container-low dark:bg-dark-card border border-outline-variant dark:border-dark-border p-0.5 rounded-lg gap-1 text-[11px]">
+                <button onclick="setMode('MANUAL')" id="mode-manual" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap cursor-pointer">MANUAL</button>
+                <button onclick="setMode('AUTO')" id="mode-auto" class="px-2 py-0.5 rounded font-bold bg-primary text-white shadow-xs whitespace-nowrap cursor-pointer">TỰ HÀNH (AUTO)</button>
+                <button onclick="setMode('RTB')" id="mode-rtb" class="px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap cursor-pointer">VỀ TRẠM (RTB)</button>
               </div>
             </div>
 
@@ -1327,58 +1327,58 @@
             <div class="grid grid-cols-2 gap-3 mb-2">
               <!-- Port Thruster -->
               <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col gap-1">
-                <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center justify-between gap-2 text-xs">
                   <span class="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
                     <span class="material-symbols-outlined text-[15px] text-primary dark:text-primary-cyan">mode_fan</span> Chân vịt Trái (Port)
                   </span>
-                  <span class="font-mono font-bold text-slate-900 dark:text-white text-xs" id="val-motor-l">+180 PWM</span>
+                  <span class="font-mono font-bold tabular-nums whitespace-nowrap shrink-0 text-slate-900 dark:text-white text-xs" id="val-motor-l">+0 PWM</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1">
-                  <div class="h-full bg-primary rounded-full" id="bar-motor-l" style="width: 70%"></div>
+                  <div class="h-full bg-primary rounded-full" id="bar-motor-l" style="width: 0%"></div>
                 </div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between mt-0.5">
-                  <span>1,240 RPM</span>
-                  <span class="text-emerald-600 font-semibold">Bình thường</span>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between gap-2 mt-0.5">
+                  <span id="val-motor-l-rpm" class="tabular-nums whitespace-nowrap">0 RPM</span>
+                  <span class="text-emerald-600 font-semibold whitespace-nowrap">Bình thường</span>
                 </div>
               </div>
               <!-- Starboard Thruster -->
               <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border flex flex-col gap-1">
-                <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center justify-between gap-2 text-xs">
                   <span class="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
                     <span class="material-symbols-outlined text-[15px] text-secondary dark:text-secondary-teal">mode_fan</span> Chân vịt Phải (Starboard)
                   </span>
-                  <span class="font-mono font-bold text-slate-900 dark:text-white text-xs" id="val-motor-r">+180 PWM</span>
+                  <span class="font-mono font-bold tabular-nums whitespace-nowrap shrink-0 text-slate-900 dark:text-white text-xs" id="val-motor-r">+0 PWM</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-1">
-                  <div class="h-full bg-secondary rounded-full" id="bar-motor-r" style="width: 70%"></div>
+                  <div class="h-full bg-secondary rounded-full" id="bar-motor-r" style="width: 0%"></div>
                 </div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between mt-0.5">
-                  <span>1,160 RPM</span>
-                  <span class="text-slate-600 font-semibold">Góc lái: 0°</span>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex justify-between gap-2 mt-0.5">
+                  <span id="val-motor-r-rpm" class="tabular-nums whitespace-nowrap">0 RPM</span>
+                  <span class="text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap">Góc lái: 0°</span>
                 </div>
               </div>
             </div>
 
             <!-- Conveyor Belt Controls & Stats (MANDATORY SAFETY 2) -->
             <div class="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
+              <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-lg bg-secondary text-white flex items-center justify-center shrink-0 shadow-xs">
                   <span class="material-symbols-outlined text-[20px]">conveyor_belt</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                   <div class="font-headline font-bold text-xs text-secondary dark:text-secondary-teal" id="txt-conveyor-status">Băng Tải Vớt Lục Bình: ĐANG CHẠY</div>
-                  <div class="text-[10px] text-slate-600 dark:text-slate-400 flex items-center gap-2 mt-0.5">
-                    <span>Dòng điện: <strong class="font-mono text-slate-900 dark:text-white" id="val-conveyor-current">6.4 A (&lt; 12A ĐỊNH MỨC)</strong></span>
-                    <span>|</span>
-                    <span>Áp suất: <strong class="font-mono text-slate-900 dark:text-white">148 bar</strong></span>
+                  <div class="text-[10px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                    <span class="whitespace-nowrap">Dòng điện: <strong class="font-mono tabular-nums text-slate-900 dark:text-white" id="val-conveyor-current">6.4 A (&lt; 12A ĐỊNH MỨC)</strong></span>
+                    <span class="hidden sm:inline">|</span>
+                    <span class="whitespace-nowrap">Áp suất: <strong class="font-mono tabular-nums whitespace-nowrap text-slate-900 dark:text-white">148 bar</strong></span>
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="toggleConveyor()" id="btn-conveyor-toggle" class="px-2.5 py-1 rounded-md bg-secondary hover:bg-emerald-700 text-white font-headline text-[10px] font-bold shadow-xs transition-all cursor-pointer">
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="toggleConveyor()" id="btn-conveyor-toggle" class="px-2.5 py-1 rounded-md bg-secondary hover:bg-emerald-700 text-white font-headline text-[10px] font-bold whitespace-nowrap shadow-xs transition-all cursor-pointer">
                   TẮT / OFF
                 </button>
-                <button onclick="tryReverseConveyor()" id="btn-reverse-conveyor" class="px-2.5 py-1 rounded-md bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 font-headline text-[10px] font-medium hover:bg-slate-100 cursor-pointer">
+                <button onclick="tryReverseConveyor()" id="btn-reverse-conveyor" class="px-2.5 py-1 rounded-md bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 font-headline text-[10px] font-medium whitespace-nowrap hover:bg-slate-100 cursor-pointer">
                   Đảo Chiều
                 </button>
               </div>
@@ -3736,6 +3736,7 @@
         telemetry.binMassKg = msg.power.bin_load_mass_kg;
         telemetry.conveyorCurrentA = msg.power.conveyor_current_a;
         conveyorRunning = msg.power.conveyor_power_state;
+        telemetry.conveyorStall = Boolean(msg.power.conveyor_stall);
         telemetry.motorL = msg.power.motor_left_pwm;
         telemetry.motorR = msg.power.motor_right_pwm;
       }
@@ -3810,17 +3811,26 @@
       const ovPercent = document.getElementById('ov-gauge-percent');
       if (ovPercent) ovPercent.textContent = `${Math.min(telemetry.binMassKg, 100).toFixed(1)}%`;
 
-      // 5. Motors
+      // 5. Motors & RPM (synced strictly with actual PWM)
+      const pwmL = Number(telemetry.motorL) || 0;
+      const pwmR = Number(telemetry.motorR) || 0;
       const mlEl = document.getElementById('val-motor-l');
-      if (mlEl) mlEl.textContent = `${telemetry.motorL >= 0 ? '+' : ''}${telemetry.motorL} PWM`;
+      if (mlEl) mlEl.textContent = `${pwmL >= 0 ? '+' : ''}${pwmL} PWM`;
       const mrEl = document.getElementById('val-motor-r');
-      if (mrEl) mrEl.textContent = `${telemetry.motorR >= 0 ? '+' : ''}${telemetry.motorR} PWM`;
+      if (mrEl) mrEl.textContent = `${pwmR >= 0 ? '+' : ''}${pwmR} PWM`;
+      const rpmL = pwmL !== 0 ? Math.round(Math.abs(pwmL) * 6.8) : 0;
+      const rpmR = pwmR !== 0 ? Math.round(Math.abs(pwmR) * 6.8) : 0;
+      const mlRpm = document.getElementById('val-motor-l-rpm');
+      if (mlRpm) mlRpm.textContent = `${rpmL.toLocaleString('en-US')} RPM`;
+      const mrRpm = document.getElementById('val-motor-r-rpm');
+      if (mrRpm) mrRpm.textContent = `${rpmR.toLocaleString('en-US')} RPM`;
       const barL = document.getElementById('bar-motor-l');
-      if (barL) barL.style.width = `${(Math.abs(telemetry.motorL) / 255) * 100}%`;
+      if (barL) barL.style.width = `${(Math.abs(pwmL) / 255) * 100}%`;
       const barR = document.getElementById('bar-motor-r');
-      if (barR) barR.style.width = `${(Math.abs(telemetry.motorR) / 255) * 100}%`;
+      if (barR) barR.style.width = `${(Math.abs(pwmR) / 255) * 100}%`;
 
-      // 6. Conveyor
+      // 6. Operating Mode Buttons & Conveyor Interlock
+      syncModeButtonsUI(navMode);
       updateConveyorUI();
     }
 
@@ -3936,7 +3946,7 @@
         conveyorStallLocked = false;
         const btnRev = document.getElementById('btn-reverse-conveyor');
         if (btnRev) {
-          btnRev.className = "px-2.5 py-1 rounded-md bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 font-headline text-[10px] font-medium hover:bg-slate-100 cursor-pointer";
+          btnRev.className = "px-2.5 py-1 rounded-md bg-white dark:bg-dark-card border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 font-headline text-[10px] font-medium whitespace-nowrap hover:bg-slate-100 cursor-pointer";
         }
         logTerminal(`[MAINTENANCE] Chu trình gỡ kẹt hoàn tất. Băng tải trở lại sẵn sàng.`);
       }, 5000);
@@ -3948,16 +3958,41 @@
       const curr = document.getElementById('val-conveyor-current');
 
       if (txt && btn && curr) {
-        if (conveyorRunning) {
+        const modeUpper = String(navMode || '').toUpperCase();
+        const isBinFull = Number(telemetry.binMassKg) >= 95;
+        const isRtb = modeUpper === 'RETURN_TO_BASE' || modeUpper === 'RTB';
+        const isEstop = isEmergencyStopped || modeUpper === 'EMERGENCY_HALT';
+        const isStall = conveyorStallLocked || Boolean(telemetry.conveyorStall);
+        const isInterlocked = isBinFull || isRtb || isEstop || isStall;
+
+        let lockReason = '';
+        if (isEstop) lockReason = 'Khóa an toàn: Hệ thống đang Dừng khẩn cấp (E-Stop)';
+        else if (isStall) lockReason = 'Khóa an toàn: Kẹt băng tải (> 12A)';
+        else if (isBinFull) lockReason = 'Khóa an toàn: Khoang chứa đầy (>= 95 kg)';
+        else if (isRtb) lockReason = 'Khóa an toàn: Tàu đang tự động về trạm (RTB)';
+
+        if (isInterlocked && !conveyorRunning) {
+          txt.textContent = "BĂNG TẢI VỚT: ĐÃ KHÓA AN TOÀN";
+          btn.textContent = "BẬT / ON (KHÓA)";
+          btn.disabled = true;
+          btn.title = lockReason;
+          btn.className = "px-2.5 py-1 rounded-md bg-slate-300/70 dark:bg-red-950/60 border border-red-400/50 text-red-700 dark:text-red-300 font-headline text-[10px] font-bold whitespace-nowrap cursor-not-allowed opacity-75";
+          curr.textContent = "0.0 A (KHÓA)";
+          curr.className = "font-mono font-bold text-red-600 dark:text-red-400";
+        } else if (conveyorRunning) {
           txt.textContent = "BĂNG TẢI VỚT: ĐANG CHẠY (FORWARD)";
           btn.textContent = "TẮT / OFF";
-          btn.className = "px-2.5 py-1 rounded-md bg-slate-600 text-white font-headline text-[10px] font-bold shadow-xs hover:bg-slate-700 cursor-pointer";
+          btn.disabled = false;
+          btn.title = "Tắt băng tải thu gom";
+          btn.className = "px-2.5 py-1 rounded-md bg-slate-600 text-white font-headline text-[10px] font-bold whitespace-nowrap shadow-xs hover:bg-slate-700 cursor-pointer";
           curr.textContent = `${telemetry.conveyorCurrentA.toFixed(1)} A (< 12A ĐỊNH MỨC)`;
           curr.className = "font-mono font-bold text-slate-900 dark:text-white";
         } else {
           txt.textContent = "BĂNG TẢI VỚT: ĐÃ DỪNG (IDLE)";
           btn.textContent = "BẬT / ON";
-          btn.className = "px-2.5 py-1 rounded-md bg-secondary text-white font-headline text-[10px] font-bold shadow-xs hover:bg-emerald-700 cursor-pointer";
+          btn.disabled = false;
+          btn.title = "Bật băng tải thu gom";
+          btn.className = "px-2.5 py-1 rounded-md bg-secondary text-white font-headline text-[10px] font-bold whitespace-nowrap shadow-xs hover:bg-emerald-700 cursor-pointer";
           curr.textContent = "0.0 A (DỪNG)";
           curr.className = "font-mono font-bold text-slate-500";
         }
@@ -4076,22 +4111,38 @@
       }
     }
 
-    function setMode(mode) {
-      navMode = mode;
+    function syncModeButtonsUI(mode) {
+      const mUpper = String(mode || '').toUpperCase();
+      const activeKey = (mUpper === 'RETURN_TO_BASE' || mUpper === 'RTB')
+        ? 'rtb'
+        : ((mUpper === 'AUTO_CRUISE' || mUpper === 'AUTO')
+          ? 'auto'
+          : (mUpper === 'MANUAL' ? 'manual' : ''));
+
       const pill = document.getElementById('hud-nav-mode-pill');
       if (pill) {
-        pill.textContent = mode === 'AUTO' ? 'Tự hành AI' : (mode === 'RTB' ? 'Về Trạm RTB' : 'Thủ công');
+        pill.textContent = activeKey === 'auto'
+          ? 'Tự hành AI'
+          : (activeKey === 'rtb'
+            ? 'Về Trạm RTB'
+            : (mUpper === 'EMERGENCY_HALT' ? 'Dừng khẩn E-Stop' : 'Thủ công'));
       }
       ['manual', 'auto', 'rtb'].forEach(m => {
         const btn = document.getElementById('mode-' + m);
         if (btn) {
-          if (m.toUpperCase() === mode) {
-            btn.className = "px-2 py-0.5 rounded font-bold bg-primary text-white shadow-xs";
+          if (m === activeKey) {
+            btn.className = "px-2 py-0.5 rounded font-bold bg-primary text-white shadow-xs whitespace-nowrap cursor-pointer";
           } else {
-            btn.className = "px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400";
+            btn.className = "px-2 py-0.5 rounded font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap cursor-pointer";
           }
         }
       });
+    }
+
+    function setMode(mode) {
+      navMode = mode;
+      syncModeButtonsUI(mode);
+      updateConveyorUI();
       logTerminal(`[NAV] Chế độ vận hành: ${mode}`);
     }
 

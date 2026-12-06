@@ -54,7 +54,7 @@ const overview = {
         <span class="bar"><span class="bar-fill" data-pct="bin.pct" data-tone="bin.tone"></span></span>
       </button>
       <button class="ov" data-go="weather"><span class="ov-t"><i data-lucide="cloud-sun"></i>Thời tiết</span>
-        <span class="ov-kv"><span>Nắng</span><b data-b="wx.sun"></b></span>
+        <span class="ov-kv"><span>Bầu trời</span><b data-b="wx.sun"></b></span>
         <span class="ov-kv"><span>Mưa</span><b><span data-b="wx.rain.mm"></span> mm</b></span>
       </button>
       <button class="ov" data-go="compost"><span class="ov-t"><i data-lucide="sprout"></i>Chế phẩm hữu cơ</span>
@@ -245,7 +245,7 @@ const weather = {
       <button class="btn ghost" data-wx-refresh><i data-lucide="refresh-cw"></i>Cập nhật ngay</button></p>
     <p class="error" data-b="wx.error" role="status"></p>
     <div class="metrics">
-      <div class="metric"><span class="metric-l"><i data-lucide="sun"></i>Nắng</span><span class="metric-v text" data-b="wx.sun"></span></div>
+      <div class="metric"><span class="metric-l"><i data-lucide="sun"></i>Bầu trời</span><span class="metric-v text" data-b="wx.sun"></span></div>
       <div class="metric"><span class="metric-l"><i data-lucide="cloud-rain"></i>Mưa</span><span class="metric-v"><span data-b="wx.rain.mm"></span><small>mm/h</small></span></div>
       <div class="metric"><span class="metric-l"><i data-lucide="wind"></i>Gió</span><span class="metric-v"><span data-b="wx.wind"></span><small>km/h</small></span></div>
       <div class="metric"><span class="metric-l"><i data-lucide="droplets"></i>Độ ẩm</span><span class="metric-v"><span data-b="wx.hum"></span><small>%</small></span></div>

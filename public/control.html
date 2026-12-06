@@ -33,14 +33,16 @@
   .shell > * { min-width: 0; }
   .rail { border-right: 1px solid var(--line); padding: 20px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; }
   .brand { font: 700 1.125rem/1.2 var(--font-c); letter-spacing: 0.01em; }
-  .brand span { display: block; font: 500 0.8125rem/1.4 var(--font); color: var(--ink-2); margin-top: 4px; }
+  .brand > span { display: block; font: 500 0.8125rem/1.4 var(--font); color: var(--ink-2); margin-top: 4px; }
+  .brand .nowrap { white-space: nowrap; }
   #tabs { display: flex; flex-direction: column; gap: 2px; }
   .tab { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-ctl); color: var(--ink-2); text-decoration: none; font: 600 1rem var(--font-c); border: 1px solid transparent; border-left: 3px solid transparent; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease; }
   .tab:hover { background: var(--lg-surface-subtle, var(--panel)); border-color: var(--lg-border, var(--line)); color: var(--ink); }
   .tab[aria-current="page"] { background: var(--lg-surface-elevated, var(--panel)); color: var(--ink); border-color: var(--lg-border, var(--line)); border-left-color: var(--accent); box-shadow: inset 0 1px 0 var(--lg-specular-inner, rgba(255,255,255,0.10)), 0 4px 14px -6px rgba(0, 0, 0, 0.45); }
   .tab[aria-current="page"] svg { color: var(--accent); }
   .rail-foot { margin-top: auto; font-size: 0.8125rem; color: var(--ink-2); }
-  .rail-foot a { display: inline-block; margin-top: 6px; }
+  .rail-foot a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; padding: 0 14px; border-radius: 999px; text-decoration: none; font: 600 0.875rem var(--font); color: var(--lg-ink, var(--ink)); background: var(--lg-surface-elevated, var(--panel-2)); border: 1px solid var(--lg-border-strong, var(--line-2)); box-shadow: inset 0 1px 0 var(--lg-specular-top, rgba(255,255,255,0.18)), 0 4px 12px -4px rgba(0,0,0,0.35); transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+  .rail-foot a:hover { border-color: var(--lg-cyan-border, var(--accent)); transform: translateY(-1px); color: #fff; }
 
   .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 220px 14px 28px; border-bottom: 1px solid var(--line); }
   #page-title { font: 700 1.75rem/1.1 var(--font-c); margin: 0; }
@@ -50,13 +52,13 @@
   .view[hidden] { display: none; }
 
   /* ---------- dừng khẩn cấp: cố định góc phải, mọi tab */
-  #estop { position: fixed; top: 12px; right: 16px; z-index: 50; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px 0 14px;
-    background: #B91C1C; color: #fff; border: 2px solid #FCA5A5; border-radius: 999px; font: 700 1.125rem var(--font-c); letter-spacing: 0.02em; cursor: pointer;
-    box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.25), 0 8px 24px rgba(0, 0, 0, 0.5); }
-  #estop:hover { background: #DC2626; }
+  #estop { position: fixed; top: 12px; right: 16px; z-index: 50; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 18px 0 12px;
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.96) 0%, rgba(153, 27, 27, 0.98) 100%); color: #fff; border: 1.5px solid rgba(254, 202, 202, 0.78); border-radius: 999px; font: 800 0.95rem var(--font-c); letter-spacing: 0.03em; cursor: pointer; text-align: left;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 0 4px rgba(220, 38, 38, 0.24), 0 10px 24px rgba(0, 0, 0, 0.55); }
+  #estop:hover { background: linear-gradient(180deg, rgba(239, 68, 68, 0.98) 0%, rgba(185, 28, 28, 0.98) 100%); }
   #estop:active { transform: scale(0.97); }
-  #estop .ring { width: 30px; height: 30px; border-radius: 50%; background: #FDE68A; display: grid; place-items: center; color: #7F1D1D; }
-  #estop small { color: #FECACA; font-weight: 600; display: block; font-size: 0.75rem; line-height: 1; }
+  #estop .ring { width: 28px; height: 28px; border-radius: 50%; background: rgba(254, 240, 138, 0.95); display: grid; place-items: center; color: #7F1D1D; box-shadow: inset 0 1px 2px rgba(255,255,255,0.6); }
+  #estop small { color: #FECACA; font-weight: 600; display: block; font-size: 0.7rem; line-height: 1.1; letter-spacing: 0.01em; }
   body[data-halted="yes"] #estop { animation: halt 1.2s steps(2) infinite; }
   @keyframes halt { 50% { box-shadow: 0 0 0 8px rgba(248, 113, 113, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5); } }
 
@@ -221,15 +223,15 @@
 </head>
 <body class="lg-app lg-dark" data-halted="no">
   <button id="estop" class="lg-btn-estop" type="button" aria-keyshortcuts="Shift+Escape">
-    <span class="ring"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
-    <span>Dừng khẩn cấp<small>PWM = 0 · băng tải dừng</small></span>
+    <span class="ring"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+    <span>E-STOP · DỪNG KHẨN<small>PWM = 0 · băng tải dừng</small></span>
   </button>
 
   <div class="shell">
     <nav class="rail lg-sidebar" aria-label="Phân khu chức năng">
-      <div class="brand">AquaHarvest 01<span>Tàu thu gom lục bình · Trạm ủ Bio-03</span></div>
+      <div class="brand">AquaHarvest 01<span>Tàu thu gom lục bình · Trạm ủ <span class="nowrap">Bio-03</span></span></div>
       <div id="tabs"></div>
-      <div class="rail-foot"><a href="/">Về dashboard chính</a></div>
+      <div class="rail-foot"><a href="/">← Về dashboard chính</a></div>
     </nav>
 
     <div>

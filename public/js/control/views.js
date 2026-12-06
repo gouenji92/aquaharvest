@@ -67,12 +67,12 @@ export function reportSeries(period) {
 }
 
 export const COSTS = [
-  { item: 'Điện năng sạc pin & băng tải', qty: 186, price: 2900 },
-  { item: 'Men vi sinh Trichoderma', qty: 24, price: 85000 },
-  { item: 'Trấu & mùn cưa phối trộn', qty: 5.2, price: 450000 },
-  { item: 'Nhân công vận hành trạm ủ', qty: 44, price: 320000 },
-  { item: 'Kiểm nghiệm QCVN 01-189:2019', qty: 2, price: 1800000 },
-  { item: 'Vận chuyển sà lan → trạm ủ', qty: 9, price: 350000 }
+  { item: 'Điện năng sạc pin & băng tải', qty: 186, unit: 'kWh', price: 2900 },
+  { item: 'Men vi sinh Trichoderma', qty: 24, unit: 'kg', price: 85000 },
+  { item: 'Trấu & mùn cưa phối trộn', qty: 5.2, unit: 'tấn', price: 450000 },
+  { item: 'Nhân công vận hành trạm ủ', qty: 44, unit: 'công', price: 320000 },
+  { item: 'Kiểm nghiệm QCVN 01-189:2019', qty: 2, unit: 'mẻ', price: 1800000 },
+  { item: 'Vận chuyển sà lan → trạm ủ', qty: 9, unit: 'chuyến', price: 350000 }
 ];
 
 export const biosafetyReason = (b) => {
@@ -149,6 +149,7 @@ export function computeView(s) {
   v['pw.runtime'] = p.battery_current > 0.5 ? fmtDuration(Math.round(PACK_KWH * p.battery_soc / 100 * 1000 / watts * 60) * 60000) : '—';
   const warns = maintenanceWarnings(s);
   v['warn.count'] = warns.length ? `${warns.length} cảnh báo` : 'Không có cảnh báo';
+  v['warn.count.short'] = warns.length ? `${warns.length} cảnh báo` : 'Ổn định';
   v['warn.tone'] = warns.some((x2) => x2.tone === 'crit') ? 'crit' : warns.length ? 'warn' : 'ok';
   v['plan.count'] = `${s.plan.filter((t) => !t.done).length} việc đang mở`;
 
@@ -174,6 +175,8 @@ export function computeView(s) {
   const plastic = s.detections.filter((d) => d.class_label === 'plastic_waste');
   const hyacinth = s.detections.filter((d) => d.class_label === 'hyacinth');
   v['ai.plastic'] = plastic.length ? `${plastic.length} vật thể nhựa` : 'Không phát hiện';
+  v['ai.plastic.count'] = String(plastic.length);
+  v['ai.plastic.detail'] = plastic.length ? `Nhựa · tin cậy ${fmt(Math.max(...plastic.map((d) => d.confidence_score)) * 100, 0)}%` : 'Chuẩn: không phát hiện nhựa';
   v['ai.plastic.tone'] = plastic.length ? 'warn' : 'ok';
   v['ai.plastic.conf'] = plastic.length ? `độ tin cậy ${fmt(Math.max(...plastic.map((d) => d.confidence_score)) * 100, 0)}%` : 'độ tin cậy —';
   v['w.ec'] = fmt(w.ec_conductivity_us_cm, 0);
@@ -199,6 +202,7 @@ export function computeView(s) {
   v['bin.pct.text'] = `${fmt(pct, 0)}%`;
   v['bin.tone'] = toneUp(pct, BIN_WARN_PCT, BIN_FULL_PCT);
   v['bin.status'] = pct >= BIN_FULL_PCT ? 'Đầy — đã ngắt băng tải, tàu về trạm' : pct >= BIN_WARN_PCT ? 'Sắp đầy — chuẩn bị về trạm xả' : 'Còn chỗ chứa';
+  v['bin.status.short'] = pct >= BIN_FULL_PCT ? 'Đầy · Ngắt băng tải' : pct >= BIN_WARN_PCT ? 'Sắp đầy' : 'Còn chỗ';
   v['bin.density'] = fmt(p.bin_load_mass_kg / BIN_VOLUME_M3, 0);
   v['bin.material'] = hyacinth.length || !plastic.length ? 'Lục bình tươi' : 'Lục bình lẫn rác';
   v['trip.elapsed'] = s.trip ? fmtDuration(Date.now() - Date.parse(s.trip.start_time)) : '—';
@@ -212,11 +216,12 @@ export function computeView(s) {
   const wx = s.weather;
   v['wx.sun'] = wx ? wx.sunLabel : '—';
   const night = wx ? (wx.isDay === 0 || wx.sunLabel === 'Ban đêm') : (new Date().getHours() >= 18 || new Date().getHours() < 6);
-  v['wx.sky.label'] = night ? 'Bầu trời đêm' : 'Nắng / Bầu trời';
+  v['wx.sky.label'] = night ? 'Bầu trời' : 'Bầu trời';
   v['wx.rain.mm'] = wx ? fmt(wx.rainMm) : '—';
   v['wx.wind'] = wx ? fmt(wx.windKmh) : '—';
   v['wx.hum'] = wx ? fmt(wx.humidity, 0) : '—';
   v['wx.updated'] = wx && wx.updatedAt ? `Cập nhật từ Web lúc ${fmtTime(wx.updatedAt)} · ${wx.source}` : `Chưa cập nhật được từ Web · ${wx ? wx.source : 'đang tải'}`;
+  v['wx.updated.short'] = wx && wx.updatedAt ? `Web ${fmtTime(wx.updatedAt)}` : 'Chờ Web';
   v['wx.updated.tone'] = wx && wx.source && wx.source !== 'Mô phỏng' && !wx.error ? 'ok' : 'mock';
   v['wx.loc'] = wx && wx.locationName ? `${wx.locMode || 'Vị trí'}: ${wx.locationName}` : 'Đang xác định vị trí…';
   v['wx.desc'] = wx && wx.weatherDesc ? wx.weatherDesc : (wx ? wx.sunLabel : '—');
@@ -245,6 +250,7 @@ export function computeView(s) {
   const ready = s.batches.filter((b) => !biosafetyReason(b)).length;
   v['cp.batches'] = String(s.batches.length);
   v['cp.ready'] = `${ready}/${s.batches.length} mẻ đạt chuẩn xuất`;
+  v['cp.ready.short'] = `${ready}/${s.batches.length} đạt chuẩn`;
   v['cp.ready.tone'] = ready === s.batches.length && ready ? 'ok' : 'warn';
   const total = COSTS.reduce((sum, c) => sum + c.qty * c.price, 0);
   v['cost.total'] = total.toLocaleString('vi-VN');
@@ -261,7 +267,7 @@ export function computeView(s) {
     ]) v[k] = '--';
     v['pw.conv.pct'] = 0; v['pw.soc.pct'] = 0; v['bin.pct'] = 0;
     v['pw.conv.tone'] = 'off'; v['pw.volt.tone'] = 'off'; v['pw.soc.tone'] = 'off';
-    v['bin.tone'] = 'off'; v['bin.status'] = 'Chờ dữ liệu ESP32';
+    v['bin.tone'] = 'off'; v['bin.status'] = 'Chờ dữ liệu ESP32'; v['bin.status.short'] = 'Chờ ESP32';
   }
 
   return v;

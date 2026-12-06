@@ -1,6 +1,6 @@
 // Tab Điều khiển: bảng công tắc cơ cấu (Motor, Băng tải, Dao cắt, Ép) + cụm Cửa khoang chứa.
 import { el, bind } from '../control/ui.js';
-import { setActuator, resumeOperation } from '../control/data-hub.js';
+import { setActuator, resumeOperation, interlockReason } from '../control/data-hub.js';
 import { ACTUATORS } from '../control/views.js';
 import { card, chip, led, bar, toggleSwitch, button, badge } from './kit.js';
 import { actuatorArt } from './art.js';
@@ -35,11 +35,15 @@ async function toggle(id, root) {
 }
 
 function actuatorCard(a, root) {
-  return el('div', { 'data-tone': `act.${a.id}.tone`, class: `p-2.5 rounded-xl bg-surface-container-low dark:bg-dark-card border-2 ${CARD_STATE} transition-shadow flex flex-col gap-2` },
-    el('div', { class: 'flex items-center justify-between gap-2' },
-      el('div', { class: 'flex items-center gap-2 font-semibold text-xs text-slate-800 dark:text-slate-100' },
-        badge(ICON[a.id], THEME[a.id], 'w-7 h-7', 16), a.name, led(`act.${a.id}.tone`)),
-      toggleSwitch(a.id, `Bật/tắt ${a.name}`, () => toggle(a.id, root))),
+  const sw = toggleSwitch(a.id, `Bật/tắt ${a.name}`, () => toggle(a.id, root));
+  sw.classList.add('data-[locked=true]:opacity-45', 'data-[locked=true]:cursor-not-allowed', 'data-[locked=true]:ring-1', 'data-[locked=true]:ring-red-400/70', 'data-[locked=true]:bg-red-950/35');
+  return el('div', { 'data-tone': `act.${a.id}.tone`, class: `p-2.5 rounded-xl bg-surface-container-low dark:bg-dark-card border-2 ${CARD_STATE} transition-shadow flex flex-col gap-2 min-w-0` },
+    el('div', { class: 'flex items-center justify-between gap-1.5' },
+      el('div', { class: 'flex items-center gap-1.5 font-semibold text-xs text-slate-800 dark:text-slate-100 min-w-0' },
+        badge(ICON[a.id], THEME[a.id], 'w-7 h-7', 16), el('span', { class: 'truncate' }, a.name), led(`act.${a.id}.tone`)),
+      el('div', { class: 'flex items-center gap-1.5 shrink-0' },
+        el('span', { 'data-lock-pill': a.id, class: 'hidden items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-500/15 border border-red-400/50 text-[9px] font-bold text-red-600 dark:text-red-300 whitespace-nowrap' }, 'Khoá'),
+        sw)),
     el('div', { 'data-run': a.id, class: 'h-16 rounded-lg bg-gradient-to-b from-sky-50 to-white dark:from-slate-800 dark:to-slate-900 border border-outline-variant/60 dark:border-dark-border p-1' }, actuatorArt(a.id)),
     el('div', { 'data-b': `act.${a.id}.state`, class: 'text-[11px] font-medium text-slate-600 dark:text-slate-300' }, '—'),
     el('div', { 'data-b': `act.${a.id}.lock`, class: 'text-[10px] font-medium text-red-600 dark:text-red-400 empty:hidden' }),
@@ -50,13 +54,9 @@ function actuatorCard(a, root) {
 export const sections = [{
   id: 'sec-control-switches',
   mount(root) {
-    const grid = el('div', { class: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5' },
-      ...ACTUATORS.filter((a) => a.id !== 'door').map((a) => actuatorCard(a, root)));
-    const door = ACTUATORS.find((a) => a.id === 'door');
-    const sw = card('Bảng công tắc cơ cấu', 'toggle_on:teal', grid,
-      el('div', { class: 'flex flex-col gap-1.5' },
-        el('h3', { class: 'font-headline font-bold text-[11px] uppercase text-slate-500 dark:text-slate-400 tracking-wide' }, 'Cửa khoang chứa'),
-        el('div', { class: 'max-w-sm' }, actuatorCard(door, root))),
+    const grid = el('div', { class: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5' },
+      ...ACTUATORS.map((a) => actuatorCard(a, root)));
+    const sw = card('Bảng công tắc cơ cấu (5 phân hệ)', 'toggle_on:teal', grid,
       el('div', { class: 'flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant dark:border-dark-border pt-2.5' },
         el('div', { class: 'text-xs text-slate-600 dark:text-slate-300' }, 'Chế độ hiện tại: ', el('span', { 'data-b': 'nav.mode', class: 'font-bold font-mono' }, '—')),
         button('Khôi phục vận hành', async () => { await resumeOperation(); })));
@@ -67,8 +67,19 @@ export const sections = [{
     bind(root, view);
     for (const a of ACTUATORS) {
       const sw = root.querySelector(`[data-switch="${a.id}"]`);
-      sw.setAttribute('aria-checked', String(!!state.actuators[a.id]));
+      const lockPill = root.querySelector(`[data-lock-pill="${a.id}"]`);
+      const isOn = !!state.actuators[a.id];
+      const reason = isOn ? null : interlockReason(a.id, state);
+      const locked = !!reason;
+      sw.setAttribute('aria-checked', String(isOn));
       sw.disabled = !!state.pending[a.id];
+      sw.dataset.locked = String(locked);
+      sw.setAttribute('aria-disabled', String(locked));
+      sw.title = locked ? `Đang khoá liên động: ${reason}` : `Bật/tắt ${a.name}`;
+      if (lockPill) {
+        lockPill.classList.toggle('hidden', !locked);
+        lockPill.classList.toggle('inline-flex', locked);
+      }
     }
   }
 }];

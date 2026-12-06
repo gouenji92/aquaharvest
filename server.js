@@ -97,12 +97,12 @@ app.get('/verify/:batchCode?', (req, res) => {
 // WAYPOINTS & KINEMATICS FOR KÊNH NHIÊU LỘC - THỊ NGHÈ
 // ------------------------------------------------------------------------------
 const NHIEU_LOC_WAYPOINTS = [
-  { lat: 10.7925, lng: 106.6828, name: 'Cầu Công Lý' },
-  { lat: 10.7942, lng: 106.6865, name: 'Khúc uốn Nhiêu Lộc 1' },
-  { lat: 10.7958, lng: 106.6912, name: 'Cầu Kiệu' },
-  { lat: 10.7935, lng: 106.6970, name: 'Cầu Hoàng Hoa Thám' },
-  { lat: 10.7902, lng: 106.7025, name: 'Cầu Bùi Hữu Nghĩa' },
-  { lat: 10.7870, lng: 106.7068, name: 'Cầu Thị Nghè' }
+  { lat: 10.79185, lng: 106.68255, name: 'Cầu Công Lý' },
+  { lat: 10.79395, lng: 106.68690, name: 'Khúc uốn Nhiêu Lộc 1' },
+  { lat: 10.79495, lng: 106.69155, name: 'Cầu Kiệu' },
+  { lat: 10.79245, lng: 106.69685, name: 'Cầu Hoàng Hoa Thám' },
+  { lat: 10.78975, lng: 106.70160, name: 'Cầu Bùi Hữu Nghĩa' },
+  { lat: 10.78855, lng: 106.70565, name: 'Cầu Thị Nghè' }
 ];
 let currentWaypointIdx = 0;
 
@@ -184,8 +184,8 @@ const dbStore = {
   navigation: {
     recorded_at: new Date().toISOString(),
     device_id: 'BOAT_01',
-    latitude: 10.7925,
-    longitude: 106.6828,
+    latitude: 10.79185,
+    longitude: 106.68255,
     heading_deg: 65.0,
     speed_kmh: 0.85,
     drift_speed_ms: 0.12,

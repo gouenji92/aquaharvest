@@ -165,12 +165,12 @@ export const actuatorArt = (id) => (ACT[id] ? ACT[id]() : null);
 // ---------------------------------------------------------------- đồng hồ, pin, bình khoang
 /** Đồng hồ bán nguyệt; pctKey: số 0–100 trong view; textKey: chữ giữa đồng hồ. */
 export function gauge(pctKey, toneKey, textKey, unit = '') {
-  const arc = 'M8 40 A24 24 0 0 1 56 40';
-  return svg('0 0 64 46', 'w-24 h-auto',
+  const arc = 'M8 38 A24 24 0 0 1 56 38';
+  return svg('0 0 64 52', 'w-24 h-auto',
     s('path', { d: arc, pathLength: 100, class: 'fill-none stroke-slate-200 dark:stroke-slate-700', 'stroke-width': 7, 'stroke-linecap': 'round' }),
     s('path', { d: arc, pathLength: 100, 'data-gauge': pctKey, 'data-tone': toneKey, class: `fill-none ah-gauge ${TONE_STROKE}`, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': '0 100' }),
-    s('text', { x: 32, y: 36, 'text-anchor': 'middle', 'data-b': textKey, class: 'fill-slate-800 dark:fill-slate-100 font-mono font-bold', 'font-size': 11 }, '—'),
-    unit ? s('text', { x: 32, y: 45, 'text-anchor': 'middle', class: 'fill-slate-500 dark:fill-slate-400', 'font-size': 6 }, unit) : null);
+    s('text', { x: 32, y: 34, 'text-anchor': 'middle', 'data-b': textKey, class: 'fill-slate-800 dark:fill-slate-100 font-mono font-bold', 'font-size': 11 }, '—'),
+    unit ? s('text', { x: 32, y: 49, 'text-anchor': 'middle', class: 'fill-slate-500 dark:fill-slate-400', 'font-size': 6.2 }, unit) : null);
 }
 
 /** Pin nằm ngang, phần nạp theo pctKey. */
