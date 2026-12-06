@@ -115,9 +115,11 @@ const FRAMES = [
 
 // Đường dẫn video quảng cáo gán cứng (đặt tệp tại public/videos/promo.mp4)
 const HARDCODED_VIDEO_SRC = '/videos/promo.mp4';
+const FALLBACK_VIDEO_SRC = 'https://aqua-vlu.web.app/videos/promo.mp4';
 
 function buildVideoStage() {
   let lastTime = 0;
+  let triedFallback = false;
 
   const videoEl = el('video', {
     id: 'overview-center-video',
@@ -144,6 +146,10 @@ function buildVideoStage() {
     if (!videoEl.seeking) lastTime = videoEl.currentTime;
   });
   videoEl.addEventListener('seeking', () => {
+    if (videoEl.currentTime < 0.5 && (!videoEl.duration || lastTime > videoEl.duration - 2)) {
+      lastTime = 0;
+      return;
+    }
     if (Math.abs(videoEl.currentTime - lastTime) > 0.5) {
       videoEl.currentTime = lastTime;
     }
@@ -153,10 +159,15 @@ function buildVideoStage() {
       videoEl.play().catch(() => {});
     }
   });
+  const tryPlay = () => videoEl.play().catch(() => {});
   videoEl.addEventListener('loadeddata', () => {
     lastTime = 0;
-    videoEl.play().catch(() => {});
+    tryPlay();
   });
+  videoEl.addEventListener('canplay', tryPlay);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', tryPlay, { once: true });
+  }
 
   const muteBtn = el('button', {
     type: 'button',
@@ -182,6 +193,13 @@ function buildVideoStage() {
       ' rồi tải lại trang (F5). Video sẽ tự chạy lặp liên tục và khóa tua.'));
 
   videoEl.addEventListener('error', () => {
+    if (!triedFallback && videoEl.src !== FALLBACK_VIDEO_SRC) {
+      triedFallback = true;
+      videoEl.src = FALLBACK_VIDEO_SRC;
+      videoEl.load();
+      tryPlay();
+      return;
+    }
     videoEl.classList.add('hidden');
     placeholder.classList.remove('hidden');
     placeholder.classList.add('flex');

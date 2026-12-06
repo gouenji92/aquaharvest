@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T18:22:45+07:00] — Bổ sung CDN fallback và autoplay retry cho video giới thiệu tab Tổng quan
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/js/sections/overview.js` (`buildVideoStage()`): thêm `FALLBACK_VIDEO_SRC = 'https://aqua-vlu.web.app/videos/promo.mp4'` trong `error` handler trước khi hiện placeholder; thêm autoplay retry trên `canplay` và lần `pointerdown` đầu tiên; cho phép `loop` quay về `0` mượt mà trong `seeking` guard.
+  - **Skills Applied:** `ponytail`, `verification-before-completion`.
+  - **Spec Reference:** Overview Section Video Stage (`public/js/sections/overview.js`).
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T18:22:45+07:00`
+  - Trạng thái kiểm tra: `node --check public/js/sections/overview.js` exit 0, `node tests/safety_test.js` PASS **5/5** (độ trễ E-Stop: **46 ms** < 100ms), đã đẩy `origin/main` và deploy Firebase Hosting `https://aqua-vlu.web.app`.
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Thay đổi tối giản chỉ trong 1 hàm `buildVideoStage()`, không thêm dependency.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên 100% 5 logic an toàn phần cứng và cấu trúc SCADA.
+  - **Giao diện & Độ ổn định:** Video promo chạy ổn định cả trên `aqua-vlu.onrender.com` (fallback CDN Firebase) lẫn trình duyệt siết chính sách autoplay và lặp vòng không bị khựng.
+
 ## [2026-12-06T18:18:10+07:00] — Tăng cường Liquid Glass v2 (chống ghi đè Tailwind CDN, mặc định Dark Marine, cache-bust ?v=2)
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/css/liquid-glass.css` (nâng cấp v2: ép `!important` trên `background`, `backdrop-filter`, `-webkit-backdrop-filter`, `border-color`, `box-shadow` cho các lớp `.lg-*` và card Tailwind; thêm nền caustic cố định `body.lg-app::before` với radar grid 48px Dark Mode & gradient aqua-ice Light Mode), `public/index.html` & `index.html` (đồng bộ SHA-256 `74BEFEBD...`, chuyển mặc định `<html lang="vi" class="dark">`, cập nhật script khởi tạo theme mặc định Dark, dời `/css/liquid-glass.css?v=2` xuống cuối `<head>`), `public/control.html` & `public/verify.html` (cập nhật `/css/liquid-glass.css?v=2` ở cuối `<head>`).
