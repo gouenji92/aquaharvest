@@ -428,10 +428,10 @@ function buildBoatRig(THREE) {
 export function buildBoat3DStage() {
   const wrap = el('div', {
     id: 'overview-stage-3d-slot',
-    class: 'w-full grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 bg-[#0B0F19] select-none'
+    class: 'w-full h-full flex flex-col gap-3 p-3 bg-[#0B0F19] select-none'
   });
 
-  const canvasHost = el('div', { class: 'relative w-full h-[240px] lg:h-[265px] cursor-grab active:cursor-grabbing bg-[#0B0F19]' });
+  const canvasHost = el('div', { class: 'relative w-full h-[260px] lg:h-[285px] cursor-grab active:cursor-grabbing bg-[#0B0F19]' });
   const loadingMsg = el('div', {
     class: 'absolute inset-0 flex items-center justify-center text-xs font-mono text-cyan-300/90 pointer-events-none'
   }, 'Đang khởi tạo mô hình 3D tàu AquaHarvest…');
@@ -441,9 +441,9 @@ export function buildBoat3DStage() {
     class: 'flex items-center gap-0.5 text-[10px] font-semibold'
   });
 
-  // Khung 1: Riêng mô hình tàu 3D (không có nút/overlay đè lên tàu)
+  // Khung 1: Riêng mô hình tàu 3D (tỷ lệ ngang 7/12, không có overlay đè lên tàu)
   const boatCard = el('div', {
-    class: 'lg:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'md:col-span-7 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
     el('div', { class: 'flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
       el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Mô hình tàu 3D'),
@@ -452,7 +452,7 @@ export function buildBoat3DStage() {
     canvasHost
   );
 
-  // Khung 2: Riêng Camera mũi tàu FPV 3D (hoặc chuyển Webcam thật)
+  // Khung 2: Riêng Camera mũi tàu FPV 3D (tỷ lệ 5/12 chuẩn khung camera, hỗ trợ Webcam thật)
   let realCamStream = null;
   const bowCanvas = el('canvas', {
     class: 'w-full h-full block bg-[#0B0F19]'
@@ -472,14 +472,14 @@ export function buildBoat3DStage() {
 
   const camCard = el('div', {
     id: 'boat3d-bow-pip',
-    class: 'lg:col-span-3 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'md:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
     el('div', { class: 'flex items-center justify-between gap-1.5 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
       el('span', { class: 'inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-200 whitespace-nowrap' },
         el('span', { class: 'w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse' }), 'Camera mũi tàu'),
       pipRealBtn
     ),
-    el('div', { class: 'relative w-full h-[240px] lg:h-[265px] bg-[#0B0F19] overflow-hidden' },
+    el('div', { class: 'relative w-full h-[260px] lg:h-[285px] bg-[#0B0F19] overflow-hidden' },
       bowCanvas,
       pipVideo
     )
@@ -545,7 +545,7 @@ export function buildBoat3DStage() {
     return b;
   });
   const mode3dBar = el('div', {
-    class: 'w-full flex items-center gap-1 p-0.5 rounded-lg bg-slate-900 border border-slate-800'
+    class: 'inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-900 border border-slate-800'
   }, ...mode3dBtns);
 
   const isManualDriveAllowed = () => {
@@ -669,22 +669,28 @@ export function buildBoat3DStage() {
     class: 'w-full grid grid-cols-3 rounded-lg overflow-hidden bg-slate-900/75 border border-slate-800 divide-x divide-y divide-slate-800'
   }, hud.cutter.chip, hud.conveyor.chip, hud.press.chip, hud.door.chip, hud.prop.chip, hud.bin.chip);
 
-  // Khung 3: Riêng bảng nút điều khiển & trạng thái hoạt động
+  // Khung 3: Riêng bảng nút điều khiển & trạng thái hoạt động (trải ngang cân đối dưới 2 khung hình)
   const ctrlCard = el('div', {
-    class: 'lg:col-span-4 flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
+    class: 'w-full flex flex-col rounded-xl overflow-hidden border border-slate-800 bg-[#0B0F19]'
   },
-    el('div', { class: 'flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
-      el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Điều khiển đồng bộ'),
-      dpadLabel
+    el('div', { class: 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-slate-800/90' },
+      el('div', { class: 'flex items-center gap-2' },
+        el('span', { class: 'text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 whitespace-nowrap' }, 'Điều khiển đồng bộ'),
+        dpadLabel
+      ),
+      el('div', { class: 'flex items-center gap-2' }, mode3dBar, unlockBtn)
     ),
-    el('div', { class: 'flex-1 flex flex-col justify-between gap-2.5 p-3' },
-      el('div', { class: 'flex items-center gap-2' }, mode3dBar, unlockBtn),
-      el('div', { class: 'flex items-center justify-center gap-3' }, dpadGrid),
-      statusTable
+    el('div', { class: 'flex flex-col sm:flex-row items-center gap-3 p-3' },
+      dpadGrid,
+      el('div', { class: 'flex-1 w-full' }, statusTable)
     )
   );
 
-  wrap.append(boatCard, camCard, ctrlCard);
+  const topRow = el('div', {
+    class: 'w-full grid grid-cols-1 md:grid-cols-12 gap-3'
+  }, boatCard, camCard);
+
+  wrap.append(topRow, ctrlCard);
 
   if (typeof window === 'undefined') return { el: wrap, setVisible: () => {} };
 

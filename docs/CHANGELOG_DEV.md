@@ -2,6 +2,19 @@
 
 Nhật ký phát triển và đồng bộ đồ thị phụ thuộc (`codegraph` & `graphify`).
 
+## [2026-12-06T23:01:00+07:00] — Chống nháy Tổng quan cũ khi F5 (FOUC) & cân đối bố cục 3 khung 2 hàng
+- **1. CẬP NHẬT GÌ (What was updated):**
+  - **Files & Nodes Changed:** `public/index.html`, `index.html` (CSS `body:not(.ah-ready)` ẩn khối Tổng quan cũ trước khi mount); `public/js/sections/index.js` (gắn `ah-ready` sau khi `syncLegacyUI` + `mount` hoàn tất); `public/js/sections/boat-3d.js` (cân đối 3 khung theo 2 hàng: Tàu 3D 7/12 + Camera mũi tàu 5/12 ở hàng trên, Điều khiển đồng bộ trải ngang ở hàng dưới)
+  - **Skills Applied:** `systematic-debugging`, `ui-styling`, `ponytail`, `verification-before-completion`
+  - **Spec Reference:** Dashboard — Tab Tổng quan Industrial Marine Dark (`#0B0F19`)
+- **2. LÚC NÀO CẬP NHẬT (When it was updated):**
+  - Timestamp: `2026-12-06T23:01:00+07:00`
+  - Trạng thái kiểm tra: `node tests/safety_test.js` PASS 5/5 (độ trễ E-Stop: 20 ms); `control_views_test.js` 21/21; `mode_policy_test.js` 10/10; `public/index.html == index.html`
+- **3. TÁC DỤNG NHƯ NÀO (Impact & Resource Optimization):**
+  - **Tối ưu Tài nguyên & Đồ thị:** Triệt tiêu FOUC chỉ bằng 1 quy tắc CSS + 1 dòng gắn class sau mount, giữ nguyên toàn bộ DOM/ID mà không tạo thêm vòng render thừa.
+  - **Nghiệp vụ & An toàn:** Giữ nguyên 5 logic an toàn phần cứng, ma trận 3 chế độ, lái WASD/D-Pad và bảng 6 cơ cấu đồng bộ.
+  - **Giao diện & Độ ổn định:** Hết hoàn toàn hiện tượng giao diện Tổng quan cũ nháy lên rồi biến mất khi tải lại trang; tỷ lệ 3 khung (7/12 + 5/12 hàng trên, 12/12 hàng dưới) cân đối với cột `Tổng quan (6)` bên phải.
+
 ## [2026-12-06T22:56:00+07:00] — Tách khu 3D thành 3 khung riêng gọn gàng: Tàu 3D · Camera mũi tàu · Nút điều khiển
 - **1. CẬP NHẬT GÌ (What was updated):**
   - **Files & Nodes Changed:** `public/js/sections/boat-3d.js` (`buildBoat3DStage`: tách `boatCard`, `camCard`, `ctrlCard` trên lưới 12 cột gọn `h-[240px] lg:h-[265px]`, render `bowCamera` sang `bowCanvas` riêng); `public/js/sections/overview.js` (giảm `min-h` của `#overview-video-stage` xuống `280px`)

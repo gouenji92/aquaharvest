@@ -117,6 +117,8 @@
     .theme-transition {
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
+    /* Chống nháy giao diện Tổng quan cũ (FOUC) trước khi sections/index.js mount & thu gọn xong */
+    body:not(.ah-ready) #page-tab-overview > :not(#sec-overview-grid) { display: none !important; }
   </style>
   <link rel="stylesheet" href="/css/liquid-glass.css?v=3">
 </head>

@@ -49,4 +49,5 @@ document.querySelectorAll('.btn-estop').forEach((b) => b.addEventListener('click
 
 subscribe(render);
 render(state);
+if (typeof document !== 'undefined' && document.body) document.body.classList.add('ah-ready');
 start();
